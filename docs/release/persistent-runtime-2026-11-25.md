@@ -1,5 +1,9 @@
 # Runtime persistente — candidata de 25/11/2026
 
+> Atualização de 30/11/2026: registro histórico. A autorização Gemini foi encerrada e a
+> política publicada foi pausada, preservando teto e oito recibos. A substituição OpenAI
+> ainda depende da candidata/configuração revisadas; ver Spec 080.
+
 **Estado em 27/11:** ativação sintética validada em `https://alvitra.app`; API e worker
 publicados em `ee37d24`. Duas contas ativas, histórico durável e orçamento global BRL100/dia
 habilitado. Relatório: [jornada no destino](../reviews/2026-11-27-persistent-hosted.md).

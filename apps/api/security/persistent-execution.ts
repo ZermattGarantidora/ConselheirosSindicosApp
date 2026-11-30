@@ -101,12 +101,7 @@ function providerMatches(value: Record<string, unknown>, environment: NodeJS.Pro
       environment.OPENAI_ANSWER_ROUTING?.trim() === "single" &&
       value.answerModel === (environment.OPENAI_ANSWER_MODEL?.trim() || "gpt-6.1-sol")
     );
-  if (value.provider === "gemini")
-    return (
-      gemini &&
-      !openai &&
-      value.answerModel === (environment.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite")
-    );
+  // Spec 080: manifestos históricos Gemini nunca autorizam novo startup.
   return false;
 }
 

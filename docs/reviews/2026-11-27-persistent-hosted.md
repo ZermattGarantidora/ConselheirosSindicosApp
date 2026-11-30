@@ -1,5 +1,9 @@
 # Ativação sintética no destino — 27/11/2026
 
+> Atualização de 30/11/2026: registro histórico. A autorização Gemini foi encerrada e a
+> política publicada foi pausada, preservando teto e oito recibos. A substituição OpenAI
+> ainda depende da candidata/configuração revisadas; ver Spec 080.
+
 **Resultado:** runtime sintético validado em [alvitra.app](https://alvitra.app).
 Duas contas ativas; orçamento global BRL100/dia UTC habilitado. Não é liberação do piloto
 com dados reais ou certificação de restauração integral.

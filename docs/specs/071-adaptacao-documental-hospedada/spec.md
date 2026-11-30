@@ -370,8 +370,8 @@ posterior nem aprovação de produção inferida da preparação local.
 
 ## Gate para mudar o status
 
-A Spec 079/ADR 0051 acrescenta preparação sintética separada para Gemini e ledger em BRL,
-sem promover esta fábrica OpenAI a startup ou ativar qualquer caminho hospedado.
+A Spec 079/ADR 0051 prepara consumo em BRL com esta fábrica OpenAI, sem promovê-la a startup
+ou ativar qualquer caminho hospedado. A Spec 080 retira a proposta Gemini não integrada.
 
 A Spec 078 prepara admissão operacional de setup/pergunta/upload no startup persistente,
 condicionada ao manifesto revisado e orçamento corrente. Não habilita OCR/fotos/síntese externa

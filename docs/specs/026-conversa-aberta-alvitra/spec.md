@@ -2,7 +2,7 @@
 
 **Status:** implementação sintética em validação; dados reais bloqueados
 **Responsável:** produto e engenharia
-**Atualizado em:** 2026-11-04
+**Atualizado em:** 2026-11-30
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -65,10 +65,10 @@ Síndico profissional ou morador usando a conversa para orientar decisões e tar
 - análise de documentos e fotos já aceitos pelo produto, com evidência, qualidade e limitações visíveis;
 - tom agradável, direto e firme quando houver erro ou risco comprovável;
 - resposta que distingue fato observado, interpretação e recomendação;
-- adaptadores OpenAI e Gemini atrás do gateway existente, sujeitos a decisão técnica registrada,
+- adaptador OpenAI atrás do gateway existente, sujeito a decisão técnica registrada,
   configuração segura e teste sintético antes de ativação;
-- migração gradual para OpenAI, preservando Gemini como alternativa temporária de resposta,
-  análise visual e busca de fotos até sua retirada ser aprovada explicitamente.
+- retirada da alternativa Gemini aprovada explicitamente em 30/11/2026, registrada no briefing
+  §12 e Spec 080; sem reativação por chave/flags ou fallback.
 
 ## 5. Fora do escopo
 
@@ -131,11 +131,10 @@ própria conversa. O system prompt já aprovado permanece inalterado nesta corre
 
 ### RQ-2605 — Provedores e validação
 
-A OpenAI e a Gemini são integradas pelo servidor sob o mesmo contrato do gateway. OpenAI tem
-prioridade quando configurada; Gemini atende quando OpenAI não estiver configurada e serve como
-alternativa temporária quando o provedor principal estiver indisponível. O aplicativo valida
+A OpenAI é integrada pelo servidor sob o contrato do gateway. A Gemini foi retirada e não
+atende ausência ou falha da OpenAI, mesmo com configuração antiga presente. O aplicativo valida
 autorização antes de enviar contexto e valida saída, citações e risco depois da geração. Falha dos
-provedores não pode produzir uma resposta fabricada como se fosse da Alvitra.
+provedor não pode produzir uma resposta fabricada como se fosse da Alvitra.
 
 Para uso pessoal em demonstração local, o opt-in da [Spec 042](../042-conversas-locais-plano-codex/spec.md)
 usa o plano ChatGPT por meio do Codex CLI em todas as mensagens geradas, inclusive configuração.
@@ -147,12 +146,13 @@ A exceção local explicitamente solicitada em 04/11/2026 está delimitada na
 documentos apenas pela origem sintética nem repetir avisos rotineiros de teste, sem alterar a
 personalidade, os validadores ou o comportamento padrão de produção.
 
-Na interpretação `setup_turn`, a Gemini também recebe um JSON Schema de saída com exatamente
+O contrato histórico injetado de interpretação `setup_turn` da Gemini usa JSON Schema com exatamente
 `intent`, `field`, `value` e `reply`, todos obrigatórios, sem propriedades adicionais. O formato
 é pedido no transporte mesmo sem evidência documental; o validador local continua recusando
 campos extras, tipos e transições inválidos. Não descartar silenciosamente um campo extra para
 avançar o cadastro nem alterar o prompt aprovado. Isso detalha briefing §§6 e 10: conversa
-natural sem transformar saída arbitrária do provedor em dado cadastral.
+natural sem transformar saída arbitrária do provedor em dado cadastral. Sua manutenção em
+testes com transporte simulado não autoriza ativação do provedor retirado.
 
 A correção de 03/11/2026 também valida a coerência da fala com a transição de cadastro
 (AC-2403a da Spec 024). O servidor informa as transições como dados do turno, sem mudar o
@@ -162,10 +162,10 @@ de conclusão prematura. Uma única reparação no mesmo gateway/tarefa pode ree
 mantendo intenção, campo e valor. Falha persistente não produz fala pronta nem atualiza o
 cadastro. Os limites por geração permanecem; não há classificador pago ou escalada de modelo.
 
-### RQ-2606 — Fotos durante a migração de provedor
+### RQ-2606 — Fotos após a retirada do provedor
 
-Uma foto autorizada pode ser interpretada pelo adaptador OpenAI preferencial ou pelo adaptador
-Gemini temporariamente preservado; descrição, texto percebido e limitações permanecem separados e
+Uma foto autorizada pode ser interpretada somente pelo caminho OpenAI aprovado;
+descrição, texto percebido e limitações permanecem separados e
 verificáveis no original. Cada índice usa o perfil vetorial compatível com o adaptador ativo, sem
 comparar silenciosamente vetores OpenAI e Gemini. Busca, processamento na API e no worker,
 autorização, retenção e citações seguem escopados ao condomínio. Fotos antigas não podem ser
@@ -202,7 +202,7 @@ Sem fotos elegíveis no perfil ativo, não há chamada externa de embedding de i
 
 ## 11. Questões em aberto
 
-- medição comparativa de qualidade e custo de OpenAI e Gemini e orçamento operacional;
+- medição de qualidade e custo da OpenAI e orçamento operacional;
 - verificação contratual e de retenção antes de qualquer documento real;
 - reindexação operacional das fotos antigas antes de descontinuar qualquer perfil vetorial;
 - cobertura e atualização da biblioteca legal além da Constituição já importada, inclusive normas estaduais e municipais quando a pergunta exigir.

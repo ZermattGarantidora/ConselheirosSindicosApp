@@ -156,22 +156,21 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
       }
     }
   );
-  it("preserva o provedor Gemini autorizado na composição hospedada", async () => {
-    const app = await startServer(0, {
-      ...environment,
-      OPENAI_API_KEY: "",
-      GEMINI_API_KEY: "synthetic-test-key",
-      ALVITRA_PERSISTENT_EXECUTION_POLICY: JSON.stringify({
-        ...policy,
-        provider: "gemini",
-        answerModel: "gemini-3.5-flash-lite"
+  it("AC-8003: recusa manifesto Gemini antes de abrir pool ou listener", async () => {
+    await expect(
+      startServer(0, {
+        ...environment,
+        OPENAI_API_KEY: "",
+        GEMINI_API_KEY: "synthetic-test-key",
+        ALVITRA_PERSISTENT_EXECUTION_POLICY: JSON.stringify({
+          ...policy,
+          provider: "gemini",
+          answerModel: "gemini-3.5-flash-lite"
+        })
       })
-    });
-    try {
-      expect(captured.options.at(-1)?.aiProvider).toBe("gemini");
-    } finally {
-      await app.close();
-    }
+    ).rejects.toThrow();
+    expect(captured.pools).toHaveLength(0);
+    expect(captured.listenCount).toBe(0);
   });
   it("liga stores persistidos após preflight e mantém guardas documentais", async () => {
     const fetch = vi.fn();

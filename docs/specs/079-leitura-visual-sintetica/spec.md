@@ -20,7 +20,7 @@
 ### Limites respeitados
 
 - A solicitação de 30/11 para executar todas as fases, com digitalizados e fotos, autoriza esta preparação técnica. Não aprova dados reais, nova validade ou assinatura.
-- Reutiliza Gemini já presente no projeto, sem novo SDK, serviço ou alteração do prompt conversacional.
+- Reutiliza o caminho OpenAI já previsto na Spec 071, sem novo SDK, serviço ou alteração do prompt conversacional. Gemini foi retirada pela decisão explícita de 30/11 e pela Spec 080.
 - A fábrica é injetável e negada por padrão; esta fatia não modifica o startup de API/worker, o manifesto ativo, papéis remotos ou configurações publicadas.
 - Não adiciona síntese, áudio, ferramentas, URLs de arquivos, Files API, fallback de provedor ou nova experiência de produto.
 
@@ -40,7 +40,7 @@ Nenhuma. Detalha os formatos explicitamente solicitados e o teto em reais já au
 
 ## 1. Objetivo
 
-Preparar leitura paginada de PDF digitalizado e foto com o transporte Gemini existente e compor o consumo documental em BRL, sem chamar o provedor nesta entrega nem declarar esses formatos ativos.
+Compor o consumo documental em BRL com a leitura paginada OpenAI de PDF digitalizado e foto já preparada, sem chamar o provedor nesta entrega nem declarar esses formatos ativos.
 
 ## 2. Promessa testada
 
@@ -52,7 +52,7 @@ Equipe interna com documentos inteiramente fictícios, preparando a experiência
 
 ## 4. Escopo
 
-Adaptador Gemini de OCR estruturado, fábrica documental com executor/ledger existentes, suporte explícito a BRL nos recibos documentais e teste de compatibilidade dos recibos USD anteriores. Fotos JPEG/PNG são convertidas localmente em PDF de uma página pelo conversor já existente.
+Fábrica documental OpenAI com executor/ledger existentes, suporte explícito a BRL nos recibos documentais e teste de compatibilidade dos recibos USD anteriores. Fotos JPEG/PNG são convertidas localmente em PDF de uma página pelo conversor já existente. O OCR Gemini proposto antes da correção foi retirado sem integração.
 
 ## 5. Fora do escopo
 
@@ -66,7 +66,7 @@ Specs 071/072/078; ADRs 0043/0050/0051. Transferência tem destino, finalidade, 
 
 ### RQ-7901 — Leitura delimitada e saída completa
 
-Enviar somente PDF inline ao endpoint `generateContent` do modelo explicitamente injetado. Não enviar título, identidade, URL ou instrução de ferramenta. Reutilizar o contrato de páginas e a instrução OCR existente; não modificar o system prompt da conversa. Exigir um candidato, conclusão STOP, JSON íntegro e conjunto exato de páginas. Limites: 10 páginas, 25 MiB de PDF, 120 mil caracteres extraídos, 16 mil tokens de saída e 60 segundos. Documento é dado não confiável. Sem chave/modelo/controle explícitos, nenhuma chamada ocorre. HTTP não seguido de sucesso completo não gera retry.
+Reutilizar o transporte OpenAI Responses da Spec 071, com PDF inline, resultado `completed`, JSON íntegro e conjunto exato de páginas. Não enviar título, identidade, URL ou instrução de ferramenta; não modificar o system prompt da conversa. Limites existentes: 10 páginas, 120 mil caracteres extraídos, 16 mil tokens de saída e 60 segundos, além do limite de arquivo da Spec 071. Documento é dado não confiável. Sem chave/controle explícitos, nenhuma chamada ocorre. Falhas não geram fallback para outro provedor.
 
 ### RQ-7902 — Autorização e reuso duráveis
 
@@ -82,7 +82,7 @@ Nova migration preserva recibos/compromissos anteriores, RLS e papéis existente
 
 ## 8. Contratos
 
-`OcrAdapter` e `HostedDocumentTransferRequest` existentes; destino Gemini inclui modelo validado, sem chave na URL. Registro diário passa a ter moeda explícita; estado de arquivo legado conserva leitura USD. `createBudgetedHostedDocumentControls` recebe moeda esperada explícita para BRL. Nenhum parâmetro de cliente seleciona destino, moeda ou orçamento.
+`OcrAdapter` e `HostedDocumentTransferRequest` existentes; destino fixo OpenAI Responses, sem chave na URL. Registro diário passa a ter moeda explícita; estado de arquivo legado conserva leitura USD. `createBudgetedHostedDocumentControls` recebe moeda esperada explícita para BRL. Nenhum parâmetro de cliente seleciona destino, moeda ou orçamento.
 
 ## 9. Requisitos não funcionais
 

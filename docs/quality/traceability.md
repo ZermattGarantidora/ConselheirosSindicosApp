@@ -2131,7 +2131,7 @@ Gates, resultados e limites em [validação da Spec 069](../specs/069-worker-doc
 ## Definição da rodada interna do piloto — 30/11/2026
 
 Preparação visual e operacional da mesma rodada: RQ-7901–7904 / AC-7901–7906 em Spec 079 e
-ADR 0051; adaptador Gemini, executor/ledger com BRL explícito, migration 045 somente local e
+ADR 0051; OCR OpenAI existente, executor/ledger com BRL explícito, migration 045 somente local e
 perfil guardado `visual`. `test:pilot:visual`: 146 testes, cobertura 96,15/95,04/100/97,54;
 atualização PostgreSQL preservou USD, separou BRL e negou acesso cruzado/runtime/worker.
 RQ-7003 / AC-7013 rastreia o perfil guardado. A execução das seis fases está em
@@ -2460,3 +2460,19 @@ package.json, README e AGENTS. Sem API paga, nova dependência, serviço ou ativ
 | Requisito | Aceitação | Evidência de homologação humana |
 |---|---|---|
 | RQ-7306/7325 | AC-7302/7303/7308/7353 | Decisão explícita `003-financial-300.json`, revisão 2 via serviço existente de rascunhos, fontes literais adicionais, R$ 9.382,80 com suporte parcial e R$ 305,95 pendentes. PDF de 27 páginas, QA e confirmação por hash; originais/gabarito/candidato anterior preservados, zero modelo/API paga e proposta operacional inalterada. Edição manual do artefato, sem alterar código do analisador. |
+
+## Retirada operacional Gemini — 30/11/2026
+
+As provas anteriores com Gemini são históricas e não autorizam reativação. Briefing §12,
+ADR 0023 e Spec 080 encerram a autorização temporária. PR 25 corrigido permanece em rascunho
+até revisão e gates da nova candidata; OpenAI ainda não publicada.
+
+| Requisito | Aceitação | Implementação e prova |
+|---|---|---|
+| RQ-8001 | AC-8001/8002 | Fábricas ambientais de conversa/imagem/vetores Gemini negadas; servidor sem seleção/fallback Gemini. Regressões em gemini-answer-gateway, gemini-visual-image e server. |
+| RQ-8002 | AC-8003 | Manifesto Gemini recusado por persistent-execution antes de pool/listener; regressões persistent-execution e persistent-startup. |
+| RQ-8003 | AC-8004 | OCR Gemini novo removido; hosted-brl-budget-integration verifica foto/OpenAI, BRL, reuso e negativa sem IA externa. |
+| RQ-8002/8003 | AC-8005 | Pausa observada no Supabase efetivo: disabled, BRL, revisão preservada e oito recibos; registro privado sem segredos. Não altera teto ou validade. |
+
+Gates da candidata corrigida: pendentes de execução; nenhuma prova da versão anterior é
+reutilizada como aprovação desta revisão.

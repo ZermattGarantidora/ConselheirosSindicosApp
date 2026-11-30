@@ -1,5 +1,9 @@
 # Aceitação — Spec 078
 
+- **AC-7811 / RQ-7801 e Spec 080:** manifesto Gemini é recusado antes de pool/listener,
+  mesmo com chave, modelo e flags legados. A substituição exige manifesto OpenAI e política
+  revisados; não há conversão de recibos, renovação nem chamada de provedor por essa correção.
+
 - **AC-7801 / RQ-7801:** ausência de manifesto conserva admissão negativa; flags e chave de IA
   não autorizam execução. JSON inválido, chave desconhecida, conta inválida/duplicada, custo
   inválido, expiração inválida e modo demo recusam a configuração sem reproduzir valores.

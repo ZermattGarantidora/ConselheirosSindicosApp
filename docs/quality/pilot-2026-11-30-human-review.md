@@ -16,8 +16,8 @@ e o resultado técnico estão em `quality-summary.json` no mesmo diretório.
 
 | Grupo | Resultado | Limite |
 |---|---|---|
-| 50 determinísticos | Asserções integradas passaram. | Não comprova linguagem/qualidade probabilística do Gemini. |
-| 50 semânticos | Contrato com gateway sintético local passou. | Não são respostas do Gemini publicado; avaliação de modelo e humana pendentes. |
+| 50 determinísticos | Asserções integradas passaram. | Não comprova linguagem/qualidade probabilística do modelo autorizado. |
+| 50 semânticos | Contrato com gateway sintético local passou. | Não são respostas reais de modelo; a configuração Gemini foi pausada e a substituição OpenAI ainda precisa de publicação e avaliação humana. |
 | Revisão humana | Zero fichas aprovadas registradas. | A indicação do responsável não preenche os campos. |
 
 ## Preenchimento

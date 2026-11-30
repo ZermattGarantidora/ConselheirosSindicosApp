@@ -1,6 +1,6 @@
 # Alvitra
 
-Leitura visual preparada (Spec 079): `pnpm run test:pilot:visual` verifica OCR Gemini e ledger
+Leitura visual preparada (Specs 079/080): `pnpm run test:pilot:visual` verifica OCR OpenAI e ledger
 em BRL com transportes simulados e cobertura própria. `pnpm run test:pilot:visual:postgres`
 executa atualização 044→045 em container local descartável guardado, sem `.env`, IA externa
 ou banco remoto; mantém os dados USD e confere isolamento/permissões. Não ativa digitalizados
@@ -383,9 +383,9 @@ Para voltar à seleção de APIs abaixo, use `CODEX_ANSWER_ENABLED=false` e rein
 
 ### APIs com faturamento próprio
 
-Configure `OPENAI_API_KEY` ou `GEMINI_API_KEY` apenas no servidor para habilitar as respostas
-geradas e as falas de configuração. OpenAI é preferida quando configurada; durante a migração,
-Gemini permanece como alternativa e assume quando OpenAI não tiver chave ou estiver indisponível.
+Configure `OPENAI_API_KEY` apenas no servidor para habilitar as respostas geradas e as falas
+de configuração. Gemini foi retirada pela decisão explícita de 30/11/2026 (Spec 080): chaves,
+flags ou manifestos antigos não a reativam e não existe fallback operacional para esse provedor.
 Sem chave externa e sem o modo Codex local, a conversa gerada fica indisponível. O gateway local permanece apenas como
 recurso documental sintético e não substitui uma conversa com IA. Somente a pergunta e os trechos
 recuperados para o contexto autorizado são enviados, e a saída documental passa pela validação
@@ -404,18 +404,14 @@ OPENAI_IMAGE_BILLING_CONFIRMED=true
 OPENAI_IMAGE_MODEL=gpt-6.1-sol
 OPENAI_IMAGE_TIMEOUT_MS=45000
 
-# Alternativa temporária durante a migração
-GEMINI_API_KEY=
-GEMINI_ENABLED=true
-GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Use uma conta na OpenAI Platform com faturamento da API e limite de uso configurado; assinatura
 ChatGPT não inclui créditos de API. Configure a chave no `.env.local` para testes locais ou no
 gerenciador de segredos do ambiente de publicação. Não use prefixo `VITE_`.
 
-Fotos sintéticas usam OpenAI quando configurada ou Gemini enquanto a alternativa estiver
-preservada. O opt-in de imagens e a confirmação de faturamento são operacionais; sem eles, o envio
+Fotos sintéticas usam somente o caminho OpenAI autorizado. O opt-in de imagens e a
+confirmação de faturamento são operacionais; sem eles, o envio
 de fotos fica indisponível. Os perfis vetoriais dos provedores permanecem separados e não podem ser
 comparados silenciosamente como se fossem compatíveis.
 O OCR OpenAI não é ativado pela chave do chat. O harness sintético direto exige chave específica

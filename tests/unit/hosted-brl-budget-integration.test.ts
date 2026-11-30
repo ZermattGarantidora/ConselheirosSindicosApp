@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createHostedGeminiDocumentProcessingAdapters } from "../../apps/api/documents/hosted-gemini-document-processing.js";
+import { createHostedDocumentProcessingAdapters } from "../../apps/api/documents/hosted-document-processing.js";
 import { createSyntheticFileHostedCallLedger } from "../../apps/api/documents/synthetic-file-hosted-call-ledger.js";
 import { hostedDocumentRequestHash } from "../../apps/api/documents/hosted-document-execution.js";
 import { createBudgetedHostedDocumentControls } from "../../apps/api/security/hosted-operation-budget.js";
@@ -49,24 +49,20 @@ const fetch = () =>
     async () =>
       new Response(
         JSON.stringify({
-          candidates: [
+          status: "completed",
+          output: [
             {
-              finishReason: "STOP",
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      pages: [
-                        {
-                          pageIndex: 0,
-                          extractedText: syntheticPhotoTranscript,
-                          qualityScore: 0.99
-                        }
-                      ]
-                    })
-                  }
-                ]
-              }
+              type: "message",
+              content: [
+                {
+                  type: "output_text",
+                  text: JSON.stringify({
+                    pages: [
+                      { pageIndex: 0, extractedText: syntheticPhotoTranscript, qualityScore: 0.99 }
+                    ]
+                  })
+                }
+              ]
             }
           ]
         })
@@ -104,28 +100,9 @@ function controls(currency: "USD" | "BRL" = "BRL", tariffCurrency: "USD" | "BRL"
   });
 }
 describe("Spec 079 — composição de foto e orçamento BRL", () => {
-  it("não aceita a exceção de contrato sintético sem ledger pela fábrica Gemini", async () => {
-    const transport = fetch();
-    const legacyContractOptions = { syntheticContractOnly: true };
-    const adapters = createHostedGeminiDocumentProcessingAdapters({
-      apiKey: "synthetic",
-      ocrModel: "synthetic-model",
-      fetch: transport,
-      ...legacyContractOptions,
-      authorize: async (request) => ({
-        allowed: true,
-        requestHash: hostedDocumentRequestHash(request),
-        policyRevision: "synthetic-policy"
-      })
-    });
-    expect((await adapters.ocrAdapter.recognize({ ...input, expectedPageCount: 1 })).status).toBe(
-      "unavailable"
-    );
-    expect(transport).not.toHaveBeenCalled();
-  });
   it("nega fábrica sem controles e mantém defaults negativos", async () => {
     const transport = fetch();
-    const adapters = createHostedGeminiDocumentProcessingAdapters({
+    const adapters = createHostedDocumentProcessingAdapters({
       apiKey: "synthetic",
       ocrModel: "synthetic",
       fetch: transport
@@ -135,15 +112,16 @@ describe("Spec 079 — composição de foto e orçamento BRL", () => {
     );
     expect(transport).not.toHaveBeenCalled();
     expect(
-      (await createHostedGeminiDocumentProcessingAdapters().ocrAdapter.recognize(input)).status
+      (await createHostedDocumentProcessingAdapters().ocrAdapter.recognize(input)).status
     ).toBe("unavailable");
   });
-  it("converte a foto integral, usa o destino Gemini e recupera resultado durável sem outra reserva", async () => {
+  it("converte a foto integral, usa somente o destino OpenAI e recupera resultado durável sem outra reserva", async () => {
     const transport = fetch();
     const create = () =>
-      createHostedGeminiDocumentProcessingAdapters({
+      createHostedDocumentProcessingAdapters({
         apiKey: "synthetic",
         ocrModel: "synthetic-model",
+        photoMode: "document",
         fetch: transport,
         ...controls()
       });
@@ -154,17 +132,20 @@ describe("Spec 079 — composição de foto e orçamento BRL", () => {
     });
     expect(await create().photoOcrAdapter!.recognize(input)).toEqual(result);
     expect(transport).toHaveBeenCalledTimes(1);
-    expect(String(transport.mock.calls[0]![0])).toContain("generativelanguage.googleapis.com");
+    expect(String(transport.mock.calls[0]![0])).toContain("api.openai.com/v1/responses");
     const request = JSON.parse(String(transport.mock.calls[0]![1]!.body));
     expect(
-      Buffer.from(request.contents[0].parts[1].inlineData.data, "base64").subarray(0, 5).toString()
+      Buffer.from(request.input[0].content[1].file_data.split(",")[1], "base64")
+        .subarray(0, 5)
+        .toString()
     ).toBe("%PDF-");
   });
   it("política autoritativa em USD nega transporte da tarifa BRL", async () => {
     const transport = fetch();
-    const adapters = createHostedGeminiDocumentProcessingAdapters({
+    const adapters = createHostedDocumentProcessingAdapters({
       apiKey: "synthetic",
       ocrModel: "synthetic-model",
+      photoMode: "document",
       fetch: transport,
       ...controls("USD")
     });
@@ -177,9 +158,10 @@ describe("Spec 079 — composição de foto e orçamento BRL", () => {
       { ...controls(), authorize: async () => ({ allowed: false as const }) },
       controls("BRL", "USD")
     ]) {
-      const adapters = createHostedGeminiDocumentProcessingAdapters({
+      const adapters = createHostedDocumentProcessingAdapters({
         apiKey: "synthetic",
         ocrModel: "synthetic-model",
+        photoMode: "document",
         fetch: transport,
         ...controls(),
         ...override

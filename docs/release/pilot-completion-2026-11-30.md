@@ -1,6 +1,6 @@
 # Execução das fases do piloto — rodada interna de 30/11/2026
 
-**Estado:** preparação local validada; revisão e piloto ampliado não liberados  
+**Estado:** IA publicada pausada após retirada da Gemini; correção OpenAI em validação  
 **Escopo vigente:** somente equipe interna e dados inteiramente sintéticos  
 **Teto autorizado:** R$100/dia global, com virada em UTC
 
@@ -36,7 +36,7 @@ Datas do piloto e nova validade dos testes continuam **a definir**, conforme a
   zero transporte externo, container encerrado. Não é cópia do Supabase.
 - Verificação publicada de 30/11: `/health` e as duas sessões sintéticas existentes retornaram
   200; autenticação real e histórico durável informados. Nenhum login novo, escrita ou IA.
-- Preparação visual da Spec 079: 146 testes focados passaram; cobertura de
+- Prova histórica da proposta anterior à retirada Gemini: 146 testes focados passaram; cobertura de
   statements/branches/functions/lines **96,15/95,04/100/97,54%**. A prova PostgreSQL
   `container-11b756adfc4d41509918123afd1ed6a9` conservou recibo USD anterior à migration 045,
   separou BRL e preservou RLS/negações; container encerrado.
@@ -53,8 +53,8 @@ destino novo. Não houve redução de assertivas, reset de limites ou execução
 
 ## Digitalizados e fotos
 
-A Spec 079 prepara OCR Gemini, fotos JPEG/PNG como PDF de uma página e consumo em BRL, sem
-novo provedor/SDK. A migration 045 foi exercitada somente localmente. O startup publicado
+A Spec 079 prepara consumo em BRL com OCR OpenAI e fotos JPEG/PNG como PDF de uma página,
+sem novo SDK. O OCR Gemini proposto foi retirado antes de integrar, conforme Spec 080. A migration 045 foi exercitada somente localmente. O startup publicado
 continua negando esse transporte. Ainda são necessários ligação de worker/manifesto,
 autorização por upload/membership, privilégios mínimos, tarifa conservadora e validação
 visual no destino revisado. Não é apenas habilitar uma variável no Render.
@@ -69,3 +69,16 @@ Nenhum desses materiais representa aprovação ou aceite em nome do usuário. A 
 uma candidata nova exige revisão do diff e CI no commit efetivo; resultados locais focados
 não substituem cobertura global, testes de integração ou decisão final. A preparação não
 agenda sessões, envia convites, cria usuários externos nem amplia acesso a dados reais.
+
+## Correção de provedor — 30/11/2026
+
+O usuário reafirmou a retirada definitiva da Gemini. O PR 25 voltou para rascunho; sua revisão
+e CI anteriores não aprovam a candidata corrigida. A política do Supabase efetivo foi pausada
+com guarda da revisão exata: `enabled=false`, moeda BRL e oito recibos preservados. Somente
+o campo enabled mudou; teto global R$100/dia UTC, histórico, reservas e validade permanecem.
+Nenhuma chamada de IA foi feita nesta correção. OpenAI ainda não foi publicada.
+
+Fábricas ambientais e composição do servidor serão verificadas contra reativação por chave,
+flags antigas ou manifesto Gemini. A troca exige candidata revisada, credencial/configuração
+OpenAI e manifesto/política correspondentes. Não converter o hash antigo em autorização nova,
+nem prorrogar a validade de 02/12/2026 às 20h59min59s de Brasília.

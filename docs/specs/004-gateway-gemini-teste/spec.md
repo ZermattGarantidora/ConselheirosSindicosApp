@@ -1,8 +1,12 @@
 # Spec 004 — Gateway Gemini para testes locais
 
-**Status:** rascunho para revisão
+**Status:** histórico; ativação superada pela Spec 080 em 30/11/2026
 **Responsável:** produto e engenharia
 **Atualizado em:** 2026-09-24
+
+> A decisão explícita de 30/11/2026 encerrou toda autorização Gemini, conforme briefing §12
+> e Spec 080. Seleção por chave, flags e fallback descritos abaixo são históricos e não
+> podem ser ativados. Adaptadores legados permanecem somente em contratos injetados com mocks.
 
 ## 0. Alinhamento com a visão do projeto
 

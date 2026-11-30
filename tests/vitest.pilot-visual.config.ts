@@ -5,10 +5,9 @@ export default defineConfig({
   cacheDir: `${directory}/cache`,
   test: {
     include: [
-      "tests/unit/gemini-ocr.test.ts",
       "tests/unit/visual-ledger-guard.test.ts",
       "tests/unit/hosted-brl-ledger.test.ts",
-      "tests/unit/hosted-gemini-document-processing.test.ts",
+      "tests/unit/hosted-brl-budget-integration.test.ts",
       "tests/unit/hosted-call-ledger.test.ts",
       "tests/unit/postgres-hosted-call-ledger.test.ts",
       "tests/unit/hosted-budget-integration.test.ts",
@@ -23,8 +22,6 @@ export default defineConfig({
       reportsDirectory: `${directory}/coverage`,
       reporter: ["text", "json-summary"],
       include: [
-        "apps/api/documents/gemini-ocr.ts",
-        "apps/api/documents/hosted-gemini-document-processing.ts",
         "apps/api/documents/hosted-call-ledger.ts",
         "apps/api/documents/postgres-hosted-call-ledger.ts",
         "apps/api/documents/hosted-document-processing.ts",

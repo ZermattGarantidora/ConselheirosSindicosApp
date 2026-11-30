@@ -4,6 +4,11 @@
 **Responsável:** produto e engenharia
 **Atualizado em:** 2026-10-07
 
+> Atualização de 30/11/2026: as referências a ativação Gemini abaixo são históricas e foram
+> superadas pelo briefing §12 e Spec 080. Fábricas ambientais de imagem e embedding Gemini
+> sempre negam ativação, inclusive com chave/flags antigas. Caminhos OpenAI permanecem sujeitos
+> às Specs 026/071/079 e aos gates de dados; não há migração implícita de vetores ou dados reais.
+
 ## 0. Alinhamento com a visão do projeto
 
 | Dimensão da visão | Seções do briefing | Contribuição |

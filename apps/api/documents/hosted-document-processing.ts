@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { createOpenAiOcrAdapter } from "./openai-ocr.js";
-import { createGeminiOcrAdapter, geminiDocumentDestination } from "./gemini-ocr.js";
 import { createOpenAiImageAnalysisAdapter } from "./openai-image-analysis.js";
 import {
   assessOcrResult,
@@ -30,7 +29,6 @@ export const hostedOcrLimits = Object.freeze({
 export function createHostedDocumentProcessingAdapters(
   options: Readonly<{
     apiKey?: string;
-    provider?: "openai" | "gemini";
     authorize?: HostedDocumentTransferAuthorizer;
     fetch?: typeof globalThis.fetch;
     ocrModel?: string;
@@ -44,11 +42,7 @@ export function createHostedDocumentProcessingAdapters(
   imageAnalysisAdapter?: ImageAnalysisAdapter;
   photoOcrAdapter?: OcrAdapter;
 }> {
-  if (
-    !options.apiKey?.trim() ||
-    !hostedDocumentTransportConfigured(options) ||
-    (options.provider === "gemini" && !options.ocrModel?.trim())
-  )
+  if (!options.apiKey?.trim() || !hostedDocumentTransportConfigured(options))
     return Object.freeze({ ocrAdapter: unavailableOcrAdapter });
   const executor = createHostedDocumentExecutor({
     ...(options.callControl === undefined ? {} : { callControl: options.callControl }),
@@ -60,16 +54,13 @@ export function createHostedDocumentProcessingAdapters(
     apiKey: options.apiKey,
     ...(options.fetch === undefined ? {} : { fetch: options.fetch })
   };
-  const ocr =
-    options.provider === "gemini"
-      ? createGeminiOcrAdapter({ ...transportOptions, model: ocrModel })
-      : createOpenAiOcrAdapter({
-          ...transportOptions,
-          model: ocrModel,
-          maximumOutputTokens: hostedOcrLimits.maximumOutputTokens,
-          timeoutMs: hostedOcrLimits.timeoutMs,
-          requireCompletedResponse: true
-        });
+  const ocr = createOpenAiOcrAdapter({
+    ...transportOptions,
+    model: ocrModel,
+    maximumOutputTokens: hostedOcrLimits.maximumOutputTokens,
+    timeoutMs: hostedOcrLimits.timeoutMs,
+    requireCompletedResponse: true
+  });
   const image = createOpenAiImageAnalysisAdapter({ ...transportOptions, model: imageModel });
   const createReadingAdapter = (purpose: "pdf_ocr" | "photo_ocr"): OcrAdapter =>
     Object.freeze({
@@ -113,10 +104,7 @@ export function createHostedDocumentProcessingAdapters(
           const result = await executor.execute(
             {
               purpose,
-              destination:
-                options.provider === "gemini"
-                  ? geminiDocumentDestination(ocrModel)
-                  : hostedDocumentDestination,
+              destination: hostedDocumentDestination,
               model: ocrModel,
               condominiumId: input.condominiumId,
               documentVersions: [
@@ -130,14 +118,7 @@ export function createHostedDocumentProcessingAdapters(
                 purpose === "photo_ocr" ? "photo-pdf-v1/ocr-pages-v1" : "ocr-pages-v1"
             },
             async (signal) => {
-              return validate(
-                await ocr.recognize({
-                  ...input,
-                  content: converted,
-                  expectedPageCount: pageCount,
-                  signal
-                })
-              );
+              return validate(await ocr.recognize({ ...input, content: converted, signal }));
             },
             input.signal
           );
@@ -148,7 +129,7 @@ export function createHostedDocumentProcessingAdapters(
       }
     });
   const ocrAdapter = createReadingAdapter("pdf_ocr");
-  if (options.photoMode === "document" || options.provider === "gemini")
+  if (options.photoMode === "document")
     return Object.freeze({ ocrAdapter, photoOcrAdapter: createReadingAdapter("photo_ocr") });
   const imageAnalysisAdapter: ImageAnalysisAdapter = Object.freeze({
     async analyze(input: Parameters<ImageAnalysisAdapter["analyze"]>[0]) {

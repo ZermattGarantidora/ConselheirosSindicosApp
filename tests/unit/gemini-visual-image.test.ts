@@ -17,7 +17,7 @@ const gates = {
 };
 
 describe("integrações sintéticas de imagem Gemini", () => {
-  it("exige as confirmações operacionais antes de criar os adaptadores", () => {
+  it("AC-8001: flags antigas não reativam adaptadores de imagem retirados", () => {
     expect(createGeminiImageAnalysisAdapterFromEnvironment({})).toBeUndefined();
     expect(
       createGeminiImageAnalysisAdapterFromEnvironment({
@@ -34,7 +34,10 @@ describe("integrações sintéticas de imagem Gemini", () => {
         GEMINI_IMAGE_ANALYSIS_ENABLED: "false"
       })
     ).toBeUndefined();
-    expect(createGeminiMultimodalEmbeddingAdapterFromEnvironment(gates)).toBeDefined();
+    const transport = vi.fn();
+    expect(createGeminiImageAnalysisAdapterFromEnvironment(gates, transport)).toBeUndefined();
+    expect(createGeminiMultimodalEmbeddingAdapterFromEnvironment(gates, transport)).toBeUndefined();
+    expect(transport).not.toHaveBeenCalled();
   });
 
   it("analisa uma imagem sintética sem misturar descrição e texto percebido", async () => {

@@ -1,7 +1,7 @@
 # Briefing de produto — Alvitra
 
 **Status:** visão canônica aprovada
-**Atualizado em:** 2026-11-12
+**Atualizado em:** 2026-11-30
 
 ## 1. Visão do produto
 
@@ -329,8 +329,10 @@ e as lacunas ainda pendentes.
 - OCR, texto, metadados e embeddings são processados uma vez e reutilizados;
 - cálculos financeiros futuros devem ser determinísticos e reproduzíveis;
 - provedores de IA permanecem substituíveis;
-- durante a migração de provedor, OpenAI é preferida quando configurada, mas Gemini permanece como
-  alternativa temporária autorizada até uma decisão explícita de retirada;
+- por reafirmação explícita do usuário em 30/11/2026, Gemini está retirada e não pode ser
+  utilizada no aplicativo, em OCR, fotos, embeddings ou como fallback. OpenAI é o caminho
+  autorizado; o Codex local conserva somente suas autorizações locais próprias. Referências
+  históricas e configurações antigas não autorizam reativar Gemini;
 - o caminho mais econômico pode ser usado desde que preserve o piso de qualidade e segurança.
 
 ## 13. Métricas de validação
