@@ -38,7 +38,7 @@ export type MaintenanceDecision = Readonly<{
 export type ConsumptionFence = {
   receipts: StoredBudgetReceipt[];
   calls: HostedCallRecord[];
-  daily: Array<{ period: string; committed: number }>;
+  daily: Array<{ period: string; currency?: "USD" | "BRL"; committed: number }>;
   lastSeenAt: number;
   login: Array<{ key: string; count: number; untilAt: string }>;
 };

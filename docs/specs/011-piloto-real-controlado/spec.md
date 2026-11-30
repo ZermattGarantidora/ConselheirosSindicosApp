@@ -2,7 +2,7 @@
 
 **Status:** rascunho para revisão e decisão operacional  
 **Responsável:** produto, segurança e operação  
-**Atualizado em:** 2026-11-09
+**Atualizado em:** 2026-11-30
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -11,7 +11,7 @@
 | Dimensão da visão | Seções do briefing | Como esta spec contribui |
 | --- | --- | --- |
 | Problema e hipótese | §§2 e 4 | Mede se a consulta de documentos reais autorizados economiza tempo e mantém confiança. |
-| Público | §3 | Limita o convite inicial a poucos síndicos profissionais ou moradores, acompanhados pela equipe. |
+| Público | §3 | Prepara a validação com síndicos profissionais ou moradores, precedida por ensaio interno com dados sintéticos, sem ampliar permissões de acesso. |
 | Proposta de valor | §§5 e 6 | Valida a conversa, os pedidos de contexto e as respostas documentais com fontes e próximos passos. |
 | Prioridades do MVP | §§6–8 | Usa entrada por código, configuração na conversa, documentos sob demanda, memória vetorial e histórico durável. |
 | Segurança e confiança | §§8–10 | Exige autorização documental, isolamento, políticas de dados, recuperação, abstenção e encaminhamento humano. |
@@ -28,11 +28,17 @@
 
 ### Divergências da visão
 
-Nenhuma. Em 09/11/2026, o usuário confirmou pessoas reais com documentos reais, incluindo
-digitalizados ou fotos, e prazo de uma semana até segunda-feira, 16/11/2026, no fuso
-America/Sao_Paulo. Render, Supabase e API de IA são os componentes informados para o planejamento;
-contas, planos, região e teto de gasto ainda precisam de confirmação operacional. A meta é
-compatível com o briefing e não dispensa os gates abaixo nem declara a liberação do ambiente.
+Nenhuma. O pedido de 09/11/2026 previa participantes externos com documentos reais, incluindo
+digitalizados ou fotos, e meta de 16/11/2026. Esse prazo é histórico. Em 30/11/2026, o usuário
+definiu a próxima rodada somente com a equipe interna, datas a definir e inclusão de PDFs
+digitalizados e fotos no escopo desejado, além de PDFs textuais. Trata-se de uma etapa de
+validação anterior à coorte externa, sem alteração do público do produto.
+
+Render, Supabase e Gemini já compõem o runtime sintético publicado, com teto global autorizado
+de R$100 por dia (virada em UTC); evidências em `docs/reviews/2026-11-27-persistent-hosted.md`.
+A definição atual está em `docs/release/pilot-phase-1-2026-11-30.md`. Ela não libera dados reais,
+não ativa OCR/fotos nem renova a autorização sintética que vence em 02/12/2026 às 20h59min59s
+de Brasília. A próxima data-limite também permanece a definir.
 
 ### Checklist de alinhamento
 
@@ -46,10 +52,14 @@ compatível com o briefing e não dispensa os gates abaixo nem declara a libera�
 
 ## 1. Objetivo
 
-Preparar o início presencial até 16/11/2026 de uma coorte fechada de 3 a 5 síndicos usando
-documentos reais autorizados, incluindo digitalizados ou fotos, e acompanhar o uso por quatro
-semanas. A data é meta de entrega; isolamento, durabilidade e gates de liberação permanecem
-obrigatórios. O piloto não transforma respostas em ações automáticas.
+Preparar primeiro uma rodada com a equipe interna, exclusivamente sintética, com datas a definir.
+O escopo desejado inclui PDFs textuais, PDFs digitalizados e fotos; a disponibilidade de cada
+caminho depende de evidência no destino autorizado, não apenas desta definição.
+
+A coorte externa de 3 a 5 síndicos, com documentos reais autorizados e acompanhamento por quatro
+semanas, permanece uma etapa posterior, condicionada às pré-condições bloqueantes e à definição
+de agenda. Essa quantidade não define o tamanho da equipe interna. Isolamento, durabilidade e
+gates permanecem obrigatórios. O piloto não transforma respostas em ações automáticas.
 
 ## 2. Promessa testada
 
@@ -59,11 +69,16 @@ obrigatórios. O piloto não transforma respostas em ações automáticas.
 
 Síndico profissional independente ou síndico morador que administra um condomínio e aceita participar voluntariamente do piloto acompanhado.
 
+A rodada preparatória atual é executada somente pela equipe interna, com identidades de teste
+e documentos sintéticos. Quantidade e nomes de integrantes não foram definidos nesta decisão;
+as duas contas sintéticas existentes não equivalem a uma lista de participantes reais.
+
 ## 4. Escopo
 
-- Coorte máxima de cinco condomínios, com um responsável principal por condomínio.
+- Rodada atual somente com a equipe interna, usando dados sintéticos e contas autorizadas. A coorte externa posterior continua limitada a cinco condomínios, com um responsável principal por condomínio.
 - Entrada por código individual fornecido pela equipe (Spec 068), configuração e escolha do contexto pela conversa e controles já autorizados, upload de documentos explicitamente autorizados, chat documental, citações, feedback e suporte humano.
 - PDFs textuais, PDFs digitalizados e fotos dentro de limites de formato, tamanho, páginas, qualidade, latência e gasto definidos antes da liberação. Trechos ilegíveis ou incertos permanecem explicitamente pendentes de revisão.
+- No runtime sintético publicado, somente o caminho de PDF textual tem validação registrada. Digitalizados e fotos permanecem pendentes de ativação e validação conforme Specs 071/072/078 e ADR 0043; esta definição não seleciona novo provedor nem autoriza envio de arquivos a outro destino.
 - Perguntas e documentos ficam restritos ao condomínio autorizado; respostas sem evidência se abstêm.
 - Observação minimizada de métricas agregadas: ativação, perguntas, feedback, tempo até primeira resposta útil, recorrência, latência, custo estimado e incidentes.
 - Exercício de revogação, exportação, exclusão, restore e incidente no ambiente de piloto antes de dados reais.
@@ -72,7 +87,7 @@ Síndico profissional independente ou síndico morador que administra um condom�
 
 - Uso de dados reais em fixtures, testes, evals, logs, tickets ou repositório.
 - Contato comercial automático, classificação de lead por conteúdo documental ou compartilhamento comercial de dados; recomendações conversacionais conservam o contrato do briefing §9.
-- Upload por terceiros não autorizados, acesso de moradores, equipes, administradoras ou integrações.
+- Upload por terceiros não autorizados e concessão implícita de acesso a moradores, equipes de terceiros, administradoras ou integrações. A rodada interna usa as permissões existentes, sem criar novos papéis de domínio.
 - Envio automático de mensagens, comunicados, pendências, notificações ou ações externas.
 
 ## 6. Pré-condições bloqueantes
@@ -136,6 +151,12 @@ O gate competitivo mantém o chat como experiência principal nos blocos já aut
 utilidade, fontes e continuidade que distinguem o produto de um chat genérico. Contadores e
 roteiro reduzem risco com contratos existentes, sem telas novas ou capacidade comercial futura.
 
+Na etapa interna definida em 30/11/2026, registrar escopo, disponibilidade dos formatos e datas
+deliberadamente a definir. O adiamento da agenda não prolonga a validade do manifesto sintético:
+qualquer renovação exige nova data explícita e o processo de autorização/configuração revisada
+da Spec 078. Permanecem dados exclusivamente sintéticos e teto global de R$100/dia em UTC.
+A conclusão desta definição não equivale à liberação operacional nem à aprovação da coorte real.
+
 ## 8. Contratos
 
 - O ambiente de piloto só aceita tráfego HTTPS e não expõe `DATABASE_URL`, chaves, logs documentais ou arquivos por URL pública.
@@ -160,12 +181,13 @@ roteiro reduzem risco com contratos existentes, sem telas novas ou capacidade co
 
 ## 11. Decisões pendentes que bloqueiam o início
 
-- Qual provedor/região/categoria de dados será usado no ambiente de piloto?
+- Quais serão a data da rodada interna e a nova data-limite dos testes sintéticos? Ambas estão a definir por decisão do usuário; a validade atual não foi prorrogada.
+- Qual provedor/região/categoria de dados será aprovado para o eventual piloto com dados reais? O runtime sintético existente não resolve essa aprovação.
 - Quem é o responsável por segurança, LGPD, operação, suporte e decisão de pausa?
 - Quais são os prazos de retenção, o SLA de exclusão e a política de backup/restore?
 - Qual é o termo de participação e a forma de comprovar autorização documental?
 - Qual é o canal de suporte, a janela de atendimento e o protocolo de comunicação de incidentes?
-- Quais são os limiares de custo, confiança e recorrência para pausar ou ampliar a coorte?
+- Quais serão os limiares de confiança e recorrência para pausar ou ampliar a coorte? O teto global de IA de R$100/dia em UTC já foi autorizado para o ensaio sintético; não há novo orçamento aprovado para dados reais.
 
 Os materiais em `docs/security/pilot-2026-11-16/` são rascunhos revisáveis. A política atual
 `data-handling-inicial.md` continua vigente e bloqueante: preparar ou assinar termo de participação

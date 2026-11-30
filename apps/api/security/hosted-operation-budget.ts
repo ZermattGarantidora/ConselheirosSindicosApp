@@ -19,6 +19,7 @@ import type { HostedCallBudget, HostedCallLedger } from "../documents/hosted-cal
 type TenantBudgetScope = Extract<BudgetScope, { kind: "tenant" }>;
 type HostedBudgetOptions = {
   store: OperationBudgetStore;
+  currency?: "USD" | "BRL";
   resolveScope: (request: HostedDocumentTransferRequest) => Promise<TenantBudgetScope>;
   authorize?: HostedDocumentTransferAuthorizer;
 };
@@ -54,7 +55,12 @@ export function createBudgetedHostedDocumentControls(
     authorize,
     callControl: {
       ledger: options.ledger,
-      budget: options.budget,
+      budget: (request) => {
+        const budget = options.budget(request);
+        if (budget.currency !== (options.currency ?? "USD"))
+          throw new HostedDocumentExecutionError("ledger_unavailable");
+        return budget;
+      },
       operationBudget: createHostedOperationBudget({ ...options, authorize })
     }
   };
@@ -78,7 +84,8 @@ export function createHostedOperationBudget(
           store: {
             mutate: async (...args) => {
               const result = await options.store.mutate(...args);
-              if (result.receipt.currency !== "USD") throw new OperationBudgetError("unavailable");
+              if (result.receipt.currency !== (options.currency ?? "USD"))
+                throw new OperationBudgetError("unavailable");
               return result;
             }
           },

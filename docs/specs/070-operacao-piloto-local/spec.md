@@ -169,6 +169,11 @@ ambiente real, não escolhe prazo/base legal e não altera o startup persistente
 
 ## 8. Contratos
 
+- A extensão da Spec 079 usa `-Suite visual` no mesmo wrapper guardado: cria somente um banco
+  local novo, aplica a baseline até 044, semeia recibo USD e comprova a atualização 045/BRL,
+  com RLS/negações preservadas. Não copia nem conecta o banco do Supabase. O container próprio
+  é inspecionado antes da criação do banco; o resultado mantém `activationAuthorized=false`.
+
 - `scripts/verify-pilot-preparation.ts`: análise local; `--require-decisions` falha com pendências.
 - `infrastructure/pilot/operations-decisions.example.json`: metadados sem credenciais; pendente por padrão.
 - `scripts/pilot-recovery.ts`: biblioteca local, sem efeitos ao importar; nomes

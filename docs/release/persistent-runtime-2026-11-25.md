@@ -1,22 +1,24 @@
 # Runtime persistente — candidata de 25/11/2026
 
-**Estado em 27/11:** API e worker publicados em `ff8aaa8`; correção da entrada e ensaio
-remoto completo pendentes. Orçamento permanece disabled; nenhuma chamada de IA.
+**Estado em 27/11:** ativação sintética validada em `https://alvitra.app`; API e worker
+publicados em `ee37d24`. Duas contas ativas, histórico durável e orçamento global BRL100/dia
+habilitado. Relatório: [jornada no destino](../reviews/2026-11-27-persistent-hosted.md).
+Não libera piloto com dados reais. Manifesto atual válido até `2026-12-02T23:59:59.000Z`.
 
 **Decisão de consumo:** usuário aprovou R$100 por dia para todo o piloto em 25/11/2026.
 Conservar BRL, sem converter recibos existentes nem multiplicar esse teto por conta/condomínio.
 Liberação inicial somente sintética; dados reais continuam sujeitos à política própria.
 
-## Destino observado sem alterar a política
+## Leitura inicial de 25/11, anterior à ativação
 
-No Render, web `alvitra-demo-sintetica` e worker `alvitra-pilot-documents` estão presentes.
-O worker usa `node dist/api/worker/main.js` e revisão `6b78117`; seu preflight usa transação
+No Render, web `alvitra-demo-sintetica` e worker `alvitra-pilot-documents` já estavam presentes.
+O worker usava `node dist/api/worker/main.js` e revisão `6b78117`; seu preflight usa transação
 somente leitura, assume `app_worker` e consulta a existência de `app.processing_jobs`.
 Não confundir conexão aprovada com validação integral do fluxo documental.
 
 Consulta somente leitura no Supabase confirmou schemas de orçamento e ledger existentes,
 membership do serviço em `app_runtime`/`app_worker` e RLS/FORCE nas tabelas de chats,
-anexos, `conversation_entries` e setup. A política de orçamento está **disabled**, em BRL,
+anexos, `conversation_entries` e setup. Naquela leitura, a política estava **disabled**, em BRL,
 com limites de quantidade/concorrência não configurados. Não houve UPDATE, migration,
 gravação de conteúdo ou exposição de credenciais nessas consultas.
 
@@ -73,19 +75,25 @@ autorização e controle próprios da Spec 071, sem liberação por flags antiga
 
 ## Validação
 
-Atualização de 27/11: PR #22 integrado, 044 aplicada e duas contas/códigos sintéticos
-provisionados manualmente. A política continua disabled. O diagnóstico de startup está em
-`docs/reviews/2026-11-27-persistent-startup.md`: sincronizar o Blueprint persistente antes do
-deploy, aceitar os dois modos Supabase e assumir `app_runtime` antes de resolver funções de
-`app`. Não conceder USAGE direto ao login NOINHERIT para contornar o erro de ordem.
-PR #23 foi aprovado e integrado em `ff8aaa8c4b6ccaa5cc270892545839f32aa7ab45`, com CI
-da main `46052276264` aprovado e conteúdo idêntico ao HEAD revisado. API e worker publicaram
-esse mesmo SHA. O health agora informa autenticação real e histórico durável. O primeiro
-login sintético devolveu 503: os adaptadores de identidade usavam consultas avulsas sem
-assumir `app_runtime`, incompatíveis com o login NOINHERIT correto. O diagnóstico e a
-correção estão em `docs/reviews/2026-11-27-persistent-identity.md`. Não conceder privilégios
-diretos ao login nem habilitar orçamento para contornar essa falha. A jornada completa,
-incluindo entrada funcional, continuidade e negativas entre contas, permanece pendente.
+PRs #22–24 foram aprovados e integrados; migration 044 e duas contas/códigos foram
+provisionados com autorização explícita. Os diagnósticos anteriores permanecem em
+`2026-11-27-persistent-startup.md` e `2026-11-27-persistent-identity.md`. As correções assumem
+o papel local corretamente, sem dar USAGE/EXECUTE direto ao login NOINHERIT.
+
+PR #24 foi integrado em `ee37d246da9b748802857492aa86d126c10d6e40`, sem diferença de
+conteúdo em relação ao HEAD revisado `20ddb0b`; CI main `46060917702` aprovado. API e worker
+publicaram esse SHA. Entrada nas duas contas e três aparelhos passou antes de ativar orçamento.
+
+O ensaio HTTP no destino passou: cadastro conversacional, criação de contextos fictícios,
+PDF textual processado, original por hash, resposta com citação verificável, abstenção sem
+base e negativas entre contas. Reinício da API preservou sessões e histórico literal dos
+dois lados. Revogar a política negou operação nova e replay; reativação conservou oito
+recibos, todos completos, compromisso conservador de BRL35 e nenhum recibo pendente/incerto.
+O teto global segue BRL100 por dia UTC; esse compromisso não é a fatura do provedor.
+
+Restauração integral no destino isolado, revisão semântica humana representativa e decisões
+de política/fornecedores/dados reais continuam pendentes. Não confundir esses gates com
+o teste sintético concluído, nem com autorização para OCR/fotos/síntese hospedada.
 
 `pnpm run test:persistent-runtime` não conecta serviços ou carrega `.env`; relatórios e
 cobertura ficam em `.local/persistent-runtime/tests-<timestamp>-<pid>/`.

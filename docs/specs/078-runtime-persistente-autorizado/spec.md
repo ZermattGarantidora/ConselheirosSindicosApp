@@ -1,8 +1,8 @@
 # Spec 078 — Runtime persistente autorizado
 
-**Status:** implementação autorizada; liberação do destino pendente  
+**Status:** runtime sintético publicado e validado; piloto com usuários externos não liberado  
 **Responsável:** engenharia e operador do piloto  
-**Atualizado em:** 2026-11-25
+**Atualizado em:** 2026-11-27
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -149,8 +149,15 @@ independente continuam evidências distintas dos contratos locais.
 
 ## 11. Questões em aberto
 
-Manifesto aprovado, tetos monetários, política/fornecedores para dados reais, liberação dos
-formatos externos, revisão independente e ensaio integral no destino. Não inventar essas decisões.
+Para a fatia sintética, o usuário aprovou duas contas e teto global BRL100/dia. PRs 022–024
+foram revisados e integrados; API/worker `ee37d24`, migration 044, manifesto correspondente
+e orçamento ativo foram conferidos. Jornada HTTP de setup/PDF textual/pergunta/citação,
+abstenção, isolamento, continuidade após reinício e revogação passou no destino em 27/11.
+Evidências e limites em `docs/reviews/2026-11-27-persistent-hosted.md`.
+
+Permanecem abertos: política/fornecedores para dados reais, formatos externos, revisão
+semântica humana representativa e restauração integral no destino isolado. A autorização
+sintética atual expira em `2026-12-02T23:59:59.000Z`; não se renova implicitamente.
 
 ## Gate competitivo
 

@@ -41,7 +41,15 @@ mudança de escopo por condomínio ou fallback em memória. Controles de IA e do
   e transações concorrentes usam sintéticos, sem `.env`, banco ou provedor externo.
 - Gate de alinhamento: 78 specs aprovadas. Tipos aprovados.
 
-Gates completos, revisão independente e CI do delta serão registrados no PR da correção.
-Os contratos mockados não são apresentados como entrada corrigida no destino. Depois da
-publicação revisada será repetido o teste HTTPS, antes de ativar a política BRL100 já aprovada.
-Restauração no destino isolado, revisão humana e liberação de dados reais permanecem gates próprios.
+PR #24 recebeu revisão técnica independente do diff completo e aprovação de FeBuen0.
+HEAD `20ddb0b`, árvore `9829b4b7dbf30e5faf3a481bb8720b839edb8c56`, integrado sem diferença
+de conteúdo em `ee37d246da9b748802857492aa86d126c10d6e40`. CI do PR `46054382442` e da main
+`46060917702` aprovados: 3.111 unitários, 275 E2E, cobertura 85,80/82,20/91,08/87,63%.
+Check local teve timeout de um teste antigo sob concorrência padrão; repetição integral com
+dois workers passou nos 3.111 testes, sem alterar timeout/assertivas. Scanner, tipos, build e
+gate de 78 specs também passaram. Recibo independente privado identifica o snapshot exato.
+
+Após publicar API/worker no mesmo merge, o teste HTTPS real passou em duas contas/três
+sessões. Só então foi ativada a política BRL100 aprovada. A jornada e seus limites estão
+em [validação no destino](2026-11-27-persistent-hosted.md). Restauração no destino isolado,
+revisão semântica humana e liberação de dados reais permanecem gates próprios.

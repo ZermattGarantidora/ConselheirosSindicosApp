@@ -110,6 +110,8 @@ pnpm run test:pilot:integration:local
 pnpm run test:pilot:security:postgres
 pnpm run test:pilot:data:local
 pnpm run test:pilot:documents
+pnpm run test:pilot:visual
+pnpm run test:pilot:visual:postgres
 pnpm run pilot:preparation
 pnpm run test:pilot:operations
 pnpm run test:render

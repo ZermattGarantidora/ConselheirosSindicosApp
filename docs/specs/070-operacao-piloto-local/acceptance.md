@@ -1,5 +1,10 @@
 # Aceitação — Spec 070
 
+- **AC-7013 / RQ-7003 e Spec 079:** o perfil `visual` recusa confirmação ausente, host remoto,
+  container/porta/mount sem correspondência ou alvo fora do nome local previsto antes de criar
+  banco. Em destino próprio novo, conserva USD ao aplicar 045, separa totais BRL, nega acesso
+  direto de runtime/worker e acesso a outro tenant, sem provedor ou ativação.
+
 - **AC-7001 / RQ-7001:** verificar os arquivos de exemplo não faz conexão, não lê segredo e
   mantém `activationAuthorized=false`; decisões pendentes bloqueiam `--require-decisions`.
   Alterar worker incorporado, auto-deploy, região incompatível, migração automática ou segredo

@@ -230,39 +230,44 @@ describe("plano sintético fora do snapshot", () => {
       validateMaintenancePlan(mutate(empty()) as SyntheticMaintenancePlan, policy)
     ).toThrow();
   });
-  it("exporta cerca de chamada sem resultado nem owner de execução", () => {
-    const resultJson = JSON.stringify({ synthetic: "CANARY_DO_NOT_EXPORT" });
-    const call = {
-      condominiumId: a,
-      requestHash: budgetDigest("request"),
-      policyRevision: "fixture-v1",
-      owner: randomUUID(),
-      status: "completed" as const,
-      documentVersionIds: [version],
-      period: "2026-11-09",
-      currency: "USD" as const,
-      tariffVersion: "fixture",
-      commitment: 10,
-      leaseUntil: 100,
-      resultJson,
-      resultSha256: budgetDigest("irrelevant")
-    };
-    const row = redactHostedConsumption(call);
-    expect(row.status).toBe("uncertain");
-    expect(row.owner).not.toBe(call.owner);
-    expect(JSON.stringify(row)).not.toContain("CANARY");
-    expect(row).not.toHaveProperty("resultSha256");
-    const plan = empty();
-    plan.fence.calls = [row];
-    plan.fence.daily = [{ period: "2026-11-09", committed: 10 }];
-    expect(() => validateMaintenancePlan(plan, policy)).not.toThrow();
-    expect(redactHostedConsumption({ ...call, status: "cancelled" }).status).toBe("cancelled");
-    expect(redactHostedConsumption({ ...call, status: "invalidated", commitment: 0 }).status).toBe(
-      "invalidated"
-    );
-    plan.fence.calls = [{ ...row, resultJson }];
-    expect(() => validateMaintenancePlan(plan, policy)).toThrow();
-  });
+  it.each(["USD", "BRL"] as const)(
+    "exporta cerca de chamada em %s sem resultado nem owner de execução",
+    (currency) => {
+      const resultJson = JSON.stringify({ synthetic: "CANARY_DO_NOT_EXPORT" });
+      const call = {
+        condominiumId: a,
+        requestHash: budgetDigest("request"),
+        policyRevision: "fixture-v1",
+        owner: randomUUID(),
+        status: "completed" as const,
+        documentVersionIds: [version],
+        period: "2026-11-09",
+        currency,
+        tariffVersion: "fixture",
+        commitment: 10,
+        leaseUntil: 100,
+        resultJson,
+        resultSha256: budgetDigest("irrelevant")
+      };
+      const row = redactHostedConsumption(call);
+      expect(row.status).toBe("uncertain");
+      expect(row.owner).not.toBe(call.owner);
+      expect(JSON.stringify(row)).not.toContain("CANARY");
+      expect(row).not.toHaveProperty("resultSha256");
+      const plan = empty();
+      plan.fence.calls = [row];
+      plan.fence.daily = [
+        { period: "2026-11-09", committed: 10, ...(currency === "BRL" ? { currency } : {}) }
+      ];
+      expect(() => validateMaintenancePlan(plan, policy)).not.toThrow();
+      expect(redactHostedConsumption({ ...call, status: "cancelled" }).status).toBe("cancelled");
+      expect(
+        redactHostedConsumption({ ...call, status: "invalidated", commitment: 0 }).status
+      ).toBe("invalidated");
+      plan.fence.calls = [{ ...row, resultJson }];
+      expect(() => validateMaintenancePlan(plan, policy)).toThrow();
+    }
+  );
   it("cerca contém só recibos válidos autorizados e não duplica identidade", () => {
     const plan = empty();
     const timestamp = "2026-11-09T10:00:00.000Z";

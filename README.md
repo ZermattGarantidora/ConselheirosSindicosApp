@@ -1,5 +1,11 @@
 # Alvitra
 
+Leitura visual preparada (Spec 079): `pnpm run test:pilot:visual` verifica OCR Gemini e ledger
+em BRL com transportes simulados e cobertura própria. `pnpm run test:pilot:visual:postgres`
+executa atualização 044→045 em container local descartável guardado, sem `.env`, IA externa
+ou banco remoto; mantém os dados USD e confere isolamento/permissões. Não ativa digitalizados
+ou fotos no aplicativo publicado, não altera a validade nem aprova dados reais.
+
 Runtime persistente autorizado (Spec 078): `pnpm run test:persistent-runtime` valida manifesto,
 revogação, admissão/recibos, TLS e preflight com sintéticos/mocks e relatórios exclusivos.
 A configuração continua negada sem manifesto revisado e política correspondente no banco.

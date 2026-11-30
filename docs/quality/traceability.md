@@ -5,9 +5,14 @@
 | Requisito | Aceitação | Implementação e prova |
 |---|---|---|
 | RQ-7801 | AC-7801/7802 | `security/persistent-execution.ts`: manifesto estrito, hash canônico, contas, expiração, modelo e referências de revisão; `persistent-execution.test.ts`. |
-| RQ-7802 | AC-7803/7804/7805 | Composição de `createApiOperationControl` com store PostgreSQL, consulta da política corrente e guardas da Spec 072; testes de revogação, replay, duplicação e resultado incerto. Migration 044 preparada, sem aplicação remota presumida. |
+| RQ-7802 | AC-7803/7804/7805 | Composição de `createApiOperationControl` com store PostgreSQL, consulta da política corrente e guardas da Spec 072; testes de revogação, replay, duplicação e resultado incerto. Migration 044 aplicada com autorização explícita; em 27/11, política BRL100 global ativa, revogação/replay negados e oito recibos preservados sem pendências, conforme `2026-11-27-persistent-hosted.md`. |
 | RQ-7803 | AC-7806/7807 | `persistent-database.ts`, preflight somente leitura assume `app_runtime` antes da resolução de funções e valida `session_user`; `persistent-startup.test.ts` verifica fechamento dos pools, ausência de listener/fallback e CA nos pools Supabase 5432/6543. `chat-session-connection.test.ts` prova idempotência e preservação de opções. TLS remoto verifica certificado. |
 | RQ-7804 | AC-7808/7809/7810 | Stores PostgreSQL preservados e guardas documentais mantidas; comando `test:persistent-runtime` com relatórios exclusivos. `render.yaml` conserva modo persistente após sincronização, verificado por `pilot-operations.test.ts`. `postgres-runtime-query.ts` compõe os três stores de identidade em transações com papel local; regressões de login/sessão NOINHERIT, concorrência, commit, rollback e descarte em `persistent-startup.test.ts` e `postgres-runtime-query.test.ts`. CLI administrativo permanece separado, sem GRANT. Runbook `persistent-runtime-2026-11-25.md`; provas remotas e aprovação registradas separadamente. |
+
+Prova remota sintética de 27/11: API/worker `ee37d24`, CI/revisão aprovados, duas contas,
+três sessões, PDF textual, citação literal, abstenção e negativas cruzadas. Histórico dos dois
+lados preservado literalmente após reinício e logout de um aparelho. Relatório
+`docs/reviews/2026-11-27-persistent-hosted.md`; não certifica restore, formatos externos ou dados reais.
 
 ### Render contratado e domínios — 25/11/2026
 
@@ -2122,6 +2127,21 @@ Gates, resultados e limites em [validação da Spec 069](../specs/069-worker-doc
 | RQ-6004 | AC-6005e | `synthetic-agenda.ts`, `synthetic-agenda.test.ts` e asserções acrescidas a `conversation-evals.e2e.test.ts` preservam título, versões e rascunho na janela existente. Replay final: 280 cenários/1.010 turnos sem `failed`; sequência real: 30 turnos e fechamento alvo válido. |
 
 [Resultados e limitações](../specs/060-protocolo-json-recuperacao-completude/results-2026-11-06.md): zero JSON na nova rodada, 49 contratos documentais válidos e uma rejeição financeira diferente preservada. Revisão especializada e revisão independente para merge continuam pendentes.
+
+## Definição da rodada interna do piloto — 30/11/2026
+
+Preparação visual e operacional da mesma rodada: RQ-7901–7904 / AC-7901–7906 em Spec 079 e
+ADR 0051; adaptador Gemini, executor/ledger com BRL explícito, migration 045 somente local e
+perfil guardado `visual`. `test:pilot:visual`: 146 testes, cobertura 96,15/95,04/100/97,54;
+atualização PostgreSQL preservou USD, separou BRL e negou acesso cruzado/runtime/worker.
+RQ-7003 / AC-7013 rastreia o perfil guardado. A execução das seis fases está em
+`docs/release/pilot-completion-2026-11-30.md`; 100 fichas organizadas, zero revisão humana,
+nenhum formato visual ativado ou dado real liberado. Gates globais e CI vinculados à candidata
+continuam separados da evidência focada.
+
+| Requisito | Aceitação | Artefato e limite da evidência |
+|---|---|---|
+| RQ-1106 — definição da etapa interna | AC-1112 | `docs/release/pilot-phase-1-2026-11-30.md` registra as respostas do usuário: somente equipe interna, datas a definir, PDFs textuais/digitalizados/fotos. Digitalizados/fotos continuam pendentes de ativação e validação; não há nova coorte, dados reais ou prorrogação implícita do manifesto que vence em 02/12 às 20h59min59s de Brasília. Teto global de R$100/dia em UTC preservado. Evidência documental, sem nova verificação dos serviços. |
 
 ## Preparação local do piloto de 16/11/2026 — segurança e dados
 

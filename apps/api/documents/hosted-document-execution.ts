@@ -10,7 +10,10 @@ export const hostedDocumentEmbeddingsDestination = "https://api.openai.com/v1/em
 
 export type HostedDocumentTransferRequest = Readonly<{
   purpose: "pdf_ocr" | "photo_ocr" | "photo_analysis" | "document_embedding" | "batch_synthesis";
-  destination: typeof hostedDocumentDestination | typeof hostedDocumentEmbeddingsDestination;
+  destination:
+    | typeof hostedDocumentDestination
+    | typeof hostedDocumentEmbeddingsDestination
+    | `https://generativelanguage.googleapis.com/v1beta/models/${string}:generateContent`;
   model: string;
   condominiumId: string;
   documentVersions: readonly Readonly<{

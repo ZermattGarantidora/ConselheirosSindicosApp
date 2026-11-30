@@ -527,7 +527,7 @@ describe.sequential("SQL real local — migrations 039/040 e recuperação compo
         resultSha256: hostedCallResultHash(resultJson)
       };
       await client.query(
-        "INSERT INTO app.hosted_call_daily(period,committed) VALUES($1,10) ON CONFLICT(period) DO UPDATE SET committed=app.hosted_call_daily.committed+10",
+        "INSERT INTO app.hosted_call_daily(period,committed,currency) VALUES($1,10,'USD') ON CONFLICT(period,currency) DO UPDATE SET committed=app.hosted_call_daily.committed+10",
         [period]
       );
       await client.query("INSERT INTO app.hosted_call_records VALUES($1,$2,$3)", [
