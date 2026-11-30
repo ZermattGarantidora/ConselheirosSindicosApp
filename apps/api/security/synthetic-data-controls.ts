@@ -186,7 +186,7 @@ export function createSyntheticDataControls(options: SyntheticDataControlsOption
       ).rows.map((row) => row.record);
       const daily = (
         await client.query(
-          "SELECT to_char(period,'YYYY-MM-DD') AS period,committed::float8 AS committed FROM app.hosted_call_daily ORDER BY period"
+          "SELECT to_char(period,'YYYY-MM-DD') AS period,currency,committed::float8 AS committed FROM app.hosted_call_daily ORDER BY period,currency"
         )
       ).rows;
       const lastSeenAt = Number(
@@ -315,8 +315,8 @@ export function createSyntheticDataControls(options: SyntheticDataControlsOption
     }
     for (const row of fence.daily)
       await client.query(
-        "INSERT INTO app.hosted_call_daily(period,committed) VALUES($1,$2) ON CONFLICT(period) DO UPDATE SET committed=GREATEST(app.hosted_call_daily.committed,EXCLUDED.committed)",
-        [row.period, row.committed]
+        "INSERT INTO app.hosted_call_daily(period,committed,currency) VALUES($1,$2,$3) ON CONFLICT(period,currency) DO UPDATE SET committed=GREATEST(app.hosted_call_daily.committed,EXCLUDED.committed)",
+        [row.period, row.committed, row.currency ?? "USD"]
       );
     await client.query(
       "UPDATE app.hosted_call_control SET last_seen_at=GREATEST(last_seen_at,$1) WHERE singleton",
@@ -353,7 +353,7 @@ export function createSyntheticDataControls(options: SyntheticDataControlsOption
       receipt.request.policyRevision !== budgetDigest(event.policyRevision) ||
       receipt.request.payloadHash !== event.requestHash ||
       call.policyRevision !== event.policyRevision ||
-      receipt.currency !== "USD" ||
+      receipt.currency !== call.currency ||
       !["pdf_ocr", "photo_ocr", "photo_analysis", "batch_synthesis", "embedding"].includes(
         receipt.request.kind
       )

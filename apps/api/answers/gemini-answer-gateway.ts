@@ -367,20 +367,10 @@ export function createGeminiAnswerGateway(options: GeminiAnswerGatewayOptions): 
   });
 }
 
+/** Spec 080: provedor retirado; configuração antiga não concede ativação. */
 export function createGeminiAnswerGatewayFromEnvironment(
   environment: NodeJS.ProcessEnv = process.env
 ): AnswerGateway | undefined {
-  if (environment.GEMINI_ENABLED?.trim().toLowerCase() === "false") return undefined;
-  const apiKey = environment.GEMINI_API_KEY?.trim();
-  if (apiKey === undefined || apiKey.length === 0) return undefined;
-  const timeoutMs = Number(environment.GEMINI_TIMEOUT_MS);
-  const maximumAttempts = Number(environment.GEMINI_MAX_ATTEMPTS);
-  const retryBaseDelayMs = Number(environment.GEMINI_RETRY_BASE_DELAY_MS);
-  return createGeminiAnswerGateway({
-    apiKey,
-    ...(environment.GEMINI_MODEL === undefined ? {} : { model: environment.GEMINI_MODEL }),
-    ...(Number.isInteger(timeoutMs) && timeoutMs > 0 ? { timeoutMs } : {}),
-    ...(Number.isInteger(maximumAttempts) && maximumAttempts > 0 ? { maximumAttempts } : {}),
-    ...(Number.isInteger(retryBaseDelayMs) && retryBaseDelayMs >= 0 ? { retryBaseDelayMs } : {})
-  });
+  void environment;
+  return undefined;
 }

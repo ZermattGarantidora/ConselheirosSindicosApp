@@ -99,10 +99,10 @@ function fixture() {
 }
 
 describe("Spec 078 — runtime persistente autorizado", () => {
-  it("AC-7802: conserva Gemini quando esse é o provedor aprovado, sem fallback", () => {
+  it("AC-8003: recusa manifesto Gemini mesmo com a chave antiga e sem fallback", () => {
     const value = { ...policy, provider: "gemini", answerModel: "gemini-3.5-flash-lite" };
     const env = { ...environment(value), OPENAI_API_KEY: "", GEMINI_API_KEY: "synthetic" };
-    expect(persistentExecutionConfiguration(env)?.policy.provider).toBe("gemini");
+    expect(() => persistentExecutionConfiguration(env)).toThrow();
     expect(() =>
       persistentExecutionConfiguration({ ...env, OPENAI_API_KEY: "synthetic" })
     ).toThrow();

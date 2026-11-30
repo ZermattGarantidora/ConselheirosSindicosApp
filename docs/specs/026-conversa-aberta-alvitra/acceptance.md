@@ -24,7 +24,7 @@
 **E** o cliente não classifica a mensagem por uma lista de frases ou palavras-chave  
 **E** o cadastro só avança quando a interpretação produz um valor estruturado válido para a etapa atual.
 
-Regressão obrigatória da Gemini: o pedido `setup_turn`, sem documentos, inclui o schema com
+Regressão histórica com transporte Gemini injetado e simulado: o pedido `setup_turn`, sem documentos, inclui o schema com
 os quatro campos obrigatórios e `additionalProperties: false`, aceitando nome, quantidade e
 ausência de atualização (`null`). Resposta com campo extra como `risk_class` continua recusada
 localmente; a correção solicita o formato correto, não enfraquece a validação. Conversa geral
@@ -85,22 +85,23 @@ sem documentos continua em texto e o schema documental permanece separado.
 **Então** evidências, chamada ao modelo, resposta e citações pertencem somente ao condomínio ativo  
 **E** telemetria registra consumo e latência sem texto integral ou segredo.
 
-## AC-2609 — Migração gradual dos provedores
+## AC-2609 — Provedor autorizado e retirada da Gemini
 
 **Dado** OpenAI configurada  
 **Quando** a Alvitra gera uma mensagem ou resposta  
-**Então** OpenAI é o provedor preferencial  
-**E** Gemini pode assumir somente quando o provedor principal estiver indisponível.  
+**Então** OpenAI é o provedor autorizado  
+**E** falha não envia a Gemini.  
 **Dado** somente a Gemini configurada  
-**Quando** a pessoa conversa ou envia uma foto autorizada com os controles operacionais ativos  
-**Então** resposta, análise e indexação continuam disponíveis pela Gemini  
+**Quando** o runtime real é iniciado ou fábricas ambientais são consultadas  
+**Então** a configuração Gemini é recusada, sem resposta, análise ou indexação por esse provedor  
 **E** a descrição não é apresentada como laudo ou transcrição literal  
 **E** o resultado e as citações permanecem no condomínio autorizado.  
 **Dado** vetores gerados por provedores diferentes  
 **Quando** uma busca é executada  
 **Então** eles não são comparados silenciosamente como se fossem do mesmo perfil.
 
-Regressão obrigatória: executar com perfis OpenAI e Gemini separadamente e com índice misto;
+Regressão obrigatória: testar reativação negada conforme AC-8001–8003. Preservar também os
+contratos de isolamento de perfis OpenAI e Gemini históricos com mocks e índice misto;
 as duas consultas SQL filtram pelo perfil ativo. Índice apenas de outro perfil não dispara
 embedding de foto. Retorno com perfil divergente, mesmo com 768 dimensões, é recusado antes
 da consulta vetorial. Nenhum teste chama provedor real.

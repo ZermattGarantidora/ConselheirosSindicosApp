@@ -1,9 +1,15 @@
 # ADR 0023 — Migração gradual da Gemini para OpenAI
 
-**Status:** revisado por decisão do usuário; dados reais permanecem bloqueados
+**Status:** autorização temporária Gemini encerrada em 30/11/2026; dados reais permanecem bloqueados
 **Data:** 2026-10-15
 
 ## Contexto
+
+**Decisão vigente de 30/11/2026:** o usuário reafirmou que Gemini não deve mais ser usada.
+O briefing §12 foi atualizado e a Spec 080 exige retirar toda ativação por ambiente/fallback.
+As decisões de outubro abaixo ficam como histórico, sem autorização vigente. A configuração
+Gemini publicada foi pausada por política, preservando recibos e histórico; não significa
+que a substituição por OpenAI já foi publicada.
 
 OpenAI passa a ser o provedor preferencial, mas o usuário decidiu explicitamente em 2026-10-15 que
 Gemini ainda não deve ser excluída. A migração não pode interromper a conversa, perder

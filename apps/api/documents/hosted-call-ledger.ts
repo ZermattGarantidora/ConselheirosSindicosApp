@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
 export type HostedCallBudget = Readonly<{
-  currency: "USD";
+  currency: "USD" | "BRL";
   tariffVersion: string;
   maximumCostMicrounits: number;
   tenantDailyLimitMicrounits: number;
@@ -20,7 +20,7 @@ export type HostedCallRecord = Omit<HostedCallKey, "policyRevision"> & {
   status: "reserved" | "dispatched" | "completed" | "uncertain" | "cancelled" | "invalidated";
   documentVersionIds: readonly string[];
   period: string;
-  currency: "USD";
+  currency: "USD" | "BRL";
   tariffVersion: string;
   commitment: number;
   leaseUntil: number;
@@ -31,7 +31,8 @@ export type HostedCallLedgerState = {
   version: 1;
   lastSeenAt: number;
   calls: HostedCallRecord[];
-  daily: Array<{ period: string; committed: number }>;
+  // An absent currency belongs to the legacy USD format, never to the current policy.
+  daily: Array<{ period: string; currency?: "USD" | "BRL"; committed: number }>;
 };
 export type HostedCallReservation =
   | Readonly<{ status: "reserved"; owner: string }>
@@ -75,11 +76,13 @@ export function validateHostedCallState(value: unknown): asserts value is Hosted
     state.calls.length > 10_000 ||
     !Array.isArray(state.daily) ||
     state.daily.length > 10_000 ||
-    new Set(state.daily.map((row) => row?.period)).size !== state.daily.length ||
+    new Set(state.daily.map((row) => JSON.stringify([row?.period, row?.currency ?? "USD"])))
+      .size !== state.daily.length ||
     state.daily.some(
       (row) =>
         !row ||
         !periodPattern.test(row.period) ||
+        (row.currency !== undefined && row.currency !== "USD" && row.currency !== "BRL") ||
         !Number.isSafeInteger(row.committed) ||
         row.committed < 0
     ) ||
@@ -97,7 +100,7 @@ export function validateHostedCallState(value: unknown): asserts value is Hosted
             row.policyRevision.length > 160)) ||
         !/^[a-f0-9-]{36}$/u.test(row.owner) ||
         !periodPattern.test(row.period) ||
-        row.currency !== "USD" ||
+        (row.currency !== "USD" && row.currency !== "BRL") ||
         typeof row.tariffVersion !== "string" ||
         !row.tariffVersion ||
         !(positive(row.commitment) || (row.status === "invalidated" && row.commitment === 0)) ||
@@ -129,12 +132,24 @@ export function validateHostedCallState(value: unknown): asserts value is Hosted
   // Contador global pode incluir outros tenants no adaptador PostgreSQL; nunca pode ser menor.
   for (const row of state.daily) {
     const minimum = state.calls
-      .filter((call) => call.period === row.period && call.status !== "cancelled")
+      .filter(
+        (call) =>
+          call.period === row.period &&
+          call.currency === (row.currency ?? "USD") &&
+          call.status !== "cancelled"
+      )
       .reduce((sum, call) => sum + call.commitment, 0);
     if (!Number.isSafeInteger(minimum) || row.committed < minimum)
       throw new HostedCallLedgerError("ledger_unavailable");
   }
-  if (state.calls.some((call) => !state.daily.some((row) => row.period === call.period)))
+  if (
+    state.calls.some(
+      (call) =>
+        !state.daily.some(
+          (row) => row.period === call.period && (row.currency ?? "USD") === call.currency
+        )
+    )
+  )
     throw new HostedCallLedgerError("ledger_unavailable");
 }
 
@@ -195,7 +210,7 @@ export function createTransactionalHostedCallLedger(
     reserve: (key, budget) =>
       checked(key, (state, time) => {
         if (
-          budget.currency !== "USD" ||
+          (budget.currency !== "USD" && budget.currency !== "BRL") ||
           !budget.tariffVersion.trim() ||
           budget.tariffVersion.length > 100 ||
           !positive(budget.maximumCostMicrounits) ||
@@ -206,7 +221,10 @@ export function createTransactionalHostedCallLedger(
         const previous = state.calls.find(
           (row) => row.condominiumId === key.condominiumId && row.requestHash === key.requestHash
         );
-        if (previous && previous.policyRevision !== key.policyRevision)
+        if (
+          previous &&
+          (previous.policyRevision !== key.policyRevision || previous.currency !== budget.currency)
+        )
           throw new HostedCallLedgerError("call_policy_conflict");
         if (previous && previous.status !== "cancelled") {
           if (previous.status === "invalidated")
@@ -224,17 +242,21 @@ export function createTransactionalHostedCallLedger(
           if (previous.leaseUntil > time || previous.status === "dispatched")
             throw new HostedCallLedgerError("call_in_progress");
           // Sem envio, a retomada faz nova reserva no dia/tarifa atuais, sem burlar o teto diário.
-          state.daily.find((row) => row.period === previous.period)!.committed -=
-            previous.commitment;
+          state.daily.find(
+            (row) => row.period === previous.period && (row.currency ?? "USD") === previous.currency
+          )!.committed -= previous.commitment;
           previous.status = "cancelled";
         }
         const period = new Date(time).toISOString().slice(0, 10);
-        let daily = state.daily.find((row) => row.period === period);
+        let daily = state.daily.find(
+          (row) => row.period === period && (row.currency ?? "USD") === budget.currency
+        );
         const tenantCommitted = state.calls
           .filter(
             (row) =>
               row.condominiumId === key.condominiumId &&
               row.period === period &&
+              row.currency === budget.currency &&
               row.status !== "cancelled"
           )
           .reduce((sum, row) => sum + row.commitment, 0);
@@ -245,7 +267,7 @@ export function createTransactionalHostedCallLedger(
           throw new HostedCallLedgerError("budget_exceeded");
         if (state.calls.length >= 10_000 || state.daily.length >= 10_000) throw new Error();
         if (!daily) {
-          daily = { period, committed: 0 };
+          daily = { period, currency: budget.currency, committed: 0 };
           state.daily.push(daily);
         }
         daily.committed += budget.maximumCostMicrounits;
@@ -255,7 +277,7 @@ export function createTransactionalHostedCallLedger(
           owner: randomUUID(),
           status: "reserved",
           period,
-          currency: "USD",
+          currency: budget.currency,
           tariffVersion: budget.tariffVersion,
           commitment: budget.maximumCostMicrounits,
           leaseUntil: time + 120_000
@@ -291,7 +313,9 @@ export function createTransactionalHostedCallLedger(
       checked(key, (state) => {
         const row = find(state, key, owner);
         if (row.status !== "reserved") throw new Error();
-        const daily = state.daily.find((item) => item.period === row.period)!;
+        const daily = state.daily.find(
+          (item) => item.period === row.period && (item.currency ?? "USD") === row.currency
+        )!;
         daily.committed -= row.commitment;
         row.status = "cancelled";
       }),

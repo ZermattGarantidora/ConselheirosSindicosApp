@@ -103,21 +103,12 @@ export function createGeminiMultimodalEmbeddingAdapter(
   });
 }
 
+/** Spec 080: provedor retirado; configuração antiga não concede ativação. */
 export function createGeminiMultimodalEmbeddingAdapterFromEnvironment(
   environment: NodeJS.ProcessEnv = process.env,
   fetchImplementation?: typeof globalThis.fetch
 ): MultimodalImageEmbeddingAdapter | undefined {
-  if (
-    environment.GEMINI_IMAGE_ANALYSIS_ENABLED?.trim().toLowerCase() !== "true" ||
-    environment.GEMINI_PAID_TIER_CONFIRMED?.trim().toLowerCase() !== "true"
-  )
-    return undefined;
-  const apiKey = environment.GEMINI_API_KEY?.trim();
-  if (apiKey === undefined || apiKey.length === 0) return undefined;
-  const timeoutMs = Number(environment.GEMINI_IMAGE_TIMEOUT_MS);
-  return createGeminiMultimodalEmbeddingAdapter({
-    apiKey,
-    ...(Number.isInteger(timeoutMs) && timeoutMs > 0 ? { timeoutMs } : {}),
-    ...(fetchImplementation === undefined ? {} : { fetch: fetchImplementation })
-  });
+  void environment;
+  void fetchImplementation;
+  return undefined;
 }

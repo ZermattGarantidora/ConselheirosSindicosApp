@@ -6,10 +6,7 @@ import { createRuntimeIdentityQueryPool } from "../identity/postgres-runtime-que
 import { createPostgresConversationStore } from "../answers/postgres-conversation-store.js";
 import { createPostgresDocumentAnalysisReader } from "../analysis/document-analysis-reader.js";
 
-import {
-  createLocalSyntheticAnswerGateway,
-  createProviderFallbackAnswerGateway
-} from "../answers/answer-gateway.js";
+import { createLocalSyntheticAnswerGateway } from "../answers/answer-gateway.js";
 import { createAnswerService } from "../answers/answer-service.js";
 import { createAnswerUseCase } from "../answers/answer-use-case.js";
 import { createLocalExtractiveGateway } from "../answers/local-extractive-gateway.js";
@@ -19,7 +16,6 @@ import {
   createCodexDocumentBatchGatewayFromEnvironment,
   type CodexDiagnostic
 } from "../answers/codex-answer-gateway.js";
-import { createGeminiAnswerGatewayFromEnvironment } from "../answers/gemini-answer-gateway.js";
 import { createInMemoryAnswerPersistence } from "../answers/in-memory-answer-persistence.js";
 import { createPostgresAnswerPersistence } from "../answers/postgres-answer-persistence.js";
 import { chatSessionConnectionString } from "../answers/chat-session-connection.js";
@@ -130,13 +126,7 @@ export async function startServer(
   const demoWebResearchGateway = createDemoWebResearchFromEnvironment(environment);
   const openAiGateway =
     codexGateway === undefined ? createOpenAiAnswerGatewayFromEnvironment(environment) : undefined;
-  const geminiGateway =
-    codexGateway === undefined ? createGeminiAnswerGatewayFromEnvironment(environment) : undefined;
-  const configuredAnswerGateway =
-    codexGateway ??
-    (openAiGateway !== undefined && geminiGateway !== undefined
-      ? createProviderFallbackAnswerGateway(openAiGateway, geminiGateway)
-      : (openAiGateway ?? geminiGateway));
+  const configuredAnswerGateway = codexGateway ?? openAiGateway;
   const localAnswerGateway = createLocalSyntheticAnswerGateway();
   const answerGateway = configuredAnswerGateway ?? localAnswerGateway;
   const setupMessageGateway = configuredAnswerGateway;
@@ -145,13 +135,7 @@ export async function startServer(
     logCodexDiagnostic
   );
   const aiProvider =
-    codexGateway !== undefined
-      ? "codex"
-      : openAiGateway !== undefined
-        ? "openai"
-        : geminiGateway !== undefined
-          ? "gemini"
-          : "local";
+    codexGateway !== undefined ? "codex" : openAiGateway !== undefined ? "openai" : "local";
 
   if ((databaseUrl === undefined || databaseUrl.length === 0) && !demoMode) {
     throw new Error(
@@ -159,7 +143,7 @@ export async function startServer(
     );
   }
   if (!useDevelopmentRuntime && configuredAnswerGateway === undefined) {
-    throw new Error("A OpenAI ou a Gemini deve estar configurada para iniciar o site real.");
+    throw new Error("A OpenAI deve estar configurada para iniciar o site real.");
   }
 
   if (useDevelopmentRuntime) {

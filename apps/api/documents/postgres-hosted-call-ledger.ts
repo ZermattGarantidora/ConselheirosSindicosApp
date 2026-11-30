@@ -22,8 +22,12 @@ export function createPostgresHostedCallLedger(pool: Pick<Pool, "connect">): Hos
       const clock = await client.query<{ time: string | number }>(
         "SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS time"
       );
-      const daily = await client.query<{ period: string; committed: string | number }>(
-        "SELECT period::text, committed FROM app.hosted_call_daily ORDER BY period LIMIT 10001"
+      const daily = await client.query<{
+        period: string;
+        currency: "USD" | "BRL";
+        committed: string | number;
+      }>(
+        "SELECT period::text, currency, committed FROM app.hosted_call_daily ORDER BY period, currency LIMIT 10001"
       );
       const calls = await client.query<{ record: HostedCallRecord }>(
         "SELECT record FROM app.hosted_call_records WHERE condominium_id = $1 ORDER BY request_hash LIMIT 10001",
@@ -34,17 +38,26 @@ export function createPostgresHostedCallLedger(pool: Pick<Pool, "connect">): Hos
       const state: HostedCallLedgerState = {
         version: 1,
         lastSeenAt: Number(control.rows[0]!.last_seen_at),
-        daily: daily.rows.map((row) => ({ period: row.period, committed: Number(row.committed) })),
+        daily: daily.rows.map((row) => ({
+          period: row.period,
+          currency: row.currency,
+          committed: Number(row.committed)
+        })),
         calls: calls.rows.map((row) => structuredClone(row.record))
       };
       const beforeCalls = new Map(state.calls.map((row) => [row.requestHash, JSON.stringify(row)]));
-      const beforeDaily = new Map(state.daily.map((row) => [row.period, row.committed]));
+      const beforeDaily = new Map(
+        state.daily.map((row) => [
+          JSON.stringify([row.period, row.currency ?? "USD"]),
+          row.committed
+        ])
+      );
       const result = change(state, Number(clock.rows[0]?.time));
       for (const row of state.daily)
-        if (beforeDaily.get(row.period) !== row.committed)
+        if (beforeDaily.get(JSON.stringify([row.period, row.currency ?? "USD"])) !== row.committed)
           await client.query(
-            "INSERT INTO app.hosted_call_daily(period, committed) VALUES ($1::date, $2) ON CONFLICT (period) DO UPDATE SET committed = EXCLUDED.committed",
-            [row.period, row.committed]
+            "INSERT INTO app.hosted_call_daily(period, committed, currency) VALUES ($1::date, $2, $3) ON CONFLICT (period, currency) DO UPDATE SET committed = EXCLUDED.committed",
+            [row.period, row.committed, row.currency ?? "USD"]
           );
       for (const row of state.calls)
         if (beforeCalls.get(row.requestHash) !== JSON.stringify(row))

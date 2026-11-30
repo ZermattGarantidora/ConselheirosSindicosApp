@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   startSyntheticServer as startServer,
@@ -70,7 +70,7 @@ describe("servidor local", () => {
     await app.close();
   });
 
-  it("mantém a conversa disponível com Gemini quando OpenAI não está configurada", async () => {
+  it("AC-8002: ignora a chave Gemini e mantém a demonstração local rotulada", async () => {
     const app = await startServer(0, {
       DEMO_MODE: "true",
       GEMINI_API_KEY: "synthetic-test-key"
@@ -78,7 +78,7 @@ describe("servidor local", () => {
 
     const response = await app.inject({ method: "GET", url: "/health" });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ authMode: "development", aiProvider: "gemini" });
+    expect(response.json()).toMatchObject({ authMode: "development", aiProvider: "local" });
     await app.close();
   });
 
@@ -108,11 +108,45 @@ describe("servidor local", () => {
     await app.close();
   });
 
-  it("recusa site real sem um provedor generativo em vez de responder com texto sintético", async () => {
-    await expect(
-      startServer(0, {
-        DATABASE_URL: "postgresql://postgres:senha-sintetica@127.0.0.1:5432/conselheiro"
-      })
-    ).rejects.toThrow("A OpenAI ou a Gemini deve estar configurada para iniciar o site real.");
+  it.each([{}, { GEMINI_API_KEY: "synthetic-test-key", GEMINI_ENABLED: "true" }])(
+    "AC-8002: recusa site real sem OpenAI mesmo com configuração Gemini antiga: %j",
+    async (legacy) => {
+      await expect(
+        startServer(0, {
+          DATABASE_URL: "postgresql://postgres:senha-sintetica@127.0.0.1:5432/conselheiro",
+          ...legacy
+        })
+      ).rejects.toThrow("A OpenAI deve estar configurada para iniciar o site real.");
+    }
+  );
+  it("AC-8002: falha OpenAI não envia a chave ou a pergunta para Gemini", async () => {
+    const transport = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(null, { status: 503 })
+    );
+    vi.stubGlobal("fetch", transport);
+    let app: Awaited<ReturnType<typeof startServer>> | undefined;
+    try {
+      app = await startServer(0, {
+        DEMO_MODE: "true",
+        OPENAI_API_KEY: "synthetic-openai-key",
+        OPENAI_ANSWER_ROUTING: "single",
+        GEMINI_API_KEY: "synthetic-retired-key",
+        GEMINI_ENABLED: "true"
+      });
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/condominiums/alameda/questions",
+        headers: await syntheticAccessHeaders(app),
+        payload: { question: "Como organizar melhor minha rotina de síndico?" }
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ answerMode: "failed" });
+      expect(transport).toHaveBeenCalled();
+      for (const [url] of transport.mock.calls)
+        expect(String(url)).toBe("https://api.openai.com/v1/responses");
+    } finally {
+      await app?.close();
+      vi.unstubAllGlobals();
+    }
   });
 });

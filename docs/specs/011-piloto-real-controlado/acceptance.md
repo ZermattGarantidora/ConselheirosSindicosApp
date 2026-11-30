@@ -38,7 +38,7 @@
 
 ## AC-1107 — Candidata verificável
 
-**Dado** o início pretendido em 16/11/2026 (America/Sao_Paulo)
+**Dado** o início ou a ampliação pretendidos do piloto, com agenda ainda a definir na decisão de 30/11/2026
 
 **Quando** falta gate aplicável no commit/configuração efetivos, revisão independente ou cobertura >=80% nos quatro indicadores
 
@@ -79,3 +79,11 @@ histórico completo de ambos os lados permanece disponível; não há etapa de t
 Nova confirmação é necessária em novo aparelho ou nas exceções de saída, limpeza de cookie e
 revogação. A integração WhatsApp fica reservada à abertura pública, sem bloquear a preparação
 do piloto; restauração efetiva do histórico continua gate obrigatório.
+
+## AC-1112 — Definição da etapa interna sem liberação implícita
+
+**Dado** que o usuário definiu somente equipe interna, datas a definir e inclusão de PDFs digitalizados e fotos, além de PDFs textuais
+
+**Quando** a operação registra a fase 1 de preparação
+
+**Então** a definição distingue formatos desejados da disponibilidade validada, não atribui à equipe interna o tamanho da futura coorte externa e mantém dados exclusivamente sintéticos e teto global de R$100/dia em UTC. Datas a definir não renovam a autorização vigente até 02/12/2026 às 20h59min59s de Brasília nem autorizam ativar OCR/fotos, novos provedores ou dados reais. A agenda e a renovação ficam explicitamente pendentes, sem impedir o registro dessa definição.

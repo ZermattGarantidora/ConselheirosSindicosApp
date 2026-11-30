@@ -10,6 +10,8 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
+    "test:pilot:visual": "vitest run --config tests/vitest.pilot-visual.config.ts --coverage",
+    "test:pilot:visual:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite visual",
     "test:persistent-runtime": "vitest run --config tests/vitest.persistent-runtime.config.ts --coverage",
     "test:authoring:financial:browser": "node scripts/run-tsx.mjs scripts/verify-financial-report-browser.ts",
     "test:authoring:financial": "vitest run tests/unit/financial-review.test.ts tests/unit/financial-dossier.test.ts tests/unit/financial-report.test.ts tests/e2e/financial-report.e2e.test.ts",

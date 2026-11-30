@@ -74,7 +74,7 @@ describe("gateway Gemini preservado durante a migração", () => {
     expect(request.generationConfig).not.toHaveProperty("responseMimeType");
   });
 
-  it("só ativa o gateway quando existe chave e permite desligamento explícito", () => {
+  it("AC-8001: configuração antiga não reativa o provedor retirado", () => {
     expect(createGeminiAnswerGatewayFromEnvironment({})).toBeUndefined();
     expect(
       createGeminiAnswerGatewayFromEnvironment({
@@ -83,11 +83,14 @@ describe("gateway Gemini preservado durante a migração", () => {
       })
     ).toBeUndefined();
     expect(
-      createGeminiAnswerGatewayFromEnvironment({ GEMINI_API_KEY: "synthetic-key" })
-    ).toBeDefined();
+      createGeminiAnswerGatewayFromEnvironment({
+        GEMINI_API_KEY: "synthetic-key",
+        GEMINI_ENABLED: "true"
+      })
+    ).toBeUndefined();
   });
 
-  it("usa Gemini quando o provedor principal fica indisponível", async () => {
+  it("contrato histórico injetado: fallback genérico conserva o resultado do adaptador de teste", async () => {
     const primary = {
       generate: vi.fn(async () => {
         throw new AnswerGatewayUnavailableError("OpenAI indisponível");

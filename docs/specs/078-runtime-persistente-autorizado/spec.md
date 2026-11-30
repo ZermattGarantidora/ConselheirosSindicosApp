@@ -1,8 +1,8 @@
 # Spec 078 — Runtime persistente autorizado
 
-**Status:** implementação autorizada; liberação do destino pendente  
+**Status:** runtime sintético publicado e validado; piloto com usuários externos não liberado  
 **Responsável:** engenharia e operador do piloto  
-**Atualizado em:** 2026-11-25
+**Atualizado em:** 2026-11-27
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -21,8 +21,9 @@
 
 - O pedido explícito de 25/11 autoriza concluir a integração; não aprova política jurídica,
   retenção real ou valores de orçamento ainda não decididos.
-- Reutiliza PostgreSQL/Supabase, Render e os provedores já autorizados: OpenAI ou Gemini
-  temporária, conforme briefing §12. Não cria assinatura ou dependência.
+- Reutiliza PostgreSQL/Supabase, Render e OpenAI, conforme briefing §12 atualizado em 30/11.
+  Gemini foi retirada pelo usuário; a configuração histórica não é autorização atual.
+  A política publicada foi pausada enquanto a substituição é preparada. Não cria assinatura.
 - Não altera prompts, perfil vetorial ou o comportamento da demonstração.
 - A primeira fatia executável compõe setup, perguntas e upload de documentos textuais com o
   worker já existente. OCR/fotos/síntese hospedada conservam seus contratos e não são ativados
@@ -86,9 +87,10 @@ e custos máximos por setup/pergunta/upload. Rejeitar campos desconhecidos, valo
 contas inválidas, payload excessivo, duplicatas, revisão/expiração inválidas e modo demo.
 O SHA-256 canônico do manifesto é a revisão da Spec 072, não um valor escolhido no HTTP.
 Nenhum valor de exemplo é política aprovada. Provedor/modelo efetivo precisa corresponder ao manifesto.
-Permitir somente um provedor efetivo por manifesto. OpenAI usa roteamento `single`; Gemini
-preserva o modelo configurado existente. Provedor alternativo ativo e Codex são recusados,
-sem alterar o roteamento da demonstração nem retirar a alternativa Gemini do projeto.
+Permitir somente OpenAI com roteamento `single` por manifesto. Gemini foi retirada pela
+decisão explícita de 30/11 (Spec 080) e seu manifesto é recusado antes de pool/listener.
+Provedor alternativo ativo e Codex continuam recusados no runtime persistente, sem alterar
+as autorizações locais próprias do Codex ou reclassificar o hash dos recibos anteriores.
 
 ### RQ-7802 — Revalidação e consumo
 
@@ -149,8 +151,15 @@ independente continuam evidências distintas dos contratos locais.
 
 ## 11. Questões em aberto
 
-Manifesto aprovado, tetos monetários, política/fornecedores para dados reais, liberação dos
-formatos externos, revisão independente e ensaio integral no destino. Não inventar essas decisões.
+Para a fatia sintética, o usuário aprovou duas contas e teto global BRL100/dia. PRs 022–024
+foram revisados e integrados; API/worker `ee37d24`, migration 044, manifesto correspondente
+e orçamento ativo foram conferidos. Jornada HTTP de setup/PDF textual/pergunta/citação,
+abstenção, isolamento, continuidade após reinício e revogação passou no destino em 27/11.
+Evidências e limites em `docs/reviews/2026-11-27-persistent-hosted.md`.
+
+Permanecem abertos: política/fornecedores para dados reais, formatos externos, revisão
+semântica humana representativa e restauração integral no destino isolado. A autorização
+sintética atual expira em `2026-12-02T23:59:59.000Z`; não se renova implicitamente.
 
 ## Gate competitivo
 
