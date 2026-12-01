@@ -2,12 +2,18 @@ import Fastify from "fastify";
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateApiOptions } from "../../apps/api/app/create-api.js";
+import type {
+  AnswerUseCaseOptions,
+  createAnswerUseCase
+} from "../../apps/api/answers/answer-use-case.js";
+import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 import { hashAccessSecret } from "../../apps/api/identity/access-code.js";
 
 type CredentialRow = { user_id: string; revision: string; code_hash: string };
 
 const captured = vi.hoisted(() => ({
   options: [] as CreateApiOptions[],
+  answerOptions: [] as AnswerUseCaseOptions[],
   pools: [] as { options: Record<string, unknown>; end: ReturnType<typeof vi.fn> }[],
   ready: true,
   listenCount: 0,
@@ -15,6 +21,16 @@ const captured = vi.hoisted(() => ({
   credential: undefined as CredentialRow | undefined,
   sessions: new Map<string, CredentialRow>()
 }));
+vi.mock("../../apps/api/answers/answer-use-case.js", async (importOriginal) => {
+  const actual = await importOriginal<{ createAnswerUseCase: typeof createAnswerUseCase }>();
+  return {
+    ...actual,
+    createAnswerUseCase: (options: AnswerUseCaseOptions) => {
+      captured.answerOptions.push(options);
+      return actual.createAnswerUseCase(options);
+    }
+  };
+});
 vi.mock("pg", () => ({
   Pool: class {
     end = vi.fn(async () => {});
@@ -93,6 +109,7 @@ const environment = {
 };
 beforeEach(() => {
   captured.options = [];
+  captured.answerOptions = [];
   captured.pools = [];
   captured.ready = true;
   captured.listenCount = 0;
@@ -100,8 +117,33 @@ beforeEach(() => {
   captured.credential = undefined;
   captured.sessions = new Map();
 });
-describe("AC-7807/7808 — composição real do startup persistente", () => {
-  it("AC-7810: compõe entrada, sessões independentes e os três stores com papel runtime local", async () => {
+describe("AC-7807/7808 - composi��o real do startup persistente", () => {
+  it("AC-8401: comp?e pesquisa no servidor production persistente sem Codex ou pesquisa no startup", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(JSON.stringify(webResearchResponse()))
+    );
+    vi.stubGlobal("fetch", fetch);
+    let app: Awaited<ReturnType<typeof startServer>> | undefined;
+    try {
+      app = await startServer(0, { ...environment, APP_ENV: "production" });
+      expect(fetch).not.toHaveBeenCalled();
+      const result = await captured.answerOptions.at(-1)!.webResearchGateway!.generate({
+        question: "Como aplicar LGPD em condom?nios? CANARIO_PRIVADO",
+        task: "grounded_answer",
+        riskClass: "high",
+        evidence: [],
+        budget: { maximumOutputTokens: 800, maximumCostMicrounits: 100_000 }
+      });
+      expect(result.output.answer).toContain(publicWebUrl);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch.mock.calls[0]![1]!.body).not.toContain("CANARIO_PRIVADO");
+      expect(captured.options.at(-1)!.operationControl).toBeDefined();
+    } finally {
+      await app?.close();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("AC-7810: comp�e entrada, sess�es independentes e os tr�s stores com papel runtime local", async () => {
     const revision = "22222222-2222-4222-8222-222222222222";
     const code = createHmac("sha256", Buffer.from(environment.ACCESS_CODE_SECRET, "hex"))
       .update(JSON.stringify(["alvitra-access-v1", userId, revision]))
@@ -136,7 +178,7 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
     }
   });
   it.each(["5432", "6543"])(
-    "aceita pooler Supabase %s e verifica TLS/CA também na sessão",
+    "aceita pooler Supabase %s e verifica TLS/CA tamb�m na sess�o",
     async (port) => {
       const ca = "-----BEGIN CERTIFICATE-----\nSYNTHETIC\n-----END CERTIFICATE-----";
       const app = await startServer(0, {
@@ -172,7 +214,7 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
     expect(captured.pools).toHaveLength(0);
     expect(captured.listenCount).toBe(0);
   });
-  it("liga stores persistidos após preflight e mantém guardas documentais", async () => {
+  it("liga stores persistidos ap�s preflight e mant�m guardas documentais", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const app = await startServer(0, environment);
@@ -199,41 +241,41 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
     }
     for (const pool of captured.pools) expect(pool.end).toHaveBeenCalledOnce();
   });
-  it("schema/roles incompatíveis fecham ambos os pools sem abrir listener", async () => {
+  it("schema/roles incompat�veis fecham ambos os pools sem abrir listener", async () => {
     captured.ready = false;
     await expect(startServer(0, environment)).rejects.toThrow(
-      "O banco não atende aos contratos do runtime persistente."
+      "O banco n�o atende aos contratos do runtime persistente."
     );
     expect(captured.options).toEqual([]);
     expect(captured.listenCount).toBe(0);
     expect(captured.pools).toHaveLength(2);
     for (const pool of captured.pools) expect(pool.end).toHaveBeenCalledOnce();
   });
-  it("não permite perfil autorizado sem autenticação por código", async () => {
+  it("n�o permite perfil autorizado sem autentica��o por c�digo", async () => {
     await expect(startServer(0, { ...environment, ACCESS_CODE_SECRET: "" })).rejects.toThrow(
-      "O runtime persistente autorizado exige autenticação por código."
+      "O runtime persistente autorizado exige autentica��o por c�digo."
     );
     expect(captured.pools).toEqual([]);
     expect(captured.options).toEqual([]);
   });
-  it("não abre pool com TLS inseguro", async () => {
+  it("n�o abre pool com TLS inseguro", async () => {
     await expect(
       startServer(0, {
         ...environment,
         DATABASE_URL: "postgresql://synthetic:synthetic@synthetic.invalid/db?sslmode=no-verify"
       })
-    ).rejects.toThrow("A conexão persistente exige PostgreSQL e TLS remoto verificado.");
+    ).rejects.toThrow("A conex�o persistente exige PostgreSQL e TLS remoto verificado.");
     expect(captured.pools).toEqual([]);
   });
-  it("não abre pool com chave de conta inválida", async () => {
+  it("n�o abre pool com chave de conta inv�lida", async () => {
     await expect(
       startServer(0, { ...environment, AUTH_ACCOUNT_SECRET_KEY: "invalid" })
-    ).rejects.toThrow("O runtime persistente autorizado exige chave de conta válida.");
+    ).rejects.toThrow("O runtime persistente autorizado exige chave de conta v�lida.");
     expect(captured.pools).toEqual([]);
   });
-  it("manifesto em demo é erro antes de criar credenciais ou pools", async () => {
+  it("manifesto em demo � erro antes de criar credenciais ou pools", async () => {
     await expect(startServer(0, { ...environment, DEMO_MODE: "true" })).rejects.toThrow(
-      "Configuração de execução persistente inválida."
+      "Configura��o de execu��o persistente inv�lida."
     );
     expect(captured.pools).toEqual([]);
     expect(captured.options).toEqual([]);

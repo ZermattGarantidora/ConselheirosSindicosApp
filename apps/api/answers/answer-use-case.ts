@@ -149,6 +149,7 @@ export type AnswerUseCaseOptions = Readonly<{
   onStageTiming?: (timing: AnswerStageTiming) => void | Promise<void>;
   retriever: AnswerRetriever;
   gateway: AnswerGateway;
+  webResearchGateway?: AnswerGateway;
   demoWebResearchGateway?: AnswerGateway;
   persistence: AnswerPersistence;
   now?: () => Date;
@@ -760,6 +761,7 @@ function createAnswerRecord(
 }
 
 export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCase {
+  const webResearchGateway = options.webResearchGateway ?? options.demoWebResearchGateway;
   const performanceNow = options.performanceNow ?? monotonicNow;
   const observeStage = (
     context: AuthorizedCondominiumContext,
@@ -836,10 +838,10 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
       try {
         await revalidateConversation?.();
         const gateway =
-          options.demoWebResearchGateway && webResearchQuestion !== undefined
-            ? options.demoWebResearchGateway
+          webResearchGateway && webResearchQuestion !== undefined
+            ? webResearchGateway
             : options.gateway;
-        if (gateway === options.demoWebResearchGateway) onWebResearchStarted?.();
+        if (gateway === webResearchGateway) onWebResearchStarted?.();
         generated = await gateway.generate(generationInput);
       } catch (error) {
         attempts.push({
@@ -947,7 +949,7 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
       return existingAnswer;
     }
     let webResearchQuestion: string | undefined;
-    if (options.demoWebResearchGateway !== undefined) {
+    if (webResearchGateway !== undefined) {
       if (publicWebResearchPlan(question)) webResearchQuestion = question;
       else if (memoryEnabled && input.chatId && isBareWebResearchRequest(question)) {
         await input.revalidateConversation?.();
@@ -1629,7 +1631,10 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
                       outputHash: attempt.outputHash,
                       latencyMs: attempt.latencyMs,
                       errorCode: attempt.errorCode,
-                      accounting: attempt.usageAccounting
+                      accounting: attempt.usageAccounting,
+                      ...(attempt.webSearchAccounting === undefined
+                        ? {}
+                        : { webSearchAccounting: attempt.webSearchAccounting })
                     }
                   ]
                 : []

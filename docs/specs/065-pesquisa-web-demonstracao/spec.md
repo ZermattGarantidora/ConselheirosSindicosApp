@@ -1,5 +1,9 @@
 # Spec 065 — Pesquisa web pública na demonstração
 
+> Atualização de 01/12/2026: a restrição histórica à demonstração local foi substituída
+> para o piloto pela Spec 084 e ADR 0055, por instrução explícita do usuário. Este documento
+> conserva o experimento Codex e as políticas públicas reutilizadas pelo caminho publicado.
+
 **Status:** implementada e ativa na demonstração local; testes técnicos aprovados, sem liberação de produção  
 **Responsável:** engenharia da Alvitra  
 **Atualizado em:** 2026-11-04

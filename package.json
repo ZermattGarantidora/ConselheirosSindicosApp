@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fundação local do MVP de consulta documental para síndicos.",
+  "description": "Funda��o local do MVP de consulta documental para s�ndicos.",
   "packageManager": "pnpm@11.19.0",
   "engines": {
     "node": ">=24 <25",
@@ -104,7 +104,8 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:coverage && pnpm run test:specs && pnpm run test:secrets",
     "precommit": "pnpm run check",
     "verify:merge": "pwsh -NoProfile -File scripts/verify-merge.ps1",
-    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts"
+    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts",
+    "test:web-research": "vitest run --config tests/vitest.web-research.config.ts --coverage"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

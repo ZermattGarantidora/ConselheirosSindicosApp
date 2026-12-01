@@ -46,7 +46,7 @@ const secretNames = new Set([
 function scalar(value: string): string {
   if (/^(["'])[^"'\r\n]*\1$/u.test(value)) return value.slice(1, -1);
   if (/[#{}[\]*!|>"']/u.test(value) || value.startsWith("&"))
-    throw new Error("Sintaxe de Blueprint não suportada.");
+    throw new Error("Sintaxe de Blueprint n�o suportada.");
   return value;
 }
 
@@ -71,7 +71,7 @@ export function parsePilotBlueprint(source: string): PilotService[] {
       environmentName = undefined;
       continue;
     }
-    if (!service) throw new Error("Estrutura de Blueprint inválida.");
+    if (!service) throw new Error("Estrutura de Blueprint inv�lida.");
     if (line === "    envVars:" && !inEnvironment) {
       inEnvironment = true;
       continue;
@@ -80,7 +80,7 @@ export function parsePilotBlueprint(source: string): PilotService[] {
     if (variable && inEnvironment) {
       environmentName = variable[1]!;
       if (Object.hasOwn(service.environment, environmentName))
-        throw new Error("Variável duplicada.");
+        throw new Error("Vari�vel duplicada.");
       service.environment[environmentName] = {};
       continue;
     }
@@ -88,11 +88,11 @@ export function parsePilotBlueprint(source: string): PilotService[] {
     if (setting && environmentName && inEnvironment) {
       const entry = service.environment[environmentName]!;
       const key = setting[1] as "value" | "sync";
-      if (Object.hasOwn(entry, key)) throw new Error("Configuração duplicada.");
+      if (Object.hasOwn(entry, key)) throw new Error("Configura��o duplicada.");
       if (key === "sync" && setting[2] !== "false")
         throw new Error("sync deve ser o booleano false sem aspas.");
       if (key === "value" && /^(true|false|\d+)$/u.test(setting[2]!))
-        throw new Error("Valores de ambiente booleanos ou numéricos exigem aspas.");
+        throw new Error("Valores de ambiente booleanos ou num�ricos exigem aspas.");
       entry[key] = scalar(setting[2]!);
       continue;
     }
@@ -104,11 +104,11 @@ export function parsePilotBlueprint(source: string): PilotService[] {
         ["numInstances", "maxShutdownDelaySeconds"].includes(property[1]!) &&
         !/^\d+$/u.test(property[2]!)
       )
-        throw new Error("Propriedade numérica inválida.");
+        throw new Error("Propriedade num�rica inv�lida.");
       service.properties[property[1]!] = scalar(property[2]!);
       continue;
     }
-    throw new Error("Sintaxe de Blueprint não suportada.");
+    throw new Error("Sintaxe de Blueprint n�o suportada.");
   }
   if (services.length !== 2) throw new Error("O piloto exige exatamente web e worker.");
   return services;
@@ -165,7 +165,14 @@ export function inspectPilotPreparation(blueprint: string, decisions: unknown) {
       for (const [key, value] of Object.entries(environment)) {
         if (secretNames.has(key)) {
           if (value.sync !== "false" || value.value !== undefined) failures.push(`${type}.secret`);
-        } else if (literalEnvironment[key] !== value.value || value.sync !== undefined)
+        } else if (
+          (key === "OPENAI_WEB_SEARCH_ENABLED"
+            ? type === "web"
+              ? "true"
+              : "false"
+            : literalEnvironment[key]) !== value.value ||
+          value.sync !== undefined
+        )
           failures.push(`${type}.environment`);
       }
       const required = [
@@ -175,6 +182,7 @@ export function inspectPilotPreparation(blueprint: string, decisions: unknown) {
         "DOCUMENT_WORKER_IN_API",
         "CODEX_ANSWER_ENABLED",
         "ALVITRA_DEMO_WEB_SEARCH_ENABLED",
+        "OPENAI_WEB_SEARCH_ENABLED",
         "ALVITRA_LOCAL_TEST_DOCUMENTS_ENABLED",
         "OPENAI_OCR_ENABLED",
         "OPENAI_IMAGE_ANALYSIS_ENABLED",
@@ -239,6 +247,6 @@ export function inspectPilotPreparation(blueprint: string, decisions: unknown) {
     pendingDecisions: pending,
     decisionsRecorded: pending.length === 0,
     limitation:
-      "Registros locais não comprovam aprovação, implantação, saúde ou recuperação do ambiente efetivo."
+      "Registros locais n�o comprovam aprova��o, implanta��o, sa�de ou recupera��o do ambiente efetivo."
   };
 }
