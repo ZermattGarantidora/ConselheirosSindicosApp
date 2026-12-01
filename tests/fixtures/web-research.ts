@@ -1,6 +1,6 @@
 export const publicWebUrl = "https://www.gov.br/anpd/pt-br/fonte-sintetica";
 export function webResearchResponse(url = publicWebUrl) {
-  const text = "Orienta??o p?blica sint?tica para confer?ncia. [1]";
+  const text = "Orientação pública sintética para conferência. [1]";
   return {
     status: "completed",
     output: [
@@ -23,7 +23,7 @@ export function webResearchResponse(url = publicWebUrl) {
                 start_index: text.indexOf("[1]"),
                 end_index: text.length,
                 url,
-                title: "Fonte sint?tica"
+                title: "Fonte sintética"
               }
             ]
           }

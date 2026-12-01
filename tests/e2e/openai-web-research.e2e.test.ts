@@ -10,7 +10,7 @@ import { createAnswerTelemetry } from "../unit/answer-use-case.test-support.js";
 import { createRetrievalResult } from "../unit/answer-fixtures.js";
 import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 
-describe("Spec 084 - conversa com pesquisa hospedada", () => {
+describe("Spec 084 — conversa com pesquisa hospedada", () => {
   it("AC-8402/8305/8306: progresso, journal, isolamento, retomada e recibo sem contexto privado", async () => {
     const persistence = createInMemoryAnswerPersistence();
     const search = vi.fn(async () => createRetrievalResult([]));
@@ -19,7 +19,7 @@ describe("Spec 084 - conversa com pesquisa hospedada", () => {
       return new Response(JSON.stringify(webResearchResponse()));
     });
     const normal = vi.fn(async () => ({
-      output: generalAnswer("Orienta??o geral sint?tica."),
+      output: generalAnswer("Orientação geral sintética."),
       telemetry: createAnswerTelemetry()
     }));
     const app = createApi({
@@ -41,13 +41,13 @@ describe("Spec 084 - conversa com pesquisa hospedada", () => {
             method: "POST",
             url: route + "/chats",
             headers,
-            payload: { id: chatId, title: "Pesquisa sint?tica" }
+            payload: { id: chatId, title: "Pesquisa sintética" }
           })
         ).statusCode
       ).toBe(201);
       const payload = {
         chatId,
-        question: "Como aplicar a LGPD em condom?nios? CANARIO_PRIVADO",
+        question: "Como aplicar a LGPD em condomínios? CANARIO_PRIVADO",
         idempotencyKey: randomUUID()
       };
       const ask = (user = "sindico-demo") =>
@@ -93,8 +93,8 @@ describe("Spec 084 - conversa com pesquisa hospedada", () => {
       expect(continued.headers["x-alvitra-progress"]).toBe("internet");
       expect(fetch).toHaveBeenCalledTimes(2);
       for (const question of [
-        "N?o pesquise na internet sobre LGPD",
-        "Analise a conven??o enviada"
+        "Não pesquise na internet sobre LGPD",
+        "Analise a convenção enviada"
       ]) {
         const response = await app.inject({
           method: "POST",
@@ -109,7 +109,7 @@ describe("Spec 084 - conversa com pesquisa hospedada", () => {
       await app.close();
     }
   });
-  it("AC-8404/8306: falha do provedor fica expl?cita e conserva recibo desconhecido sem fallback", async () => {
+  it("AC-8404/8306: falha do provedor fica explícita e conserva recibo desconhecido sem fallback", async () => {
     const persistence = createInMemoryAnswerPersistence();
     const fetch = vi.fn<typeof globalThis.fetch>(async () => {
       throw new Error("synthetic-failure");
@@ -129,7 +129,7 @@ describe("Spec 084 - conversa com pesquisa hospedada", () => {
         method: "POST",
         url: "/v1/condominiums/alameda/questions",
         headers: { "x-development-user-id": "sindico-demo", "x-alvitra-progress": "web" },
-        payload: { question: "Quais os deveres do s?ndico?" }
+        payload: { question: "Quais os deveres do síndico?" }
       });
       expect(response.json().body.answerMode).toBe("failed");
       expect(fetch).toHaveBeenCalledOnce();

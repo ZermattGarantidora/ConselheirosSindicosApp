@@ -147,7 +147,7 @@ export async function startServer(
 
   if ((databaseUrl === undefined || databaseUrl.length === 0) && !demoMode) {
     throw new Error(
-      "DATABASE_URL � obrigat�ria para iniciar o site real. Use DEMO_MODE=true somente quando quiser iniciar a demonstra��o."
+      "DATABASE_URL é obrigatória para iniciar o site real. Use DEMO_MODE=true somente quando quiser iniciar a demonstração."
     );
   }
   if (!useDevelopmentRuntime && configuredAnswerGateway === undefined) {
@@ -188,14 +188,14 @@ export async function startServer(
             number: "",
             complement: "",
             neighborhood: "",
-            city: "S�o Paulo",
+            city: "São Paulo",
             state: "SP"
           },
           contact: { managerName: "", email: "", phone: "" }
         }),
         developmentProfile({
           condominiumId: "bosque",
-          name: "Condom�nio Bosque",
+          name: "Condomínio Bosque",
           cnpj: "",
           administrationCompany: "",
           unitCount: null,
@@ -274,7 +274,7 @@ export async function startServer(
         ...(webResearchGateway === undefined ? {} : { webResearchGateway }),
         persistence: createInMemoryAnswerPersistence(),
         onValidationFailure: (diagnostic) =>
-          console.error("Falha controlada na valida��o da resposta", diagnostic)
+          console.error("Falha controlada na validação da resposta", diagnostic)
       }),
       retriever: createScopedTextRetriever(
         legalLibrary.composeIndex(createDevelopmentScopedRetrievalIndex(seededDevelopmentChunks))
@@ -304,12 +304,12 @@ export async function startServer(
     persistentExecution !== undefined &&
     !/^[a-f0-9]{64}$/iu.test(environment.ACCESS_CODE_SECRET ?? "")
   )
-    throw new Error("O runtime persistente autorizado exige autentica��o por c�digo.");
+    throw new Error("O runtime persistente autorizado exige autenticação por código.");
   if (
     persistentExecution !== undefined &&
     !/^[a-f0-9]{64}$/iu.test(environment.AUTH_ACCOUNT_SECRET_KEY ?? "")
   )
-    throw new Error("O runtime persistente autorizado exige chave de conta v�lida.");
+    throw new Error("O runtime persistente autorizado exige chave de conta válida.");
   const pool = new Pool(databaseConfiguration);
   const chatSessionPool = new Pool({
     ...databaseConfiguration,
@@ -332,7 +332,7 @@ export async function startServer(
     createAccountSecretCipherFromEnvironment(environment)
   );
   const documentStorage = createPostgresPrivateDocumentStorage(pool);
-  // Nenhuma chave/flag autoriza transfer�ncia real nesta prepara��o (Spec 071/ADR 0043).
+  // Nenhuma chave/flag autoriza transferência real nesta preparação (Spec 071/ADR 0043).
   const hostedDocuments = createHostedDocumentProcessingAdapters();
   const imageAnalysisAdapter = hostedDocuments.imageAnalysisAdapter;
   const imageEmbeddingAdapter = undefined;
@@ -364,7 +364,7 @@ export async function startServer(
     try {
       await documentRetentionRepository.purgeExpiredDocuments();
     } catch {
-      console.error("Falha na reten��o documental em segundo plano", {
+      console.error("Falha na retenção documental em segundo plano", {
         code: "document_retention_failed"
       });
     }
@@ -415,7 +415,7 @@ export async function startServer(
       ...(webResearchGateway === undefined ? {} : { webResearchGateway }),
       persistence: createPostgresAnswerPersistence(pool, chatSessionPool),
       onValidationFailure: (diagnostic) =>
-        console.error("Falha controlada na valida��o da resposta", diagnostic)
+        console.error("Falha controlada na validação da resposta", diagnostic)
     }),
     retriever: createScopedTextRetriever(
       createPostgresScopedRetrievalIndex(pool, undefined, imageEmbeddingAdapter)

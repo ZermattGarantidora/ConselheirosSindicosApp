@@ -13,7 +13,7 @@ import { splitMessageText } from "../../apps/web/message-format.js";
 
 const date = new Date("2026-12-01T15:00:00Z");
 const input: AnswerGatewayInput = {
-  question: "Como aplicar a LGPD em condom?nios? CANARIO_PRIVADO 000.000.000-00",
+  question: "Como aplicar a LGPD em condomínios? CANARIO_PRIVADO 000.000.000-00",
   task: "grounded_answer",
   riskClass: "high",
   evidence: [],
@@ -22,8 +22,8 @@ const input: AnswerGatewayInput = {
 const transport = (value: unknown = webResearchResponse(), status = 200) =>
   vi.fn<typeof globalThis.fetch>(async () => new Response(JSON.stringify(value), { status }));
 
-describe("Spec 084 - pesquisa OpenAI publicada", () => {
-  it("AC-8401: habilita produ??o sem Codex, respeita pausa e n?o chama provedor no startup", () => {
+describe("Spec 084 — pesquisa OpenAI publicada", () => {
+  it("AC-8401: habilita produção sem Codex, respeita pausa e não chama provedor no startup", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     try {
@@ -61,7 +61,7 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
       createOpenAiWebResearchGateway({ apiKey: "synthetic", timeoutMs: 180_001 })
     ).toThrow();
   });
-  it("AC-8402/8303/8306: pesquisa real solicitada recebe apenas t?pico p?blico e contabiliza ferramenta", async () => {
+  it("AC-8402/8303/8306: pesquisa real solicitada recebe apenas tópico público e contabiliza ferramenta", async () => {
     const fetch = transport();
     const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch, now: () => date });
     const result = await gateway.generate(input);
@@ -101,12 +101,12 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
       splitMessageText(result.output.answer).some((segment) => segment.href === publicWebUrl)
     ).toBe(true);
   });
-  it("AC-8402: bloqueia contexto privado e tema n?o suportado antes do transporte", async () => {
+  it("AC-8402: bloqueia contexto privado e tema não suportado antes do transporte", async () => {
     const fetch = transport();
     const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch });
     for (const question of [
       "Analise o documento enviado",
-      "N?o pesquise sobre LGPD",
+      "Não pesquise sobre LGPD",
       "Pesquise na internet sobre CANARIO_PRIVADO"
     ])
       await expect(gateway.generate({ ...input, question })).rejects.toMatchObject({
@@ -123,14 +123,14 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
     ).rejects.toMatchObject({ code: "web_private_context_disallowed" });
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("AC-8403: prestadores usam s? munic?pio/servi?o e preservam filtro oficial", async () => {
+  it("AC-8403: prestadores usam só município/serviço e preservam filtro oficial", async () => {
     const url = "https://prestador-ficticio.example.com/caixas";
     const fetch = transport(webResearchResponse(url));
     const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch });
     const result = await gateway.generate({
       ...input,
       question:
-        "Empresas de limpeza de caixa d'?gua em Pinhais PR. CANARIO_PRIVADO Rua Particular 123"
+        "Empresas de limpeza de caixa d'água em Pinhais PR. CANARIO_PRIVADO Rua Particular 123"
     });
     const body = JSON.parse(String(fetch.mock.calls[0]![1]!.body));
     expect(body.tools[0]).not.toHaveProperty("filters");
@@ -147,7 +147,7 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
     "https://www.gov.br.evil.com/fonte",
     "https://user@www.gov.br/fonte",
     "https://www.gov.br:8080/fonte"
-  ])("AC-8403: rejeita fonte perigosa/fora da pol?tica %s", (url) => {
+  ])("AC-8403: rejeita fonte perigosa/fora da política %s", (url) => {
     expect(() => parseOpenAiWebResearch(webResearchResponse(url), "official", date)).toThrow();
   });
   it.each([
@@ -188,19 +188,19 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
       }
     ],
     [
-      "cita??o ausente",
+      "citação ausente",
       (data: ReturnType<typeof webResearchResponse>) => {
         data.output[1]!.content![0]!.annotations = [];
       }
     ],
     [
-      "offset inv?lido",
+      "offset inválido",
       (data: ReturnType<typeof webResearchResponse>) => {
         data.output[1]!.content![0]!.annotations[0]!.start_index = -1;
       }
     ],
     [
-      "sobreposi??o",
+      "sobreposição",
       (data: ReturnType<typeof webResearchResponse>) => {
         data.output[1]!.content![0]!.annotations.push(data.output[1]!.content![0]!.annotations[0]!);
       }
@@ -217,12 +217,12 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
         data.output[1]!.content![0]!.text += "https://www.gov.br/inventada";
       }
     ]
-  ] as const)("AC-8403/8304: recusa protocolo inv?lido: %s", (_name, mutate) => {
+  ] as const)("AC-8403/8304: recusa protocolo inválido: %s", (_name, mutate) => {
     const data = webResearchResponse();
     mutate(data);
     expect(() => parseOpenAiWebResearch(data, "official", date)).toThrow();
   });
-  it("AC-8403: codifica par?nteses no link sem inventar a origem e ignora t?tulos externos", () => {
+  it("AC-8403: codifica parênteses no link sem inventar a origem e ignora títulos externos", () => {
     const url = publicWebUrl + "(1)";
     const answer = parseOpenAiWebResearch(webResearchResponse(url), "official", date);
     expect(splitMessageText(answer).some((part) => part.href === publicWebUrl + "%281%29")).toBe(
@@ -230,7 +230,7 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
     );
   });
   it.each([400, 401, 403, 429, 500, 503])(
-    "AC-8404: HTTP %i falha sem retry e mant?m uso conhecido",
+    "AC-8404: HTTP %i falha sem retry e mantém uso conhecido",
     async (status) => {
       const fetch = transport(webResearchResponse(), status);
       const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch });
@@ -243,7 +243,7 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
       expect(fetch).toHaveBeenCalledOnce();
     }
   );
-  it("AC-8404: erro de transporte/JSON e cancelamento n?o viram sucesso", async () => {
+  it("AC-8404: erro de transporte/JSON e cancelamento não viram sucesso", async () => {
     for (const fetch of [
       vi.fn<typeof globalThis.fetch>(async () => {
         throw new Error("SYNTHETIC-SECRET");
@@ -268,7 +268,7 @@ describe("Spec 084 - pesquisa OpenAI publicada", () => {
     ).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("AC-8406: uso desconhecido n?o ? convertido em custo total zero", async () => {
+  it("AC-8406: uso desconhecido não é convertido em custo total zero", async () => {
     const data = { ...webResearchResponse(), usage: undefined };
     const result = await createOpenAiWebResearchGateway({
       apiKey: "synthetic",
