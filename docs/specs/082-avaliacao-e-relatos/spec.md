@@ -1,6 +1,6 @@
 # Spec 082 — Avaliação por mensagem e relatos privados
 
-**Status:** candidata de publicação; validação PostgreSQL, CI e revisão final em andamento
+**Status:** implementada; PostgreSQL e CI aprovados na candidata dd74b185; publicação depende de revisão e identificação da conta destinatária
 **Responsável:** produto, engenharia e segurança
 **Atualizado em:** 2026-12-01
 
@@ -133,7 +133,9 @@ melhora a métrica de respostas aprovadas sem introduzir módulo paralelo.
 
 ## 11. Questões em aberto
 
-Identidade destinatária deve ser conferida no destino antes da ativação. A validação SQL e
+A identidade administrativa local não corresponde a conta no banco publicado, nem por ID
+nem por auth_subject; foi solicitado somente o nome exibido no Perfil da conta destinatária.
+Não escolher usuário pela ordem ou papel manager. A validação SQL e
 a publicação foram autorizadas na continuação de 01/12. Não há contratação nem
 mudança do piloto (20 síndicos, 45 dias desde abertura validada; apresentação em 04/12).
 
