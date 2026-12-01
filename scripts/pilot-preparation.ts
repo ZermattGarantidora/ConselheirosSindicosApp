@@ -165,7 +165,14 @@ export function inspectPilotPreparation(blueprint: string, decisions: unknown) {
       for (const [key, value] of Object.entries(environment)) {
         if (secretNames.has(key)) {
           if (value.sync !== "false" || value.value !== undefined) failures.push(`${type}.secret`);
-        } else if (literalEnvironment[key] !== value.value || value.sync !== undefined)
+        } else if (
+          (key === "OPENAI_WEB_SEARCH_ENABLED"
+            ? type === "web"
+              ? "true"
+              : "false"
+            : literalEnvironment[key]) !== value.value ||
+          value.sync !== undefined
+        )
           failures.push(`${type}.environment`);
       }
       const required = [
@@ -175,6 +182,7 @@ export function inspectPilotPreparation(blueprint: string, decisions: unknown) {
         "DOCUMENT_WORKER_IN_API",
         "CODEX_ANSWER_ENABLED",
         "ALVITRA_DEMO_WEB_SEARCH_ENABLED",
+        "OPENAI_WEB_SEARCH_ENABLED",
         "ALVITRA_LOCAL_TEST_DOCUMENTS_ENABLED",
         "OPENAI_OCR_ENABLED",
         "OPENAI_IMAGE_ANALYSIS_ENABLED",
