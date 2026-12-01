@@ -6,7 +6,7 @@ import { hostedDocumentPolicyConfiguration } from "../security/hosted-document-p
 import { createRuntimeIdentityQueryPool } from "../identity/postgres-runtime-query.js";
 import { createPostgresConversationStore } from "../answers/postgres-conversation-store.js";
 import { createPostgresMessageFeedbackStore } from "../answers/postgres-message-feedback-store.js";
-import { feedbackRecipient } from "../answers/message-feedback.js";
+import { feedbackRecipient, feedbackReviewers } from "../answers/message-feedback.js";
 import { createPostgresDocumentAnalysisReader } from "../analysis/document-analysis-reader.js";
 
 import { createLocalSyntheticAnswerGateway } from "../answers/answer-gateway.js";
@@ -254,6 +254,9 @@ export async function startServer(
       ...(feedbackRecipient(environment)
         ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
         : {}),
+      ...(environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
+        ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
+        : {}),
       accessCodeAuth: await createLocalAccessCodeService(
         environment.ACCESS_CODE_DIRECTORY?.trim() || ".local/access-codes"
       ),
@@ -390,6 +393,9 @@ export async function startServer(
     membershipRepository: createPostgresMembershipRepository(pool),
     conversationStore: createPostgresConversationStore(pool),
     messageFeedbackStore: createPostgresMessageFeedbackStore(pool),
+    ...(environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
+      ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
+      : {}),
     ...(feedbackRecipient(environment)
       ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
       : {}),

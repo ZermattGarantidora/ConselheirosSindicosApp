@@ -213,6 +213,7 @@ export type CreateApiOptions = Readonly<{
   conversationStore?: ConversationStore;
   messageFeedbackStore?: MessageFeedbackStore;
   feedbackReviewerUserId?: string;
+  feedbackReviewerUserIds?: readonly string[];
   /** Harness sintético explícito; produção exige autenticação por sessão. */
   syntheticFeedbackReview?: true;
   legalCopyReader?: LegalCopyReader;
@@ -941,6 +942,10 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       ...((accountAuth || accessCodeAuth || options.syntheticFeedbackReview) &&
       options.feedbackReviewerUserId
         ? { recipientId: options.feedbackReviewerUserId }
+        : {}),
+      ...((accountAuth || accessCodeAuth || options.syntheticFeedbackReview) &&
+      options.feedbackReviewerUserIds !== undefined
+        ? { recipientIds: options.feedbackReviewerUserIds }
         : {}),
       now
     }),

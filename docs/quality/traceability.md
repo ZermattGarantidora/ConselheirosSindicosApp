@@ -2520,3 +2520,10 @@ e recepção privada, conservando o destinatário configurado e o adaptador dur�
 | RQ-8403 | AC-8403 | `openai-web-research.test.ts`: ferramenta observada, políticas de fontes, URLs e anotações validadas. |
 | RQ-8404 | AC-8404, AC-8406 | Testes unitários/E2E: erros sem fallback e recibos minimizados de tokens/ferramenta em auditoria existente. |
 | RQ-8405 | AC-8407 | Blueprint/documentação preparados; ensaio da candidata no destino publicado pendente e bloqueante da conclusão. |
+
+# Seis administradores com códigos independentes — Spec 082 (01/12/2026)
+
+| Requisito | Aceitação | Evidência | Limite |
+|---|---|---|---|
+| RQ-8205 | AC-8210–8212 | `message-feedback.test.ts`, `postgres-message-feedback.test.ts`, `message-feedback.e2e.test.ts`, `persistent-startup.test.ts`, `rls-tenant-isolation.test.ts` | Seis identidades/sessões; um recibo; vínculos explícitos; rollback, replay e negação para sétima conta; sem acervo. |
+| RQ-6801/6804 e RQ-8205 | AC-8213 | `access-code.test.ts`, `access-code.e2e.test.ts` e operação privada do destino | Testes só sintéticos. Nenhuma credencial real é criada pelo CI; ativação no destino pendente. |

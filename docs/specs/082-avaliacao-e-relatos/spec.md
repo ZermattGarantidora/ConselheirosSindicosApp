@@ -132,7 +132,7 @@ não altera seus destinatários originais. Retirar uma conta da configuração n
 servidor; bloquear a conta ou revogar sua sessão nega a autenticação. Acrescentar destinatários
 não redistribui relatos históricos silenciosamente. Correto não cria vínculos de recepção.
 
-O provisionamento operacional produz o lote somente após COMMIT confirmado. Códigos e UUIDs
+O provisionamento operacional entrega cada credencial somente após gravação confirmada. Códigos e UUIDs
 reais não entram no repositório, CI, logs, fixtures ou evals. Geração local sem conexão não
 constitui código ativado. Publicação e teste dos seis logins continuam necessários.
 

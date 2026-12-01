@@ -35,6 +35,6 @@
 - **AC-8212 / RQ-8205:** replay após mudança de configuração conserva destinatários originais;
   conta removida não acessa a caixa; nova conta não recebe histórico automaticamente. Falha ao
   persistir qualquer vínculo faz rollback de todo o recibo, sem ACK parcial.
-- **AC-8213 / RQ-8205:** lote operacional só entrega credenciais após COMMIT; falha de conta,
-  código ou COMMIT não produz arquivo de códigos ativos nem saída com credenciais. Nenhum
+- **AC-8213 / RQ-8205:** cada emissão operacional só entrega a credencial após gravação confirmada;
+  falha de provisionamento não imprime um código como ativo. Nenhum
   dado real entra nos testes; configuração real é operacional e privada.

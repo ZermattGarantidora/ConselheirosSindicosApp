@@ -118,6 +118,22 @@ beforeEach(() => {
   captured.sessions = new Map();
 });
 describe("AC-7807/7808 — composição real do startup persistente", () => {
+  it("AC-8210/8211: lista explícita de seis destinatários chega ao runtime durável", async () => {
+    const reviewers = Array.from(
+      { length: 6 },
+      (_, index) => `${String(index + 1).repeat(8)}-1111-4111-8111-111111111111`
+    );
+    const app = await startServer(0, {
+      ...environment,
+      FEEDBACK_REVIEWER_USER_IDS: reviewers.join(",")
+    });
+    try {
+      expect(captured.options.at(-1)!.feedbackReviewerUserIds).toEqual(reviewers);
+      expect(captured.options.at(-1)!.messageFeedbackStore?.durable).toBe(true);
+    } finally {
+      await app.close();
+    }
+  });
   it("AC-8401/8206: compõe pesquisa e relatos privados no servidor persistente sem chamadas no startup", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(
       async () => new Response(JSON.stringify(webResearchResponse()))

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   createMessageFeedbackService,
   feedbackRecipient,
+  feedbackReviewers,
+  normalizeFeedbackReviewers,
   validateMessageFeedback,
   type FeedbackWrite
 } from "../../apps/api/answers/message-feedback.js";
@@ -23,6 +25,85 @@ describe("avaliação do journal — Spec 082", () => {
     expect(feedbackRecipient({ FEEDBACK_REVIEWER_USER_ID: syntheticReviewer.toUpperCase() })).toBe(
       syntheticReviewer
     );
+  });
+
+  it("AC-8211: lista explícita normaliza e nega a configuração inteira se inválida", () => {
+    const other = randomUUID();
+    expect(
+      feedbackReviewers({
+        FEEDBACK_REVIEWER_USER_IDS: ` ${syntheticReviewer.toUpperCase()},${other},${other} `
+      })
+    ).toEqual([syntheticReviewer, other].sort());
+    expect(feedbackReviewers({ FEEDBACK_REVIEWER_USER_ID: syntheticReviewer })).toEqual([
+      syntheticReviewer
+    ]);
+    expect(feedbackReviewers({})).toEqual([]);
+    expect(feedbackReviewers({ ADMIN_USER_IDS: `${syntheticReviewer},${other}` })).toEqual([]);
+    for (const ids of ["", "inválido", `${syntheticReviewer},`, Array(21).fill(other).join(",")])
+      expect(
+        feedbackReviewers({
+          FEEDBACK_REVIEWER_USER_IDS: ids,
+          FEEDBACK_REVIEWER_USER_ID: syntheticReviewer
+        })
+      ).toEqual([]);
+    for (const invalid of [null, undefined, {}, [12], []])
+      expect(normalizeFeedbackReviewers(invalid)).toEqual([]);
+  });
+  it("AC-8210/8212: seis destinatários, um recibo e replay sem ampliar o histórico", async () => {
+    const h = await messageFeedbackHarness();
+    try {
+      const ids = Array.from({ length: 6 }, () => randomUUID());
+      const service = createMessageFeedbackService({
+        journal: h.journal,
+        store: h.feedback,
+        recipientIds: ids
+      });
+      const entry = h.entries[0]!;
+      const input: FeedbackWrite = {
+        entryId: entry.id,
+        messageId: entry.messages[1]!.id,
+        requestId: randomUUID(),
+        classification: "incorrect",
+        comment: "FICTÍCIO. Conferir a exceção."
+      };
+      const saved = await service.submit(h.scope, input);
+      for (const id of ids) {
+        expect(service.isReviewer(id)).toBe(true);
+        expect((await service.inbox(id)).reports).toEqual([saved]);
+      }
+      const outsider = randomUUID();
+      ids.push(outsider);
+      expect(service.isReviewer(outsider)).toBe(false);
+      await expect(service.inbox(outsider)).rejects.toMatchObject({ statusCode: 403 });
+      const changed = createMessageFeedbackService({
+        journal: h.journal,
+        store: h.feedback,
+        recipientIds: [outsider, ...ids.slice(1, 6)]
+      });
+      expect(await changed.submit(h.scope, input)).toEqual(saved);
+      expect((await changed.inbox(outsider)).reports).toEqual([]);
+      await expect(changed.inbox(ids[0]!)).rejects.toMatchObject({ statusCode: 403 });
+      expect(await h.journal.getEntry(h.scope, entry.id)).toEqual(entry);
+      const disabled = createMessageFeedbackService({
+        journal: h.journal,
+        store: h.feedback,
+        recipientId: syntheticReviewer,
+        recipientIds: []
+      });
+      expect(disabled.enabled).toBe(false);
+      expect(disabled.isReviewer(syntheticReviewer)).toBe(false);
+      await expect(disabled.submit(h.scope, input)).rejects.toMatchObject({ statusCode: 503 });
+      await service.submit(h.scope, {
+        ...input,
+        requestId: randomUUID(),
+        classification: "correct",
+        comment: null
+      });
+      for (const id of ids.slice(0, 6))
+        expect((await service.inbox(id)).reports).toHaveLength(1);
+    } finally {
+      await h.app.close();
+    }
   });
   it.each([
     { classification: "outdated" },
