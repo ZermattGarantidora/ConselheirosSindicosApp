@@ -43,6 +43,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        run: pnpm run audit:dependencies
+
       - name: Run quality gates
         run: pnpm run check
 
@@ -111,3 +114,46 @@ jobs:
           name: coverage-${{ github.sha }}
           path: coverage/
           if-no-files-found: ignore
+
+  feedback-postgres:
+    name: feedback-postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify feedback persistence and tenant isolation
+        run: pnpm run test:feedback:postgres
+        env:
+          PILOT_RECOVERY_CONFIRMATION: synthetic-local-only
+          PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+      - name: Verify support persistence and isolation
+        run: pnpm run test:support:postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feedback-postgres-${{ github.sha }}
+          path: .local/pilot-operations/
+          include-hidden-files: true
+          if-no-files-found: error

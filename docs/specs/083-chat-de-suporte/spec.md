@@ -108,6 +108,8 @@ Entrada “Suporte” no menu, painel com retorno à conversa, histórico e camp
 Conta responsável vê atendimentos privados e responde pelo mesmo painel. Não abrir acervo,
 criar condomínio ou alterar permissões para atender. Atualizar mensagens exige apenas leitura.
 Troca de usuário/condomínio cancela requisições e não mostra dados da seleção anterior.
+A composição preserva a avaliação por mensagem e a pesquisa pública já existentes.
+Suporte e relatos mantêm capacidades, rotas e caixas próprias, sem copiar mensagens entre eles.
 
 ## 8. Contratos
 

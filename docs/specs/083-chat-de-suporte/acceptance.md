@@ -29,3 +29,5 @@ inclusive por SQL com runtime restrito. Restore exige reaplicação de revogaç�
 Sem destinatário único o recurso não promete entrega. Painel permite voltar ao chat,
 atualizar e carregar páginas sem enviar. Trocar conta/condomínio cancela carga anterior.
 Não há anexos, chamadas IA, notificação externa ou promessa de resposta imediata.
+Na composição com avaliação e pesquisa, os três serviços permanecem disponíveis sem chamadas
+externas no startup. Enviar suporte não cria relato de avaliação e não amplia sua recepção.

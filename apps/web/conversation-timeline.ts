@@ -1,10 +1,12 @@
 import type { ConversationMessage } from "../api/answers/conversation-store.js";
 import type { DocumentToView } from "./DocumentViewer.js";
+import type { FeedbackScope } from "../shared/message-feedback.js";
 
 export type TimelineEntry = Readonly<{
   id: string;
   sequence: number;
   createdAt: string;
+  feedbackScope?: FeedbackScope;
   messages: readonly ConversationMessage[];
   metadata: Readonly<{
     setup?: Readonly<Record<string, unknown>>;
@@ -60,7 +62,19 @@ export async function loadTimeline(
     throw new Error(
       "Não foi possível recuperar o histórico. As mensagens já carregadas foram preservadas."
     );
-  return response.json() as Promise<TimelinePage>;
+  const page = (await response.json()) as TimelinePage;
+  const feedbackScope: FeedbackScope | undefined = scope
+    ? { kind: "chat", ...scope }
+    : page.setupSessionId
+      ? { kind: "setup", setupSessionId: page.setupSessionId }
+      : undefined;
+  return {
+    ...page,
+    entries: page.entries.map((entry) => ({
+      ...entry,
+      ...(feedbackScope ? { feedbackScope } : {})
+    }))
+  };
 }
 
 /** Reconstrói somente valores confirmados nas respostas originais do servidor. */

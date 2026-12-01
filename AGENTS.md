@@ -232,3 +232,17 @@ assertivas nem substitui instalação frozen/consistência de versões; preferir
 ou registrar essa preparação explicitamente durante coordenação compartilhada.
 
 Uma tarefa termina somente quando os requisitos e critérios correspondentes estão atendidos, os gates aplicáveis foram executados, os resultados foram informados e a documentação permanece coerente com a implementação e com a visão canônica do briefing.
+
+## Avaliação por mensagem e relatos privados (Spec 082)
+
+`pnpm run test:feedback` verifica o serviço, API, journal e compatibilidade sem banco/IA.
+`pnpm run test:feedback:browser` exercita o aplicativo compilado em desktop/celular com
+API injetada e recursos locais; não abre rede nem lê `.env`.
+`pnpm run test:feedback:postgres` reutiliza a suíte RLS guardada: requer
+`PILOT_RECOVERY_CONFIRMATION=synthetic-local-only` e `PILOT_RECOVERY_ADMIN_URL` apontando
+para `/postgres` de um PostgreSQL local descartável com pgvector. Cria um banco novo
+`alvitra_ops_rls_<uuid>`, confere marcador e só então migra/testa; nunca apontar ao operacional.
+O CI executa esse comando em serviço efêmero dedicado. Não executá-lo implicitamente.
+A caixa Relatos recebidos aparece somente à identidade configurada em
+`FEEDBACK_REVIEWER_USER_ID` (ou único `ADMIN_USER_IDS`); não concede acesso a documentos/chats.
+Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.

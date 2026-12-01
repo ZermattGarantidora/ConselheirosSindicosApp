@@ -115,4 +115,40 @@ describe("Spec 058 — recuperação da conversa na interface", () => {
       "preservadas"
     );
   });
+  it("AC-8201/8204: mesclar páginas conserva o escopo de avaliação da entrada original", async () => {
+    const original = entry(1),
+      setup = entry(2);
+    const chatScope = { condominiumId: "alameda", chatId: "chat-a" };
+    const chat = await loadTimeline(
+      async () =>
+        new Response(JSON.stringify({ entries: [original], nextCursor: null, durable: true })),
+      {},
+      chatScope
+    );
+    const account = await loadTimeline(
+      async () =>
+        new Response(
+          JSON.stringify({
+            entries: [setup],
+            setupSessionId: "setup-a",
+            nextCursor: null,
+            durable: true
+          })
+        ),
+      {}
+    );
+    const merged = mergeTimeline(chat.entries, account.entries);
+    expect(merged[0]!.feedbackScope).toEqual({ kind: "chat", ...chatScope });
+    expect(merged[1]!.feedbackScope).toEqual({ kind: "setup", setupSessionId: "setup-a" });
+    const bound = await loadTimeline(
+      async () =>
+        new Response(JSON.stringify({ entries: [setup], nextCursor: null, durable: true })),
+      {},
+      chatScope
+    );
+    expect(mergeTimeline(merged, bound.entries)[1]!.feedbackScope).toEqual({
+      kind: "chat",
+      ...chatScope
+    });
+  });
 });

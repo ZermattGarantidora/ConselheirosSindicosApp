@@ -3,6 +3,7 @@ import type { AnswerPayload } from "../api/answers/answer-contract.js";
 import type { DocumentImprovement } from "../shared/document-improvement.js";
 import { DocumentAuthoringComposer } from "./DocumentAuthoringComposer.js";
 import { FinancialReportComposer } from "./FinancialReportComposer.js";
+import { MessageFeedback } from "./MessageFeedback.js";
 import {
   maximumDraftTextCharacters,
   type DocumentDraft,
@@ -383,6 +384,18 @@ export function DocumentDraftComposer({
             <div aria-label="Melhoria proposta">
               <article className="assistant-message">
                 <p>{offer.message}</p>
+                <MessageFeedback
+                  headers={headers}
+                  target={
+                    offer.feedbackEntryId && offer.feedbackMessageId
+                      ? {
+                          entryId: offer.feedbackEntryId,
+                          messageId: offer.feedbackMessageId,
+                          scope: { kind: "chat", condominiumId, chatId }
+                        }
+                      : undefined
+                  }
+                />
               </article>
               <p className="interface-status">Alterações propostas: {offer.changes}</p>
               <details>

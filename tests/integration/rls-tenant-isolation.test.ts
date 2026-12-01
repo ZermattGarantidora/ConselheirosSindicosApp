@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createPostgresConversationStore } from "../../apps/api/answers/postgres-conversation-store.js";
+import { createMessageFeedbackService } from "../../apps/api/answers/message-feedback.js";
+import { createPostgresMessageFeedbackStore } from "../../apps/api/answers/postgres-message-feedback-store.js";
 import {
   conversationHash,
   type ConversationWrite
@@ -160,6 +162,111 @@ async function processQueuedJob(
 }
 
 describe("RLS de isolamento por condomínio", () => {
+  it("AC-8203–8207: relato durável herda o journal e destinatário não recebe acesso ao acervo", async () => {
+    const reviewer = randomUUID(),
+      outsider = randomUUID(),
+      chatId = randomUUID();
+    await pool.query(
+      "INSERT INTO app.users (id,auth_subject,status) VALUES ($1,$2,'active'),($3,$4,'active')",
+      [reviewer, `FICTÍCIO-reviewer-${reviewer}`, outsider, `FICTÍCIO-outsider-${outsider}`]
+    );
+    const context: AuthorizedCondominiumContext = {
+      condominiumId: createCondominiumId(alamedaId),
+      userId: userId as AuthorizedCondominiumContext["userId"],
+      roleKey: "manager",
+      membershipRevision: "v1",
+      permissions: ["document:read", "document:upload"]
+    };
+    await createPostgresChatRepository(pool).create(context, {
+      id: chatId,
+      title: "FICTÍCIO. Relatos"
+    });
+    const journal = createPostgresConversationStore(pool),
+      store = createPostgresMessageFeedbackStore(pool);
+    const scope = {
+        kind: "chat" as const,
+        userId: context.userId,
+        condominiumId: alamedaId,
+        chatId
+      },
+      id = randomUUID(),
+      messageId = randomUUID();
+    await journal.append(scope, {
+      id,
+      requestKey: randomUUID(),
+      inputHash: conversationHash(id),
+      createdAt: new Date().toISOString(),
+      messages: [
+        {
+          id: messageId,
+          role: "assistant",
+          kind: "setup",
+          text: "FICTÍCIO. Mensagem que não será copiada para a caixa."
+        }
+      ],
+      response: {},
+      metadata: { source: "server" }
+    });
+    const service = createMessageFeedbackService({ journal, store, recipientId: reviewer });
+    const input = {
+      entryId: id,
+      messageId,
+      requestId: randomUUID(),
+      classification: "incorrect" as const,
+      comment: "FICTÍCIO. Conferir o próximo passo."
+    };
+    const saved = await service.submit(scope, input);
+    expect(await service.submit(scope, input)).toEqual(saved);
+    expect(
+      await createMessageFeedbackService({
+        journal: createPostgresConversationStore(pool),
+        store: createPostgresMessageFeedbackStore(pool),
+        recipientId: reviewer
+      }).latest(scope, id, messageId)
+    ).toEqual(saved);
+    expect((await service.inbox(reviewer)).reports).toEqual([saved]);
+    expect(await store.inbox(outsider)).toEqual([]);
+    await expect(
+      service.latest({ ...scope, condominiumId: bosqueId }, id, messageId)
+    ).rejects.toThrow();
+    await expect(
+      service.latest({ ...scope, chatId: randomUUID() }, id, messageId)
+    ).rejects.toThrow();
+    await expect(
+      service.submit(scope, { ...input, comment: "FICTÍCIO. Outro comentário." })
+    ).rejects.toMatchObject({ statusCode: 409 });
+    await expect(
+      asRuntime(alamedaId, (client) =>
+        client.query("UPDATE app.message_feedback SET comment='FICTÍCIO' WHERE id=$1", [
+          saved.feedbackId
+        ])
+      )
+    ).rejects.toMatchObject({ code: "42501" });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL ROLE app_runtime");
+      await client.query(
+        "SELECT set_config('app.user_id',$1,true),set_config('app.condominium_id',$2,true)",
+        [reviewer, alamedaId]
+      );
+      expect((await client.query("SELECT * FROM app.message_feedback")).rowCount).toBe(1);
+      expect((await client.query("SELECT * FROM app.conversation_entries")).rowCount).toBe(0);
+      expect((await client.query("SELECT * FROM app.documents")).rowCount).toBe(0);
+      await client.query("COMMIT");
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+    await pool.query(
+      "UPDATE app.memberships SET status='revoked',revoked_at=now() WHERE user_id=$1 AND condominium_id=$2",
+      [userId, alamedaId]
+    );
+    await expect(service.submit(scope, { ...input, requestId: randomUUID() })).rejects.toThrow();
+    expect((await service.inbox(reviewer)).reports).toHaveLength(1);
+    await pool.query("DELETE FROM app.conversation_entries WHERE id=$1", [id]);
+    expect((await service.inbox(reviewer)).reports).toHaveLength(0);
+  });
   it("AC-6808: códigos e aparelhos persistem, respeitam bloqueio/MFA e não concedem provisionamento ao runtime", async () => {
     const secret = "d".repeat(64); // Segredo exclusivamente sintético.
     const operator = createAccessCodeService(createPostgresAccessCodeStore(pool), secret);

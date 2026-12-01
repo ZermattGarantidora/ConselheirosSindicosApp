@@ -5,7 +5,7 @@ import { createDevelopmentIdentityRepository } from "../../apps/api/identity/dev
 import { createInMemorySupportChatStore } from "../../apps/api/support/support-chat.js";
 import { createInMemoryAccountAuth } from "../../apps/api/identity/account-auth.js";
 const reviewer = "99999999-9999-4999-8999-999999999999";
-it("AC-8301/02/03/05: fluxo autenticado de suporte não consulta IA ou acervo", async () => {
+it("AC-8301/02/03/05: suporte e avaliação coexistem sem copiar mensagens ou consultar IA/acervo", async () => {
   const memberships = createDevelopmentIdentityRepository(),
     store = createInMemorySupportChatStore();
   let revoked = false;
@@ -17,6 +17,8 @@ it("AC-8301/02/03/05: fluxo autenticado de suporte não consulta IA ou acervo", 
     },
     supportChatStore: store,
     supportRecipientUserId: reviewer,
+    feedbackReviewerUserId: reviewer,
+    syntheticFeedbackReview: true,
     supportPolicy: {
       dataPolicyRevision: "synthetic-only",
       allowedUserIds: ["sindico-demo", "morador-alameda-demo"],
@@ -34,6 +36,13 @@ it("AC-8301/02/03/05: fluxo autenticado de suporte não consulta IA ou acervo", 
       canReview: false,
       durable: false
     });
+    expect((await app.inject({ url: "/v1/chat/feedback-capability", headers })).json()).toEqual({
+      canReview: false,
+      reportsEnabled: true
+    });
+    expect(
+      (await app.inject({ url: "/v1/chat/feedback-capability", headers: supportHeaders })).json()
+    ).toEqual({ canReview: true, reportsEnabled: true });
     expect((await app.inject({ url, headers })).json().items).toEqual([]);
     const payload = {
       text: "FICTÍCIO. A leitura precisa de ajuda.",
@@ -44,6 +53,14 @@ it("AC-8301/02/03/05: fluxo autenticado de suporte não consulta IA ou acervo", 
     const sent = await app.inject({ method: "POST", url, headers, payload });
     expect(sent.statusCode).toBe(201);
     expect(sent.json().message.sender).toBe("participant");
+    expect((await app.inject({ url: "/v1/chat/feedback-inbox", headers })).statusCode).toBe(403);
+    const feedbackInbox = await app.inject({
+      url: "/v1/chat/feedback-inbox",
+      headers: supportHeaders
+    });
+    expect(feedbackInbox.statusCode).toBe(200);
+    expect(feedbackInbox.json().reports).toEqual([]);
+    expect(feedbackInbox.body).not.toContain(payload.text);
     expect((await app.inject({ method: "POST", url, headers, payload })).json()).toEqual(
       sent.json()
     );
