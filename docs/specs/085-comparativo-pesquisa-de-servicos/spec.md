@@ -70,8 +70,9 @@ alterar credenciais/limites, publicar, contatar prestadores ou atestar licenças
 Specs 065/084, ADRs 0039/0055 e roteamento luna-sol-v1. Execução real exige autorização
 expressa --execute --confirm-public-web e chave configurada, sem expor seu conteúdo.
 No Render, processo filho e temporário próprios reutilizam os módulos da base implantada
-c834e881f31aa985e18546c8812453e34b6b4b1e e os dois módulos candidatos da Spec 084 no commit
-6f2a4e9ce253175a56b7d15a2d81135d5df75547, com integridade conferida. Não altera o serviço.
+5c8898f718921a37017d3eab7af32a10ae78e7b1. A árvore desse merge do PR 27 é idêntica à candidata
+6f2a4e9ce253175a56b7d15a2d81135d5df75547; a implantação foi observada durante a preparação.
+Não altera o serviço nem mistura módulos de bases diferentes.
 
 ## 7. Requisitos funcionais
 

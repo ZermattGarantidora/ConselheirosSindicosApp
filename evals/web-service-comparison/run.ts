@@ -1,6 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createRequire } from "node:module";
 import { appendFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -9,7 +8,6 @@ import type {
   AnswerGateway,
   AnswerGatewayTelemetry
 } from "../../apps/api/answers/answer-gateway.js";
-import type * as TypeScript from "typescript";
 import {
   serviceCases,
   serviceConditions,
@@ -19,14 +17,7 @@ import {
 } from "./protocol.js";
 
 const revision = "6f2a4e9ce253175a56b7d15a2d81135d5df75547";
-const baseRevision = "c834e881f31aa985e18546c8812453e34b6b4b1e";
-const sources = [
-  {
-    path: "apps/api/answers/openai-web-research.ts",
-    blob: "994cac2883ccad33a0dbd852b219e3176a18a809"
-  },
-  { path: "apps/api/answers/answer-use-case.ts", blob: "dc0d0ec117f3b2348fe65585e02e8dad353bbde5" }
-];
+const baseRevision = "5c8898f718921a37017d3eab7af32a10ae78e7b1";
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -76,37 +67,7 @@ async function main() {
   );
   const directory = await mkdtemp(join(tmpdir(), "alvitra-web60-"));
   const runtime = (path: string) => import(pathToFileURL(join(root, "dist", path)).href);
-  const require = createRequire(join(root, "package.json"));
-  const ts = require("typescript") as typeof TypeScript;
   const originalFetch = globalThis.fetch;
-  const loaded: Record<string, Record<string, unknown>> = {};
-  for (const source of sources) {
-    const response = await originalFetch(
-      `https://raw.githubusercontent.com/ZermattGarantidora/ConselheirosSindicosApp/${revision}/${source.path}`
-    );
-    if (!response.ok) throw new Error("Não foi possível obter o módulo candidato fixado.");
-    const text = await response.text();
-    const blob = createHash("sha1")
-      .update(`blob ${Buffer.byteLength(text)}\0`)
-      .update(text)
-      .digest("hex");
-    if (blob !== source.blob) throw new Error("Integridade do módulo candidato inválida.");
-    const originalLocation = pathToFileURL(
-      join(root, "dist", source.path.replace(/^apps\//, "").replace(/\.ts$/, ".js"))
-    );
-    const compiled = ts
-      .transpileModule(text, {
-        compilerOptions: { target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.ESNext }
-      })
-      .outputText.replace(
-        /from (["'])(\.[^"']+)\1/g,
-        (_match, _quote: string, relative: string) =>
-          `from ${JSON.stringify(new URL(relative, originalLocation).href)}`
-      );
-    const target = join(directory, source.path.split("/").at(-1)!.replace(/\.ts$/, ".mjs"));
-    await writeFile(target, compiled);
-    loaded[source.path] = await import(pathToFileURL(target).href);
-  }
   const { createApi } = await runtime("api/app/create-api.js");
   const { createDevelopmentIdentityRepository } = await runtime(
     "api/identity/development-identity-repository.js"
@@ -122,10 +83,10 @@ async function main() {
   const { createDevelopmentScopedRetrievalIndex } = await runtime(
     "api/retrieval/development-scoped-retrieval.js"
   );
-  const createAnswerUseCase = loaded["apps/api/answers/answer-use-case.ts"]!
-    .createAnswerUseCase as (options: Record<string, unknown>) => unknown;
-  const createWebGateway = loaded["apps/api/answers/openai-web-research.ts"]!
-    .createOpenAiWebResearchFromEnvironment as (environment: NodeJS.ProcessEnv) => AnswerGateway;
+  const { createAnswerUseCase } = await runtime("api/answers/answer-use-case.js");
+  const { createOpenAiWebResearchFromEnvironment: createWebGateway } = await runtime(
+    "api/answers/openai-web-research.js"
+  );
   const storage = new AsyncLocalStorage<CellContext>();
   let providerCalls = 0;
   globalThis.fetch = async (url, request) => {
