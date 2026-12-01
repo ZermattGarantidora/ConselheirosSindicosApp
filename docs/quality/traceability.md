@@ -2501,3 +2501,17 @@ Foco `test:pilot:visual:activation`: 172/172, cobertura S/B/F/L 95,97/94,62/100/
 Typecheck e gate de 81 specs aprovados. `test:pilot:visual:postgres` aprovado em container
 local próprio encerrado, preservando legado USD e RLS. Sem alteração remota ou chamada IA.
 Procedimento, validade e gates restantes: `docs/release/pilot-documents-2026-11-30.md`.
+
+## Continuação de Word e suporte humano em 01/12/2026
+
+| Requisito | Aceitação | Evidência e limite |
+|---|---|---|
+| RQ-7305 / leitura Word | AC-7305/7311 | Dois Word fictícios no destino publicado: simples pronto e tabela em revisão; original/hash, blocos, pergunta fundamentada, histórico e acesso cruzado verificados. Registro `2026-12-01-word-and-support.md`; não valida recursos arbitrários. |
+| RQ-8301/8302 | AC-8301/8302/8303 | `support-chat.test.ts`, `support-chat.e2e.test.ts`: envio/resposta explícitos, idempotência, autorização atual, limites e escopo sintético; zero IA. |
+| RQ-8303 | AC-8303/8304 | `postgres-support-chat.test.ts`, `support-chat-guard.test.ts` e runner SQL local: COMMIT/falhas, RLS, nova instância/pool, revogação e vinte contas fictícias. Não é prova de restart/restore ou capacidade no destino. |
+| RQ-8304 | AC-8305 | `verify-support-chat-browser.ts`: digitar não envia, resposta humana, ACK perdido/replay sem duplicata, retorno e celular/desktop; recursos locais interceptados. |
+| RQ-1109 | AC-1116 | Escolhas explícitas: todos os tipos documentais, suporte humano no site e guarda até pedido de exclusão. Convenção/regimento/ata/contrato identificados pelo conteúdo de quatro Word genéricos no destino, sem IA; variedade representativa, política real, backup/restore e validação da coorte ainda pendentes. |
+
+Suporte continua desativado, sem aplicação remota da migration 048, destinatário ou ampliação
+da autorização sintética. Revisão completa/CI da candidata e liberação do destino pendentes.
+<!-- end-support-20261201 -->

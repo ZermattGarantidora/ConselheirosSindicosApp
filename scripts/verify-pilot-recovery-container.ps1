@@ -3,7 +3,7 @@
 param(
     [switch]$ConfirmSyntheticLocal,
     [switch]$KeepContainer,
-    [ValidateSet('recovery', 'worker', 'rls', 'documents', 'authoring', 'visual')][string]$Suite = 'recovery'
+    [ValidateSet('recovery', 'worker', 'rls', 'documents', 'authoring', 'visual', 'support')][string]$Suite = 'recovery'
 )
 
 Set-StrictMode -Version Latest
@@ -81,8 +81,8 @@ try {
     $pilotProcessInfo.RedirectStandardOutput = $true
     $pilotProcessInfo.RedirectStandardError = $true
     $pilotProcessInfo.ArgumentList.Add('scripts/run-tsx.mjs')
-    $pilotProcessInfo.ArgumentList.Add($(if ($Suite -eq 'recovery') { 'scripts/verify-pilot-recovery.ts' } elseif ($Suite -eq 'visual') { 'scripts/verify-visual-ledger-postgres.ts' } else { 'scripts/verify-pilot-local-integration.ts' }))
-    if ($Suite -notin @('recovery', 'visual')) { $pilotProcessInfo.ArgumentList.Add($Suite) }
+    $pilotProcessInfo.ArgumentList.Add($(if ($Suite -eq 'recovery') { 'scripts/verify-pilot-recovery.ts' } elseif ($Suite -eq 'visual') { 'scripts/verify-visual-ledger-postgres.ts' } elseif ($Suite -eq 'support') { 'scripts/verify-support-chat-postgres.ts' } else { 'scripts/verify-pilot-local-integration.ts' }))
+    if ($Suite -notin @('recovery', 'visual', 'support')) { $pilotProcessInfo.ArgumentList.Add($Suite) }
     $pilotProcessInfo.Environment.Clear()
     foreach ($pilotEnvironmentName in @('PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP')) {
         $pilotEnvironmentValue = [Environment]::GetEnvironmentVariable($pilotEnvironmentName)

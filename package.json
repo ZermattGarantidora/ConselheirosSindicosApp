@@ -10,6 +10,9 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
+    "test:support": "vitest run --config tests/vitest.support-chat.config.ts --coverage",
+    "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
+    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
     "test:pilot:visual:activation": "vitest run --config tests/vitest.pilot-visual-activation.config.ts --coverage",
     "test:pilot:visual": "vitest run --config tests/vitest.pilot-visual.config.ts --coverage",
     "test:pilot:visual:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite visual",

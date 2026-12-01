@@ -1,3 +1,8 @@
+import { createPostgresSupportChatStore } from "../support/postgres-support-chat.js";
+import {
+  supportRecipientFromEnvironment,
+  assertSupportChatReady
+} from "../support/support-startup.js";
 import { Pool } from "pg";
 import { createAccessCodeService } from "../identity/access-code.js";
 import { createLocalAccessCodeService } from "../identity/local-access-code-store.js";
@@ -307,6 +312,9 @@ export async function startServer(
     !/^[a-f0-9]{64}$/iu.test(environment.AUTH_ACCOUNT_SECRET_KEY ?? "")
   )
     throw new Error("O runtime persistente autorizado exige chave de conta válida.");
+  const supportRecipient = supportRecipientFromEnvironment(environment);
+  if (supportRecipient !== undefined && persistentExecution === undefined)
+    throw new Error("O suporte exige o manifesto sintético vigente.");
   const pool = new Pool(databaseConfiguration);
   const chatSessionPool = new Pool({
     ...databaseConfiguration,
@@ -314,9 +322,10 @@ export async function startServer(
     max: 10,
     connectionTimeoutMillis: 5_000
   });
-  if (persistentExecution !== undefined) {
+  if (persistentExecution !== undefined || supportRecipient !== undefined) {
     try {
-      await assertPersistentRuntimeReady(pool);
+      if (persistentExecution !== undefined) await assertPersistentRuntimeReady(pool);
+      if (supportRecipient !== undefined) await assertSupportChatReady(pool, supportRecipient);
     } catch (error) {
       await Promise.allSettled([chatSessionPool.end(), pool.end()]);
       throw error;
@@ -381,6 +390,17 @@ export async function startServer(
         }),
     membershipRepository: createPostgresMembershipRepository(pool),
     conversationStore: createPostgresConversationStore(pool),
+    ...(supportRecipient === undefined
+      ? {}
+      : {
+          supportChatStore: createPostgresSupportChatStore(pool),
+          supportRecipientUserId: supportRecipient,
+          supportPolicy: {
+            dataPolicyRevision: "synthetic-only",
+            allowedUserIds: persistentExecution!.policy.allowedUserIds,
+            expiresAt: persistentExecution!.policy.expiresAt
+          }
+        }),
     chatRepository: createPostgresChatRepository(pool),
     accountAuth: createPostgresAccountAuth(identityQueryPool),
     accountSecurity,
