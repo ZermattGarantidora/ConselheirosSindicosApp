@@ -20,6 +20,7 @@ type TenantBudgetScope = Extract<BudgetScope, { kind: "tenant" }>;
 type HostedBudgetOptions = {
   store: OperationBudgetStore;
   currency?: "USD" | "BRL";
+  operationPolicyRevision?: string;
   resolveScope: (request: HostedDocumentTransferRequest) => Promise<TenantBudgetScope>;
   authorize?: HostedDocumentTransferAuthorizer;
 };
@@ -70,6 +71,11 @@ export function createBudgetedHostedDocumentControls(
 export function createHostedOperationBudget(
   options: HostedBudgetOptions
 ): HostedDocumentOperationBudget {
+  if (
+    options.operationPolicyRevision !== undefined &&
+    !/^[a-f0-9]{64}$/u.test(options.operationPolicyRevision)
+  )
+    throw new HostedDocumentExecutionError("transfer_denied");
   const authorize = options.authorize ?? denyHostedDocumentTransfer;
   return {
     async execute(request, policyRevision, maximumCostMicrounits, operation) {
@@ -107,7 +113,7 @@ export function createHostedOperationBudget(
             operationId,
             kind: request.purpose === "document_embedding" ? "embedding" : request.purpose,
             payloadHash: requestHash,
-            policyRevision: budgetDigest(policyRevision),
+            policyRevision: options.operationPolicyRevision ?? budgetDigest(policyRevision),
             maximumCostMicrounits
           },
           async () => {

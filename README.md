@@ -1,5 +1,13 @@
 # Alvitra
 
+Ativação documental restrita (Spec 081): `pnpm run test:pilot:visual:activation` verifica o
+manifesto de hashes fictícios, autorização atual por job, vínculo ao orçamento pai e startup
+separado, com mocks e cobertura própria. O ensaio `test:pilot:visual:postgres` também verifica
+o login restrito, revogação/lease e reuso do resultado após falha de persistência, sem IA externa.
+O manifesto `ALVITRA_HOSTED_DOCUMENT_POLICY` é configuração privada de API e worker, nunca
+entrada HTTP. Exige o manifesto persistente pai, migration 045 e acesso revisado ao ledger.
+Não há migração/concessão automática. Publicação e baseline OCR no destino permanecem pendentes.
+
 Leitura visual preparada (Specs 079/080): `pnpm run test:pilot:visual` verifica OCR OpenAI e ledger
 em BRL com transportes simulados e cobertura própria. `pnpm run test:pilot:visual:postgres`
 executa atualização 044→045 em container local descartável guardado, sem `.env`, IA externa

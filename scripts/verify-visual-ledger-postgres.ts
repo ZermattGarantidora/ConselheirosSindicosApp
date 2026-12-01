@@ -7,6 +7,7 @@ import { defaultMigrationsDirectory, migrateDatabase } from "./database-migratio
 import { localRecoveryConnection, postgresRecoveryCommand } from "./pilot-recovery.js";
 import { createDockerRecoveryRunner } from "./pilot-recovery-docker.js";
 import { createPostgresHostedCallLedger } from "../apps/api/documents/postgres-hosted-call-ledger.js";
+import { verifyHostedDocumentActivation } from "./verify-hosted-document-activation.js";
 import {
   hostedCallResultHash,
   type HostedCallRecord
@@ -200,6 +201,15 @@ try {
         .rows[0]?.rolcanlogin,
       false
     );
+    phase = "document_activation";
+    await verifyHostedDocumentActivation(
+      database,
+      source,
+      (step) => {
+        phase = `document_activation_${step}`;
+      },
+      directory
+    );
   } finally {
     await database.end();
   }
@@ -220,6 +230,10 @@ try {
         crossTenantDenied: true,
         runtimeAndWorkerDenied: true,
         rlsPreserved: true,
+        restrictedDocumentWorkerVerified: true,
+        paidResultReusedAfterPersistenceFailure: true,
+        liveMembershipAndLeaseVerified: true,
+        parentPolicyReconciliationVerified: true,
         migrationInputs: inputs
       },
       null,

@@ -59,6 +59,51 @@ const file = async () => {
   return join(root, "plan.json");
 };
 describe("plano sintético fora do snapshot", () => {
+  it("Spec 081/AC-8106: revisão operacional explícita é opcional e exclusiva da reconciliação", () => {
+    const scopedPolicy: SyntheticMaintenancePolicy = {
+      ...policy,
+      allowedActions: [...policy.allowedActions, "reconcile_hosted_operation"]
+    };
+    const decision = {
+      id: randomUUID(),
+      action: "reconcile_hosted_operation" as const,
+      userId: user,
+      condominiumId: a,
+      requestHash: budgetDigest("request"),
+      policyRevision: "document-revision"
+    };
+    const plan: SyntheticMaintenancePlan = {
+      ...empty(),
+      policyDigest: budgetDigest(scopedPolicy),
+      decisions: [decision]
+    };
+    expect(() => validateMaintenancePlan(plan, scopedPolicy)).not.toThrow();
+    expect(() =>
+      validateMaintenancePlan(
+        { ...plan, decisions: [{ ...decision, operationPolicyRevision: budgetDigest("parent") }] },
+        scopedPolicy
+      )
+    ).not.toThrow();
+    for (const value of ["", "parent", null, 123, "A".repeat(64)])
+      expect(() =>
+        validateMaintenancePlan(
+          {
+            ...plan,
+            decisions: [{ ...decision, operationPolicyRevision: value }]
+          } as SyntheticMaintenancePlan,
+          scopedPolicy
+        )
+      ).toThrow();
+    expect(() =>
+      validateMaintenancePlan(
+        {
+          ...plan,
+          decisions: [{ ...empty().decisions[0]!, operationPolicyRevision: budgetDigest("parent") }]
+        },
+        scopedPolicy
+      )
+    ).toThrow();
+  });
   it("une recibos por prova sem regredir claim, mesmo com timestamps iguais", () => {
     const stamp = "2026-11-11T12:00:00.000Z";
     const base: StoredBudgetReceipt = {

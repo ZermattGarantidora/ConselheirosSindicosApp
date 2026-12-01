@@ -1,6 +1,7 @@
 # Spec 071 — Preparação do processamento documental hospedado
 
 **Status:** preparação local autorizada; transferência real e ativação hospedada bloqueadas  
+**Continuação:** a Spec 081 delimita a futura ativação por hashes fictícios, sem liberar os demais caminhos desta spec.
 **Responsável:** frente Documentos e IA do piloto de 16/11/2026  
 **Atualizado em:** 2026-11-11
 

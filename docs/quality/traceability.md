@@ -2464,8 +2464,8 @@ package.json, README e AGENTS. Sem API paga, nova dependência, serviço ou ativ
 ## Retirada operacional Gemini — 30/11/2026
 
 As provas anteriores com Gemini são históricas e não autorizam reativação. Briefing §12,
-ADR 0023 e Spec 080 encerram a autorização temporária. PR 25 corrigido permanece em rascunho
-até revisão e gates da nova candidata; OpenAI ainda não publicada.
+ADR 0023 e Spec 080 encerram a autorização temporária. O PR 25 corrigido passou por nova
+revisão e gates, recebeu aprovação formal e foi integrado; OpenAI foi publicada na rodada abaixo.
 
 | Requisito | Aceitação | Implementação e prova |
 |---|---|---|
@@ -2474,5 +2474,30 @@ até revisão e gates da nova candidata; OpenAI ainda não publicada.
 | RQ-8003 | AC-8004 | OCR Gemini novo removido; hosted-brl-budget-integration verifica foto/OpenAI, BRL, reuso e negativa sem IA externa. |
 | RQ-8002/8003 | AC-8005 | Pausa observada no Supabase efetivo: disabled, BRL, revisão preservada e oito recibos; registro privado sem segredos. Não altera teto ou validade. |
 
-Gates da candidata corrigida: pendentes de execução; nenhuma prova da versão anterior é
-reutilizada como aprovação desta revisão.
+Gates da candidata corrigida aprovados: 3.125 unitários, 275 E2E, cobertura
+85,82/82,28/91,08/87,66%, 80 specs, scanner, lint, tipos, builds e runtime compilado. Revisão
+independente dos 55 diffs sem achados e 135 regressões próprias; CI da candidata e do commit
+integrado aprovados. Nenhuma prova da versão Gemini anterior foi reutilizada como aprovação.
+
+Publicação OpenAI de 30/11 em `c055ec90b53cb75b16cf3990eb1ad13df1aa955f`: health real/durable,
+sessões e histórico literal preservados, resposta sintética grounded com fonte conferida,
+replay e negativas entre contas. Política reativada sob novo hash com teto BRL100/dia UTC;
+oito recibos anteriores intactos e um novo recibo completo, zero pendentes. Relatório e
+limites restantes: `docs/reviews/2026-11-30-openai-hosted.md`. Não libera dados reais, OCR/fotos
+hospedados ou nova validade.
+
+## Spec 081 — Ativação documental por hashes fictícios
+
+| Requisito | Aceitação | Evidência e estado |
+|---|---|---|
+| RQ-8101 — manifesto estrito | AC-8101/8108 | `hosted-document-policy.test.ts` e `hosted-document-activation-startup.test.ts`: ausência negativa, campos/modelo/moeda/data/usuário/limites, pai obrigatório e recusa de worker embutido antes do listener. |
+| RQ-8102 — autorização atual | AC-8102 | `postgres-hosted-document-authorization.test.ts`; PostgreSQL local real verifica original removido, manager revogado, revisão corrente, pausa e lease vencido. Sem dados reais ou IA. |
+| RQ-8103 — leitura delimitada | AC-8103 | `hosted-document-parent-budget.test.ts`, `hosted-document-worker.test.ts` e regressões de OCR/foto: Luna6 Standard/low, 4.000 tokens, fonte original e páginas exatas; sem fallback/embeddings externos. |
+| RQ-8104 — orçamento pai compartilhado | AC-8104 | Revisão pai passada sem hash adicional; conversa e OCR compartilham limite autoritativo. Reuso confirmado não reserva novamente; testes de moeda/revisão e teto negam transporte. |
+| RQ-8105 — persistência e startup | AC-8105/8106 | Pool dedicado com preflight restrito, fechamento em falha e sem grant/migration automático. `verify-hosted-document-activation.ts` sob wrapper PostgreSQL próprio recupera resultado após falha de persistência com uma chamada simulada e um recibo. |
+| RQ-8106 — qualidade e limites | AC-8107/8108 | Gerador local de scan de duas páginas, JPEG e PNG com gabarito/hash e conferência visual. Baseline paga, citação no destino e revisão humana ainda pendentes; preparação não equivale a publicação. |
+
+Foco `test:pilot:visual:activation`: 172/172, cobertura S/B/F/L 95,97/94,62/100/96,77%.
+Typecheck e gate de 81 specs aprovados. `test:pilot:visual:postgres` aprovado em container
+local próprio encerrado, preservando legado USD e RLS. Sem alteração remota ou chamada IA.
+Procedimento, validade e gates restantes: `docs/release/pilot-documents-2026-11-30.md`.

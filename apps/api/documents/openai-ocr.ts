@@ -23,6 +23,7 @@ export type OpenAiOcrAdapterOptions = Readonly<{
   timeoutMs?: number;
   maximumOutputTokens?: number;
   requireCompletedResponse?: boolean;
+  standardProcessing?: boolean;
 }>;
 
 function createOcrInstructions(): string {
@@ -102,12 +103,18 @@ function parsePages(text: string): readonly OcrPageResult[] | undefined {
     : Object.freeze(pages.sort((left, right) => left.pageIndex - right.pageIndex));
 }
 
-function createRequestBody(content: Buffer, model: string, maximumOutputTokens?: number): string {
+function createRequestBody(
+  content: Buffer,
+  model: string,
+  maximumOutputTokens?: number,
+  standardProcessing = false
+): string {
   const fileData = `data:application/pdf;base64,${content.toString("base64")}`;
 
   return JSON.stringify({
     model,
     store: false,
+    ...(standardProcessing ? { service_tier: "default", reasoning: { effort: "low" } } : {}),
     ...(maximumOutputTokens === undefined ? {} : { max_output_tokens: maximumOutputTokens }),
     input: [
       {
@@ -205,7 +212,12 @@ export function createOpenAiOcrAdapter(options: OpenAiOcrAdapterOptions): OcrAda
             authorization: `Bearer ${apiKey}`,
             "content-type": "application/json"
           },
-          body: createRequestBody(content, model, options.maximumOutputTokens)
+          body: createRequestBody(
+            content,
+            model,
+            options.maximumOutputTokens,
+            options.standardProcessing === true
+          )
         });
 
         if (!response.ok) {

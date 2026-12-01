@@ -1,6 +1,7 @@
 # Spec 079 — Leitura visual sintética e consumo documental em reais
 
 **Status:** contratos e migration local validados; revisão, startup e ativação hospedada pendentes  
+**Continuação:** a Spec 081 implementa o startup por manifesto de arquivos fictícios; os gates do destino permanecem explícitos.
 **Responsável:** engenharia e responsável indicado pelo usuário  
 **Atualizado em:** 2026-11-30
 

@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { createAccessCodeService } from "../identity/access-code.js";
 import { createLocalAccessCodeService } from "../identity/local-access-code-store.js";
 import { createPostgresAccessCodeStore } from "../identity/postgres-access-code-store.js";
+import { hostedDocumentPolicyConfiguration } from "../security/hosted-document-policy.js";
 import { createRuntimeIdentityQueryPool } from "../identity/postgres-runtime-query.js";
 import { createPostgresConversationStore } from "../answers/postgres-conversation-store.js";
 import { createPostgresDocumentAnalysisReader } from "../analysis/document-analysis-reader.js";
@@ -112,6 +113,10 @@ export async function startServer(
 ): Promise<ReturnType<typeof createApi>> {
   const canonicalOrigin = canonicalOriginFromEnvironment(environment);
   const persistentExecution = persistentExecutionConfiguration(environment);
+  const hostedDocumentConfiguration = hostedDocumentPolicyConfiguration(
+    environment,
+    persistentExecution
+  );
   const listeningOptions = {
     host: listeningHost(environment),
     port: listeningPort(port, environment)
@@ -390,7 +395,11 @@ export async function startServer(
     ...(setupMessageGateway === undefined ? {} : { setupMessageGateway }),
     ...(codexDocumentBatchGateway === undefined ? {} : { codexDocumentBatchGateway }),
     documentStorage,
-    imageUploadsEnabled: imageAnalysisAdapter !== undefined && imageEmbeddingAdapter !== undefined,
+    imageUploadsEnabled:
+      hostedDocumentConfiguration?.policy.documents.some(
+        (document) => document.mediaType !== "application/pdf"
+      ) ??
+      (imageAnalysisAdapter !== undefined && imageEmbeddingAdapter !== undefined),
     documentAnalysisReader: createPostgresDocumentAnalysisReader(pool),
     documentUploadRepository: documentRepository,
     documentCatalogRepository: documentRepository,

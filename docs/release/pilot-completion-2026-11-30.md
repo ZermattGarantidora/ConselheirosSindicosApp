@@ -1,8 +1,13 @@
 # Execução das fases do piloto — rodada interna de 30/11/2026
 
-**Estado:** IA publicada pausada após retirada da Gemini; correção OpenAI em validação  
+**Estado:** conversa OpenAI publicada e verificada; demais gates do piloto permanecem abertos  
 **Escopo vigente:** somente equipe interna e dados inteiramente sintéticos  
 **Teto autorizado:** R$100/dia global, com virada em UTC
+
+A publicação posterior à retirada Gemini está registrada no
+[relatório OpenAI no destino](../reviews/2026-11-30-openai-hosted.md). API e worker estão no
+mesmo commit revisado; sessões, histórico, original, citação, replay, isolamento e orçamento
+foram conferidos. A preparação visual abaixo continua sem ativação hospedada.
 
 ## Decisões e responsabilidades
 
@@ -76,9 +81,11 @@ O usuário reafirmou a retirada definitiva da Gemini. O PR 25 voltou para rascun
 e CI anteriores não aprovam a candidata corrigida. A política do Supabase efetivo foi pausada
 com guarda da revisão exata: `enabled=false`, moeda BRL e oito recibos preservados. Somente
 o campo enabled mudou; teto global R$100/dia UTC, histórico, reservas e validade permanecem.
-Nenhuma chamada de IA foi feita nesta correção. OpenAI ainda não foi publicada.
+Na etapa inicial da correção não houve chamada de IA. A publicação posterior de OpenAI e
+sua jornada sintética autorizada estão no relatório acima; a política foi reativada somente
+com o novo manifesto, preservando o teto e os oito recibos anteriores.
 
-Fábricas ambientais e composição do servidor serão verificadas contra reativação por chave,
-flags antigas ou manifesto Gemini. A troca exige candidata revisada, credencial/configuração
+Fábricas ambientais e composição do servidor foram verificadas contra reativação por chave,
+flags antigas ou manifesto Gemini. A troca publicada usou candidata revisada, credencial/configuração
 OpenAI e manifesto/política correspondentes. Não converter o hash antigo em autorização nova,
 nem prorrogar a validade de 02/12/2026 às 20h59min59s de Brasília.
