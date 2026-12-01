@@ -140,6 +140,7 @@ pnpm run db:migrate:supabase
 pnpm run db:migrate:neon
 pnpm run test:integration
 pnpm run evals
+pnpm run evals:web-services
 pnpm run evals:full-pages
 pnpm run evals:pdf-300
 pnpm run evals:demo-documents

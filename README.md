@@ -1209,3 +1209,18 @@ por etapa, 80 afirmações e 20 assuntos; nenhum limite autoriza cortes silencio
 `evals:audio-minutes` valida cenários sintéticos com saídas roteirizadas e conferências rotuladas;
 não mede qualidade de um modelo real nem substitui revisão humana. PDFs sintéticos da ata ficam
 em `.local/authoring/semantic-pdf/`.
+
+## Bateria real de serviços — Spec 085
+
+As mesmas 20 perguntas em Luna, Sol e híbrido, 60 respostas totais. Conserva planejador e
+roteamento atuais e registra modelo efetivo, ferramenta, fontes, latência e consumo. Não
+acessa banco, documentos ou dados reais nem altera o site publicado. Plano sem chamadas:
+
+    pnpm run evals:web-services
+
+Execução real autorizada exige OPENAI_API_KEY no ambiente, base compilada compatível e:
+
+    pnpm run evals:web-services -- --execute --confirm-public-web
+
+Fonte observada não equivale a revisão semântica. Resultados ficam em temporário próprio,
+com checkpoint por célula; guardar o resultado antes de encerrar o ambiente.
