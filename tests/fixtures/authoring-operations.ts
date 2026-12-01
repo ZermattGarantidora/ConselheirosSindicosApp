@@ -27,6 +27,8 @@ export function memoryAuthoringArtifacts() {
     bindSetup: async () => {},
     find: async (scope, key) =>
       structuredClone(rows.find((e) => same(e.scope, scope) && e.requestKey === key)),
+    getEntry: async (scope, id) =>
+      structuredClone(rows.find((e) => same(e.scope, scope) && e.id === id)),
     append: async (scope, entry) => {
       validateConversationWrite(entry);
       const old = rows.find((e) => same(e.scope, scope) && e.requestKey === entry.requestKey);

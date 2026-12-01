@@ -41,6 +41,7 @@ export interface ConversationStore {
     target: Extract<ConversationScope, { kind: "chat" }>
   ): Promise<void>;
   find(scope: ConversationScope, requestKey: string): Promise<ConversationEntry | undefined>;
+  getEntry(scope: ConversationScope, entryId: string): Promise<ConversationEntry | undefined>;
   append(scope: ConversationScope, entry: ConversationWrite): Promise<ConversationEntry>;
   list(scope: ConversationScope, limit?: number, cursor?: string): Promise<ConversationPage>;
 }
@@ -164,6 +165,11 @@ export function createInMemoryConversationStore(): ConversationStore {
     async find(scope, key) {
       check(scope);
       const entry = entries.find((entry) => same(entry.scope, scope) && entry.requestKey === key);
+      return entry === undefined ? undefined : structuredClone(entry);
+    },
+    async getEntry(scope, entryId) {
+      check(scope);
+      const entry = entries.find((entry) => same(entry.scope, scope) && entry.id === entryId);
       return entry === undefined ? undefined : structuredClone(entry);
     },
     async append(scope, value) {

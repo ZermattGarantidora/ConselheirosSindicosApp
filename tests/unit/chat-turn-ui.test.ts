@@ -96,7 +96,10 @@ describe("turnos do chat", () => {
     expect(app).toContain("conversationHistory");
     expect(app).toContain("message.id === entry.answer.answerId");
     expect(app).toContain(".map((entry) => (");
-    expect(app).toContain("isSimpleConversationMessage(submittedQuestion)");
+    // Spec 082 substitui a ocultação de feedback em falas simples: todas são avaliáveis.
+    expect(app).toContain("feedback={feedbackFor(answer.answerId)}");
+    expect(app).toContain("feedback={feedbackFor(entry.answer.answerId)}");
+    expect(app).not.toContain("isSimpleConversationMessage(submittedQuestion)");
   });
 
   it("não transforma a falta de evidência em selo ou aviso automático", async () => {

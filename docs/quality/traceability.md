@@ -2501,3 +2501,5 @@ Foco `test:pilot:visual:activation`: 172/172, cobertura S/B/F/L 95,97/94,62/100/
 Typecheck e gate de 81 specs aprovados. `test:pilot:visual:postgres` aprovado em container
 local próprio encerrado, preservando legado USD e RLS. Sem alteração remota ou chamada IA.
 Procedimento, validade e gates restantes: `docs/release/pilot-documents-2026-11-30.md`.
+
+| RQ-8201–8204 | AC-8201–8209 | `tests/unit/message-feedback.test.ts`, `tests/unit/postgres-message-feedback.test.ts`, `tests/e2e/message-feedback.e2e.test.ts`, `tests/unit/conversation-timeline.test.ts`, `tests/unit/document-improvements.test.ts`, `tests/integration/rls-tenant-isolation.test.ts`, `scripts/verify-message-feedback-browser.ts` | Spec 082 / ADR 0054; avaliação por mensagem, envio explícito, caixa privada e PostgreSQL/RLS |

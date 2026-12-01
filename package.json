@@ -104,7 +104,10 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:coverage && pnpm run test:specs && pnpm run test:secrets",
     "precommit": "pnpm run check",
     "verify:merge": "pwsh -NoProfile -File scripts/verify-merge.ps1",
-    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts"
+    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts",
+    "test:feedback": "vitest run --config tests/vitest.message-feedback.config.ts",
+    "test:feedback:browser": "node scripts/run-tsx.mjs scripts/verify-message-feedback-browser.ts",
+    "test:feedback:postgres": "node scripts/run-tsx.mjs scripts/verify-pilot-local-integration.ts rls"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -56,6 +56,14 @@ it("AC-7322: oferta contextual, aceite revisável e confirmação separada, sem 
   const f = await setup();
   const offer = await f.service.offer(managerContext, f.scope, f.id, 1);
   expect(offer?.changes).toContain("fatos preservados");
+  const feedbackEntry = await f.store.getEntry(f.scope, offer!.feedbackEntryId!);
+  expect(feedbackEntry?.messages).toContainEqual(
+    expect.objectContaining({
+      id: offer!.feedbackMessageId,
+      role: "assistant",
+      text: offer!.message
+    })
+  );
   expect(await f.service.offer(managerContext, f.scope, f.id, 1)).toEqual(offer);
   const revised = await f.service.decide(managerContext, f.scope, f.id, 1, f.draft.hash, true);
   expect(revised).toMatchObject({
