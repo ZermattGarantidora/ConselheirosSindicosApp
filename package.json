@@ -111,7 +111,8 @@
     "test:web-research": "vitest run --config tests/vitest.web-research.config.ts --coverage",
     "test:support": "vitest run --config tests/vitest.support-chat.config.ts --coverage",
     "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
-    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts"
+    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
+    "evals:web-services": "node scripts/run-tsx.mjs evals/web-service-comparison/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

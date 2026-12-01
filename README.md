@@ -1231,3 +1231,19 @@ O CI executa esse comando em serviço efêmero dedicado. Não executá-lo implic
 A caixa Relatos recebidos aparece somente à identidade configurada em
 `FEEDBACK_REVIEWER_USER_ID` (ou único `ADMIN_USER_IDS`); não concede acesso a documentos/chats.
 Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.
+
+### Comparação real de pesquisa de serviços
+
+`pnpm run evals:web-services` prepara somente o plano, sem chamadas. Para executar as mesmas
+20 perguntas em Luna, Sol e híbrido (60 respostas totais):
+
+```powershell
+pnpm run evals:web-services -- --execute --confirm-public-web --expected-revision=<commit-completo>
+```
+
+Exige OPENAI_API_KEY já configurada e módulos compilados da revisão indicada. Não copie a
+chave para relatórios. Usa processo isolado, memória sintética e somente consultas públicas,
+sem banco, documentos privados ou contato com empresas. Salva checkpoint por resposta e
+separa ferramenta observada, fontes, falhas, revisão semântica, modelos, tempo e estimativas.
+O híbrido usa o modelo Sol configurado na pesquisa; não é um terceiro modelo. Semântica e
+ensaio no aplicativo publicado continuam gates próprios. Spec 085 registra a baseline.

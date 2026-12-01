@@ -2534,3 +2534,11 @@ e recepção privada, conservando o destinatário configurado e o adaptador dur�
 Suporte continua desativado, sem aplicação remota da migration 048, destinatário ou ampliação
 da autorização sintética. Revisão completa/CI da candidata e liberação do destino pendentes.
 <!-- end-support-20261201 -->
+
+<!-- research-services-20261201 -->
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8406 | AC-8408/8409 | `public-service-research.test.ts`, `openai-web-research.e2e.test.ts`: 20 serviços/casos, canários, localização ausente/ambígua, retomada no chat e negativa de acesso. |
+| RQ-8407 | AC-8410/8412 | `openai-web-research.test.ts`: orçamento web próprio, truncamento explícito, 4/13 fontes, identidade restrita de URL e fonte não observada recusada. |
+| RQ-8501/8502/8503 | AC-8501/8502/8503/8504 | `web-service-comparison.test.ts`, `evals:web-services`: 20 casos × 3 condições, revisão fixa, ferramenta real, fontes, custo e checkpoints; revisão semântica separada. |
+<!-- end-research-services-20261201 -->
