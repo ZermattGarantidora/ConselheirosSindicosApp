@@ -123,8 +123,10 @@ Sem decisão de modelo nem aprovação de qualidade antes dos resultados e revis
 O usuário autorizou em 01/12 implementar o plano de melhoria e repetir as mesmas 60 consultas.
 A restrição de não alterar o produto durante a baseline continua aplicada à primeira rodada;
 as correções pertencem à Spec 084/RQ-8406–8407 e precedem a nova candidata fixa.
-O runner exige --expected-revision=<commit completo>, confere a implantação quando presente,
-registra a revisão efetiva e conserva a referência da baseline. Nenhuma chamada sem esses
+O runner exige --expected-revision=<commit completo>, confere o HEAD do checkout avaliado,
+registra separadamente a revisão do servidor hospedeiro e conserva a referência da baseline.
+Isso permite avaliar uma candidata em checkout temporário compilado, sem implantá-la nem
+alterar o serviço publicado. Nenhuma chamada sem esses
 argumentos é execução real. Diagnóstico e nova bateria devem ser identificados separadamente.
 
 Baseline de 01/12: 60 chamadas/60 resultados; Luna 0 com fontes, 16 sem web, 4 falhas;

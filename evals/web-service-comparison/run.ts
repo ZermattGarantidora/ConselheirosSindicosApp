@@ -4,6 +4,8 @@ import { appendFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import type {
   AnswerGateway,
   AnswerGatewayTelemetry
@@ -13,6 +15,7 @@ import {
   serviceConditions,
   scoreResearchCell,
   summarizeResearchCells,
+  assertResearchRevision,
   type ResearchCell
 } from "./protocol.js";
 
@@ -72,11 +75,29 @@ async function main() {
   if (!apiKey) throw new Error("OPENAI_API_KEY ausente: nenhuma resposta real foi executada.");
   if (!baseRevision || !/^[a-f0-9]{40}$/.test(baseRevision))
     throw new Error("Execução real exige --expected-revision com commit completo.");
-  if (process.env.RENDER_GIT_COMMIT && process.env.RENDER_GIT_COMMIT !== baseRevision)
-    throw new Error("A base implantada diverge da base registrada; não iniciar bateria mista.");
   const root = resolve(
     args.find((arg) => arg.startsWith("--app-root="))?.slice(11) || process.cwd()
   );
+  let actualRevision: string;
+  let cleanCheckout: boolean;
+  try {
+    const result = await promisify(execFile)("git", ["-C", root, "rev-parse", "HEAD"], {
+      timeout: 10_000,
+      maxBuffer: 16_384
+    });
+    actualRevision = result.stdout.trim();
+    const status = await promisify(execFile)(
+      "git",
+      ["-C", root, "status", "--porcelain", "--untracked-files=no"],
+      { timeout: 10_000, maxBuffer: 16_384 }
+    );
+    cleanCheckout = status.stdout.trim() === "";
+  } catch {
+    throw new Error(
+      "Não foi possível confirmar a revisão do checkout; nenhuma consulta foi iniciada."
+    );
+  }
+  assertResearchRevision(baseRevision, actualRevision, cleanCheckout);
   const directory = await mkdtemp(join(tmpdir(), "alvitra-web60-"));
   const runtime = (path: string) => import(pathToFileURL(join(root, "dist", path)).href);
   const originalFetch = globalThis.fetch;
@@ -203,7 +224,8 @@ async function main() {
       {
         ...plan,
         startedAt: new Date().toISOString(),
-        baseRuntime: process.env.RENDER_GIT_COMMIT ?? null
+        evaluatedRevision: actualRevision,
+        hostRevision: process.env.RENDER_GIT_COMMIT ?? null
       },
       null,
       2
@@ -308,6 +330,7 @@ async function main() {
       suite: plan.suite,
       revision,
       baseRevision,
+      hostRevision: process.env.RENDER_GIT_COMMIT ?? null,
       completed: cells.length,
       planned: 60,
       interrupted,

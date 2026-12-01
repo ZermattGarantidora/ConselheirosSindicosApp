@@ -4,6 +4,7 @@ import {
   serviceConditions,
   scoreResearchCell,
   summarizeResearchCells,
+  assertResearchRevision,
   type ResearchCell
 } from "../../evals/web-service-comparison/protocol.js";
 const cell: ResearchCell = {
@@ -24,6 +25,14 @@ const cell: ResearchCell = {
   unknownCostAttempts: 0
 };
 describe("Spec 085 — comparação de serviços", () => {
+  it("AC-8506: só aceita a revisão exata do checkout, sem confundir host e candidata", () => {
+    const expected = "a".repeat(40);
+    expect(() => assertResearchRevision(expected, expected)).not.toThrow();
+    for (const candidate of [null, "main", "a".repeat(39), "A".repeat(40)])
+      expect(() => assertResearchRevision(candidate, expected)).toThrow();
+    expect(() => assertResearchRevision(expected, "b".repeat(40))).toThrow();
+    expect(() => assertResearchRevision(expected, expected, false)).toThrow();
+  });
   it("AC-8501: mantém exatamente 20 perguntas únicas e 60 células", () => {
     expect(serviceCases).toHaveLength(20);
     expect(new Set(serviceCases.map((item) => item.id)).size).toBe(20);

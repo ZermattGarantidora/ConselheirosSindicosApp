@@ -126,6 +126,17 @@ export type ResearchCell = {
   unknownCostAttempts: number;
 };
 
+export function assertResearchRevision(
+  expected: string | null,
+  actual: string,
+  clean = true
+): void {
+  if (!expected || !/^[a-f0-9]{40}$/.test(expected) || actual !== expected || !clean)
+    throw new Error(
+      "A revisão do checkout diverge da candidata esperada; nenhuma consulta foi iniciada."
+    );
+}
+
 export function scoreResearchCell(cell: ResearchCell) {
   const normalize = (value: string) => {
     try {
