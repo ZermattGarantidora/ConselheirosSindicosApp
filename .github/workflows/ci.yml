@@ -43,6 +43,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        run: pnpm run audit:dependencies
+
       - name: Run quality gates
         run: pnpm run check
 
