@@ -2502,4 +2502,21 @@ Typecheck e gate de 81 specs aprovados. `test:pilot:visual:postgres` aprovado em
 local próprio encerrado, preservando legado USD e RLS. Sem alteração remota ou chamada IA.
 Procedimento, validade e gates restantes: `docs/release/pilot-documents-2026-11-30.md`.
 
+## Avaliação por mensagem — Spec 082
+
+| Requisitos | Aceitação | Testes | Escopo |
+|---|---|---|---|
 | RQ-8201–8204 | AC-8201–8209 | `tests/unit/message-feedback.test.ts`, `tests/unit/postgres-message-feedback.test.ts`, `tests/e2e/message-feedback.e2e.test.ts`, `tests/unit/conversation-timeline.test.ts`, `tests/unit/document-improvements.test.ts`, `tests/integration/rls-tenant-isolation.test.ts`, `scripts/verify-message-feedback-browser.ts` | Spec 082 / ADR 0054; avaliação por mensagem, envio explícito, caixa privada e PostgreSQL/RLS |
+
+`persistent-startup.test.ts` cobre AC-8206/8401 na composição simultânea de pesquisa pública
+e recepção privada, conservando o destinatário configurado e o adaptador durável.
+
+# Pesquisa pública no aplicativo do piloto — Spec 084 (01/12/2026)
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8401 | AC-8401 | `openai-web-research.test.ts`, `persistent-startup.test.ts`: produção/persistência sem Codex, pausa e startup sem rede. |
+| RQ-8402 | AC-8402, AC-8405 | `openai-web-research.e2e.test.ts`: privacidade, progresso, acesso, histórico, idempotência e replay. |
+| RQ-8403 | AC-8403 | `openai-web-research.test.ts`: ferramenta observada, políticas de fontes, URLs e anotações validadas. |
+| RQ-8404 | AC-8404, AC-8406 | Testes unitários/E2E: erros sem fallback e recibos minimizados de tokens/ferramenta em auditoria existente. |
+| RQ-8405 | AC-8407 | Blueprint/documentação preparados; ensaio da candidata no destino publicado pendente e bloqueante da conclusão. |

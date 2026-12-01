@@ -17,6 +17,8 @@ services:
         value: production
       - key: DEMO_MODE
         value: "false"
+      - key: OPENAI_WEB_SEARCH_ENABLED
+        value: "true"
       - key: DEMO_SEED_DOCUMENTS
         value: "false"
       - key: WEB_DIST_DIR

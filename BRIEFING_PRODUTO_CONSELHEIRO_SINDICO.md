@@ -1,7 +1,7 @@
 # Briefing de produto — Alvitra
 
 **Status:** visão canônica aprovada
-**Atualizado em:** 2026-11-30
+**Atualizado em:** 2026-12-01
 
 ## 1. Visão do produto
 
@@ -112,6 +112,12 @@ credencial não torna durável seu histórico em RAM.
 
 Controles auxiliares podem aparecer sobre o chat apenas quando previstos nos blocos abaixo. Eles
 não se tornam fluxos de onboarding nem substituem a conversa como interface principal.
+
+Por determinação explícita de 01/12/2026, as capacidades do piloto devem estar implementadas
+e apresentáveis no aplicativo publicado. Funcionamento somente local é preparação, não entrega
+do piloto. Somente o usuário pode decidir expressamente deixar uma capacidade para depois;
+limitações históricas de demonstração não justificam adiar sua integração. Isso inclui pesquisa
+pública na internet com fontes verificáveis, mantendo a separação dos documentos privados.
 
 ## 7. Escopo por blocos
 

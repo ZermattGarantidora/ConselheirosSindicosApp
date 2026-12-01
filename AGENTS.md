@@ -123,6 +123,7 @@ pnpm run test:pilot:worker:local
 pnpm run test:pilot:rls:local
 pnpm run pilot:observation
 pnpm run test:demo-web
+pnpm run test:web-research
 pnpm run test:documents:full-pages
 pnpm run test:documents:long
 pnpm run access:issue -- --user-id <identidade>
@@ -193,6 +194,11 @@ usar credenciais/serviços remotos nem executá-lo implicitamente. Contratos e l
 `docs/release/pilot-2026-11-16-infrastructure.md`.
 
 ## Definition of Done
+
+Decisão explícita de 01/12/2026: as capacidades do piloto devem estar feitas e apresentáveis
+no aplicativo publicado. Somente o usuário pode adiar expressamente uma capacidade. Testes
+ou execução somente locais não concluem entrega do piloto; pesquisa pública deve usar o
+servidor OpenAI no caminho persistente (Spec 084), sem depender de Codex local.
 
 Na Spec 072, `test:pilot:budget` verifica reservas/recibos com sintéticos e cobertura exclusiva
 por processo em `.local/pilot-security/`, sem substituir cobertura global. A migration 040 também

@@ -69,6 +69,7 @@ import { createDemoWorkAdmission } from "../operations/demo-work-admission.js";
 import { startMemoryDiagnostics } from "../operations/memory-diagnostics.js";
 import { createVerifiedLegalLibrary } from "../legislation/verified-legal-library.js";
 import { createDemoWebResearchFromEnvironment } from "../answers/demo-web-research.js";
+import { createOpenAiWebResearchFromEnvironment } from "../answers/openai-web-research.js";
 import { createPostgresLegalCopyReader } from "../legislation/postgres-legal-copy-reader.js";
 
 function attachMemoryDiagnostics(
@@ -131,6 +132,8 @@ export async function startServer(
   const googleOAuth = demoMode ? undefined : createGoogleOAuthFromEnvironment(environment);
   const codexGateway = createCodexAnswerGatewayFromEnvironment(environment, logCodexDiagnostic);
   const demoWebResearchGateway = createDemoWebResearchFromEnvironment(environment);
+  const webResearchGateway =
+    demoWebResearchGateway ?? createOpenAiWebResearchFromEnvironment(environment);
   const openAiGateway =
     codexGateway === undefined ? createOpenAiAnswerGatewayFromEnvironment(environment) : undefined;
   const configuredAnswerGateway = codexGateway ?? openAiGateway;
@@ -273,7 +276,7 @@ export async function startServer(
           legalLibrary.composeIndex(developmentDocumentMemory.index)
         ),
         gateway: answerGateway,
-        ...(demoWebResearchGateway === undefined ? {} : { demoWebResearchGateway }),
+        ...(webResearchGateway === undefined ? {} : { webResearchGateway }),
         persistence: createInMemoryAnswerPersistence(),
         onValidationFailure: (diagnostic) =>
           console.error("Falha controlada na validação da resposta", diagnostic)
@@ -418,6 +421,7 @@ export async function startServer(
         createPostgresScopedRetrievalIndex(pool, undefined, imageEmbeddingAdapter)
       ),
       gateway: answerGateway,
+      ...(webResearchGateway === undefined ? {} : { webResearchGateway }),
       persistence: createPostgresAnswerPersistence(pool, chatSessionPool),
       onValidationFailure: (diagnostic) =>
         console.error("Falha controlada na validação da resposta", diagnostic)

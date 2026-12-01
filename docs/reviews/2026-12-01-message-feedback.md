@@ -1,5 +1,25 @@
 # Avaliação por mensagem — candidata de publicação de 01/12/2026
 
+## Atualização da PR 28 após a integração da pesquisa pública
+
+A main avançou para `5c8898f718921a37017d3eab7af32a10ae78e7b1` com a PR 27.
+Isso causou conflitos textuais em `package.json` e `docs/quality/traceability.md`:
+as duas frentes acrescentaram comandos e registros no mesmo ponto. Os testes anteriores
+estavam verdes; o erro era a impossibilidade de integrar o branch desatualizado.
+
+A resolução conserva os comandos de feedback e pesquisa e ambas as rastreabilidades.
+O merge também conserva as duas injeções do servidor, sem remover conteúdo da main.
+A regressão AC-8206/8401 confirma simultaneamente pesquisa pública, destinatário sintético
+configurado e store durável de feedback no startup persistente, sem chamadas externas no startup.
+Foram aprovados localmente 65 testes focados de feedback e 43 de pesquisa/startup/E2E,
+typecheck, formatação dos arquivos afetados e gate de visão (83 specs). CI completo/SQL
+serão repetidos no novo head. Nenhuma migration operacional, deploy ou mudança de permissões.
+
+O titular confirmou que a conta administradora ainda será criada; a recepção permanece
+preparada e sem destinatário ativo até essa criação. A aprovação deve cobrir a revisão
+atualizada conforme a proteção do GitHub e a política de merge. As evidências abaixo
+registram a candidata anterior e não substituem os gates da atualização.
+
 **Estado:** validação técnica aprovada; revisão independente e publicação pendentes.
 **Base:** c834e881f31aa985e18546c8812453e34b6b4b1e.
 **Candidata funcional testada:** dd74b1857b95179c75ecb0981297cbf6a1f6e84d.

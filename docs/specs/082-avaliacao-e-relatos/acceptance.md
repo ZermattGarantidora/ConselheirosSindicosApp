@@ -12,6 +12,8 @@
   ao chat conserva referência estável; PostgreSQL usa contexto/RLS, rollback e COMMIT antes de ACK.
 - **AC-8206 / RQ-8204:** somente destinatário configurado lê a caixa; cabeçalho forjado em modo
   autenticado é ignorado; ausência/ambiguidade desabilita; conta manager comum não ganha acesso.
+  Startup persistente preserva o destinatário e o adaptador durável ao compor também a pesquisa
+  pública, sem chamada externa no startup.
 - **AC-8207 / RQ-8204:** caixa paginada contém somente relatos enviados, data, classe e IDs opacos,
   sem textos de chat/documentos/fontes ou identidade dos participantes; XSS é exibido como texto.
 - **AC-8208 / RQ-8201–8204:** navegador desktop/móvel confirma cancelamento, envio, retentativa,

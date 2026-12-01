@@ -1,6 +1,6 @@
 # Spec 082 — Avaliação por mensagem e relatos privados
 
-**Status:** implementada; PostgreSQL e CI aprovados na candidata dd74b185; publicação depende de revisão e identificação da conta destinatária
+**Status:** implementada; atualizada com a main da pesquisa pública e em revalidação; ativação do destinatário aguarda a criação da conta administradora
 **Responsável:** produto, engenharia e segurança
 **Atualizado em:** 2026-12-01
 
@@ -60,6 +60,8 @@ Três opções: **Correto**, **Incompleto**, **Incorreto**. Inclui saudações, 
 respostas gerais, abstenções e histórico paginado. Reutiliza classificações da Spec 001 e o
 endpoint de respostas quando houver resposta identificada; mensagens auxiliares usam extensão
 do mesmo serviço. A nova persistência cobre o journal, que o feedback antigo não contempla.
+A composição do servidor conserva a pesquisa pública e o feedback privado simultaneamente,
+sem enviar relatos à pesquisa ou substituir os adaptadores/autorização de uma das capacidades.
 
 ## 5. Fora do escopo
 
@@ -133,9 +135,9 @@ melhora a métrica de respostas aprovadas sem introduzir módulo paralelo.
 
 ## 11. Questões em aberto
 
-A identidade administrativa local não corresponde a conta no banco publicado, nem por ID
-nem por auth_subject; foi solicitado somente o nome exibido no Perfil da conta destinatária.
-Não escolher usuário pela ordem ou papel manager. A validação SQL e
+O titular confirmou que a conta administradora ainda será criada. A recepção está preparada;
+seu destinatário será configurado somente após a criação da conta, sem escolher outro usuário
+pela ordem ou papel manager. Não são necessários outros dados dessa conta agora. A validação SQL e
 a publicação foram autorizadas na continuação de 01/12. Não há contratação nem
 mudança do piloto (20 síndicos, 45 dias desde abertura validada; apresentação em 04/12).
 

@@ -15,6 +15,7 @@ import type { AnswerValidationCode } from "./citation-validator.js";
 import { detectDocumentConflict } from "./conflict-detection.js";
 import { syntheticAgendaAnswer } from "./synthetic-agenda.js";
 import type { UsageAccounting } from "./usage-accounting.js";
+import type { WebSearchAccounting } from "./openai-web-research.js";
 import type { CodexGenerationPerformance } from "./answer-performance.js";
 
 export type AnswerGatewayInput = Readonly<{
@@ -42,6 +43,7 @@ export type AnswerGatewayInput = Readonly<{
 export type AnswerGatewayTelemetry = Readonly<{
   performance?: CodexGenerationPerformance;
   usageAccounting?: UsageAccounting;
+  webSearchAccounting?: WebSearchAccounting;
   providerKey: string;
   modelKey: string;
   modelVersion: string;

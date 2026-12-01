@@ -20,7 +20,22 @@ A configuração continua negada sem manifesto revisado e política corresponden
 O comando não aplica migrations nem conecta Render/Supabase/IA. Procedimento e pendências em
 [runtime persistente](docs/release/persistent-runtime-2026-11-25.md).
 
-Pesquisa web pública experimental para a apresentação local (Spec 065):
+Pesquisa pública no aplicativo do piloto (Spec 084): com respostas OpenAI configuradas no
+servidor, a pesquisa é composta por padrão no caminho persistente, inclusive em produção.
+Usa a chave OpenAI existente; não depende de Codex instalado no computador do usuário.
+`OPENAI_WEB_SEARCH_ENABLED=false` permite pausa operacional explícita. O Blueprint do piloto
+habilita a capacidade no web e a desabilita no worker. Conserva os temas públicos/políticas
+da Spec 065, progresso, fontes verificadas e data; só o tópico público canônico é enviado,
+sem documentos, perfil ou histórico privado. Tokens e operações web têm recibo de estimativa
+em USD separado do compromisso conservador do ledger. Não confundir estimativa com fatura.
+
+    pnpm run test:web-research
+
+Teste determinístico, sem serviços externos; inclui composição production, transporte,
+fontes, falhas, privacidade e journal. A entrega do piloto exige também ensaio real da
+candidata no destino publicado: funcionar somente localmente não encerra essa pendência.
+
+Experimento histórico de pesquisa pública pelo Codex local (Spec 065):
 ALVITRA_DEMO_WEB_SEARCH_ENABLED=true exige DEMO_MODE=true e CODEX_ANSWER_ENABLED=true,
 fora de produção. Desligada por padrão; false seguido de reinício desativa a opção.
 No chat, pergunte por exemplo “Quais são as regras para assembleias virtuais em condomínios?”.
