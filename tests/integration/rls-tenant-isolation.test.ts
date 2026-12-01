@@ -209,10 +209,10 @@ describe("RLS de isolamento por condomínio", () => {
     });
     const reviewers = [reviewer, ...Array.from({ length: 5 }, () => randomUUID())];
     for (const id of reviewers.slice(1)) {
-      await pool.query(
-        "INSERT INTO app.users (id,auth_subject,status) VALUES ($1,$2,'active')",
-        [id, `FICTÍCIO-reviewer-${id}`]
-      );
+      await pool.query("INSERT INTO app.users (id,auth_subject,status) VALUES ($1,$2,'active')", [
+        id,
+        `FICTÍCIO-reviewer-${id}`
+      ]);
     }
     const service = createMessageFeedbackService({ journal, store, recipientIds: reviewers });
     const input = {
@@ -250,10 +250,9 @@ describe("RLS de isolamento por condomínio", () => {
     const failedRequest = randomUUID();
     const failedAttempt = failing.submit(scope, { ...input, requestId: failedRequest });
     await expect(failedAttempt).rejects.toMatchObject({ statusCode: 503 });
-    const failedRows = await pool.query(
-      "SELECT id FROM app.message_feedback WHERE request_id=$1",
-      [failedRequest]
-    );
+    const failedRows = await pool.query("SELECT id FROM app.message_feedback WHERE request_id=$1", [
+      failedRequest
+    ]);
     expect(failedRows.rowCount).toBe(0);
     expect(await store.inbox(outsider)).toEqual([]);
     await expect(

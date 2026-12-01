@@ -49,10 +49,6 @@ jobs:
       - name: Run quality gates
         run: pnpm run check
 
-      - name: Show formatting difference during branch validation
-        if: failure()
-        run: pnpm exec prettier tests/integration/rls-tenant-isolation.test.ts | diff --unified=3 tests/integration/rls-tenant-isolation.test.ts -
-
       - name: Run synthetic evals
         run: pnpm run evals:synthetic
 
