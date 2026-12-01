@@ -2502,6 +2502,16 @@ Typecheck e gate de 81 specs aprovados. `test:pilot:visual:postgres` aprovado em
 local próprio encerrado, preservando legado USD e RLS. Sem alteração remota ou chamada IA.
 Procedimento, validade e gates restantes: `docs/release/pilot-documents-2026-11-30.md`.
 
+# Pesquisa pública no aplicativo do piloto — Spec 084 (01/12/2026)
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8401 | AC-8401 | `openai-web-research.test.ts`, `persistent-startup.test.ts`: produção/persistência sem Codex, pausa e startup sem rede. |
+| RQ-8402 | AC-8402, AC-8405 | `openai-web-research.e2e.test.ts`: privacidade, progresso, acesso, histórico, idempotência e replay. |
+| RQ-8403 | AC-8403 | `openai-web-research.test.ts`: ferramenta observada, políticas de fontes, URLs e anotações validadas. |
+| RQ-8404 | AC-8404, AC-8406 | Testes unitários/E2E: erros sem fallback e recibos minimizados de tokens/ferramenta em auditoria existente. |
+| RQ-8405 | AC-8407 | Blueprint/documentação preparados; ensaio da candidata no destino publicado pendente e bloqueante da conclusão. |
+
 ## Continuação de Word e suporte humano em 01/12/2026
 
 | Requisito | Aceitação | Evidência e limite |

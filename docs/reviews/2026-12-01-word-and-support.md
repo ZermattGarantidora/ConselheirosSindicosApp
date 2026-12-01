@@ -109,6 +109,18 @@ timeouts entre essas execuções. A causa exata da falha de confirmação não f
 contenção/arquivo temporário é uma hipótese, não correção funcional. Falha e repetição estão
 preservadas em `unit.*.log` e `unit-serial.*.log`. CI da revisão final permanece obrigatório.
 
+### Atualização da base durante a revisão
+
+O primeiro CI do PR 29 passou no head `84d87b6`. Durante sua execução, a pesquisa pública
+OpenAI foi integrada pelo PR 27, levando `main` a `5c8898f718921a37017d3eab7af32a10ae78e7b1`.
+A candidata foi recomposta dos 1.387 blobs conferidos dessa nova base e da fatia de suporte;
+seis arquivos compartilhados foram conciliados, preservando a pesquisa e suas restrições.
+O trecho novo do briefing e o ADR 0055 foram lidos: preparação local não substitui entrega
+publicada, e nenhuma capacidade foi considerada adiada por decisão do agente.
+Os 36 testes focados, formato, lint, tipos, scanner e gate de 83 specs passaram na composição
+atualizada. Ela exige novo CI do head atualizado e a revisão completa antes de integração;
+não houve publicação ou configuração remota por esta conciliação.
+
 ## Liberação real ainda pendente
 
 Concluir classificação e geração hospedadas, limites representativos, qualidade humana,

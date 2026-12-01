@@ -10,9 +10,6 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
-    "test:support": "vitest run --config tests/vitest.support-chat.config.ts --coverage",
-    "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
-    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
     "test:pilot:visual:activation": "vitest run --config tests/vitest.pilot-visual-activation.config.ts --coverage",
     "test:pilot:visual": "vitest run --config tests/vitest.pilot-visual.config.ts --coverage",
     "test:pilot:visual:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite visual",
@@ -107,7 +104,11 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:coverage && pnpm run test:specs && pnpm run test:secrets",
     "precommit": "pnpm run check",
     "verify:merge": "pwsh -NoProfile -File scripts/verify-merge.ps1",
-    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts"
+    "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts",
+    "test:web-research": "vitest run --config tests/vitest.web-research.config.ts --coverage",
+    "test:support": "vitest run --config tests/vitest.support-chat.config.ts --coverage",
+    "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
+    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -2,12 +2,18 @@ import Fastify from "fastify";
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateApiOptions } from "../../apps/api/app/create-api.js";
+import type {
+  AnswerUseCaseOptions,
+  createAnswerUseCase
+} from "../../apps/api/answers/answer-use-case.js";
+import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 import { hashAccessSecret } from "../../apps/api/identity/access-code.js";
 
 type CredentialRow = { user_id: string; revision: string; code_hash: string };
 
 const captured = vi.hoisted(() => ({
   options: [] as CreateApiOptions[],
+  answerOptions: [] as AnswerUseCaseOptions[],
   pools: [] as { options: Record<string, unknown>; end: ReturnType<typeof vi.fn> }[],
   ready: true,
   listenCount: 0,
@@ -15,6 +21,16 @@ const captured = vi.hoisted(() => ({
   credential: undefined as CredentialRow | undefined,
   sessions: new Map<string, CredentialRow>()
 }));
+vi.mock("../../apps/api/answers/answer-use-case.js", async (importOriginal) => {
+  const actual = await importOriginal<{ createAnswerUseCase: typeof createAnswerUseCase }>();
+  return {
+    ...actual,
+    createAnswerUseCase: (options: AnswerUseCaseOptions) => {
+      captured.answerOptions.push(options);
+      return actual.createAnswerUseCase(options);
+    }
+  };
+});
 vi.mock("pg", () => ({
   Pool: class {
     end = vi.fn(async () => {});
@@ -93,6 +109,7 @@ const environment = {
 };
 beforeEach(() => {
   captured.options = [];
+  captured.answerOptions = [];
   captured.pools = [];
   captured.ready = true;
   captured.listenCount = 0;
@@ -101,6 +118,31 @@ beforeEach(() => {
   captured.sessions = new Map();
 });
 describe("AC-7807/7808 — composição real do startup persistente", () => {
+  it("AC-8401: compõe pesquisa no servidor production persistente sem Codex ou pesquisa no startup", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(JSON.stringify(webResearchResponse()))
+    );
+    vi.stubGlobal("fetch", fetch);
+    let app: Awaited<ReturnType<typeof startServer>> | undefined;
+    try {
+      app = await startServer(0, { ...environment, APP_ENV: "production" });
+      expect(fetch).not.toHaveBeenCalled();
+      const result = await captured.answerOptions.at(-1)!.webResearchGateway!.generate({
+        question: "Como aplicar LGPD em condomínios? CANARIO_PRIVADO",
+        task: "grounded_answer",
+        riskClass: "high",
+        evidence: [],
+        budget: { maximumOutputTokens: 800, maximumCostMicrounits: 100_000 }
+      });
+      expect(result.output.answer).toContain(publicWebUrl);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch.mock.calls[0]![1]!.body).not.toContain("CANARIO_PRIVADO");
+      expect(captured.options.at(-1)!.operationControl).toBeDefined();
+    } finally {
+      await app?.close();
+      vi.unstubAllGlobals();
+    }
+  });
   it("AC-7810: compõe entrada, sessões independentes e os três stores com papel runtime local", async () => {
     const revision = "22222222-2222-4222-8222-222222222222";
     const code = createHmac("sha256", Buffer.from(environment.ACCESS_CODE_SECRET, "hex"))
