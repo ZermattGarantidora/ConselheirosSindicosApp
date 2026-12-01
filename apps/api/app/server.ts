@@ -5,6 +5,8 @@ import { createPostgresAccessCodeStore } from "../identity/postgres-access-code-
 import { hostedDocumentPolicyConfiguration } from "../security/hosted-document-policy.js";
 import { createRuntimeIdentityQueryPool } from "../identity/postgres-runtime-query.js";
 import { createPostgresConversationStore } from "../answers/postgres-conversation-store.js";
+import { createPostgresMessageFeedbackStore } from "../answers/postgres-message-feedback-store.js";
+import { feedbackRecipient } from "../answers/message-feedback.js";
 import { createPostgresDocumentAnalysisReader } from "../analysis/document-analysis-reader.js";
 
 import { createLocalSyntheticAnswerGateway } from "../answers/answer-gateway.js";
@@ -249,6 +251,9 @@ export async function startServer(
       developmentDocumentRepository
     );
     const app = createApi({
+      ...(feedbackRecipient(environment)
+        ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
+        : {}),
       accessCodeAuth: await createLocalAccessCodeService(
         environment.ACCESS_CODE_DIRECTORY?.trim() || ".local/access-codes"
       ),
@@ -384,6 +389,10 @@ export async function startServer(
         }),
     membershipRepository: createPostgresMembershipRepository(pool),
     conversationStore: createPostgresConversationStore(pool),
+    messageFeedbackStore: createPostgresMessageFeedbackStore(pool),
+    ...(feedbackRecipient(environment)
+      ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
+      : {}),
     chatRepository: createPostgresChatRepository(pool),
     accountAuth: createPostgresAccountAuth(identityQueryPool),
     accountSecurity,

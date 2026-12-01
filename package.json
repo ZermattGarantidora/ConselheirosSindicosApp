@@ -105,6 +105,9 @@
     "precommit": "pnpm run check",
     "verify:merge": "pwsh -NoProfile -File scripts/verify-merge.ps1",
     "access:issue": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs scripts/issue-access-code.ts",
+    "test:feedback": "vitest run --config tests/vitest.message-feedback.config.ts",
+    "test:feedback:browser": "node scripts/run-tsx.mjs scripts/verify-message-feedback-browser.ts",
+    "test:feedback:postgres": "node scripts/run-tsx.mjs scripts/verify-pilot-local-integration.ts rls",
     "test:web-research": "vitest run --config tests/vitest.web-research.config.ts --coverage"
   },
   "devDependencies": {

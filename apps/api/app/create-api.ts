@@ -20,6 +20,12 @@ import {
   type ConversationStore
 } from "../answers/conversation-store.js";
 import { registerConversationJournal } from "./conversation-journal.js";
+import { registerMessageFeedbackRoutes } from "./message-feedback-routes.js";
+import {
+  createMessageFeedbackService,
+  createInMemoryMessageFeedbackStore,
+  type MessageFeedbackStore
+} from "../answers/message-feedback.js";
 import { performance } from "node:perf_hooks";
 
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
@@ -205,6 +211,10 @@ export type CreateApiOptions = Readonly<{
   assertDocumentRecovery?: () => Promise<unknown>;
   operationControl?: ApiOperationControl;
   conversationStore?: ConversationStore;
+  messageFeedbackStore?: MessageFeedbackStore;
+  feedbackReviewerUserId?: string;
+  /** Harness sintético explícito; produção exige autenticação por sessão. */
+  syntheticFeedbackReview?: true;
   legalCopyReader?: LegalCopyReader;
   membershipRepository: MembershipRepository;
   aiProvider?: "openai" | "gemini" | "codex" | "local";
@@ -924,6 +934,21 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
           : []
     };
   }
+  const messageFeedbackRoutes = registerMessageFeedbackRoutes(app, {
+    service: createMessageFeedbackService({
+      journal: conversationStore,
+      store: options.messageFeedbackStore ?? createInMemoryMessageFeedbackStore(),
+      ...((accountAuth || accessCodeAuth || options.syntheticFeedbackReview) &&
+      options.feedbackReviewerUserId
+        ? { recipientId: options.feedbackReviewerUserId }
+        : {}),
+      now
+    }),
+    user: requestUserId,
+    memberships: options.membershipRepository,
+    chats: chatRepository,
+    now
+  });
   registerConversationJournal(app, {
     store: conversationStore,
     sources: options.documentSourceReader,
@@ -3214,6 +3239,8 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     Headers: { "x-development-user-id"?: string };
     Body: unknown;
   }>("/v1/condominiums/:condominiumId/answers/:answerId/feedback", async (request, reply) => {
+    if (request.body && typeof request.body === "object" && "entryId" in request.body)
+      return messageFeedbackRoutes.submit(request, reply, request.params.answerId);
     if (!isFeedbackBody(request.body)) {
       return reply.code(400).send({ message: "A classificação do feedback é obrigatória." });
     }

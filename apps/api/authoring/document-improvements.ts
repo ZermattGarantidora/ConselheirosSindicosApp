@@ -88,6 +88,8 @@ export function createDocumentImprovementService(options: {
         return offer
           ? {
               ...offer,
+              feedbackEntryId: existing.id,
+              feedbackMessageId: existing.messages[0]!.id,
               status:
                 (decision?.response.status as DocumentImprovement["status"] | undefined) ??
                 "offered"
@@ -147,7 +149,7 @@ export function createDocumentImprovementService(options: {
             status: "offered"
           };
         }
-        await append(
+        const recorded = await append(
           scope,
           `${key}:result`,
           command,
@@ -155,7 +157,9 @@ export function createDocumentImprovementService(options: {
           offer?.message ?? "A avaliação editorial não apresentou proposta de alteração.",
           offer ? "assistant" : "user"
         );
-        return offer;
+        return offer
+          ? { ...offer, feedbackEntryId: recorded.id, feedbackMessageId: recorded.messages[0]!.id }
+          : null;
       };
       return options.operations
         ? options.operations.run(

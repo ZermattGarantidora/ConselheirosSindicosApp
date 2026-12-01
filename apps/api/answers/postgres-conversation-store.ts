@@ -167,6 +167,19 @@ export function createPostgresConversationStore(
           return result.rows[0] ? map(result.rows[0], scope) : undefined;
         }
       ),
+    getEntry: (scope, entryId) =>
+      transaction(
+        scope.userId,
+        scope.kind === "chat" ? scope.condominiumId : undefined,
+        async (client) => {
+          await checkScope(client, scope);
+          const result = await client.query<EntryRow>(
+            `SELECT * FROM ${entries} WHERE owner_user_id=app.current_user_id() AND scope_key=$1 AND id=$2`,
+            [scopeKey(scope), entryId]
+          );
+          return result.rows[0] ? map(result.rows[0], scope) : undefined;
+        }
+      ),
     append: (scope, entry) =>
       transaction(
         scope.userId,

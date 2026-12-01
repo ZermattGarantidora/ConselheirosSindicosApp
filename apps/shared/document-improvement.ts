@@ -6,4 +6,6 @@ export type DocumentImprovement = Readonly<{
   text: string;
   changes: string;
   status: "offered" | "accepted" | "declined";
+  feedbackEntryId?: string;
+  feedbackMessageId?: string;
 }>;

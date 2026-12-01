@@ -118,15 +118,22 @@ beforeEach(() => {
   captured.sessions = new Map();
 });
 describe("AC-7807/7808 — composição real do startup persistente", () => {
-  it("AC-8401: compõe pesquisa no servidor production persistente sem Codex ou pesquisa no startup", async () => {
+  it("AC-8401/8206: compõe pesquisa e relatos privados no servidor persistente sem chamadas no startup", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(
       async () => new Response(JSON.stringify(webResearchResponse()))
     );
     vi.stubGlobal("fetch", fetch);
     let app: Awaited<ReturnType<typeof startServer>> | undefined;
     try {
-      app = await startServer(0, { ...environment, APP_ENV: "production" });
+      const recipient = "99999999-9999-4999-8999-999999999999";
+      app = await startServer(0, {
+        ...environment,
+        APP_ENV: "production",
+        FEEDBACK_REVIEWER_USER_ID: recipient
+      });
       expect(fetch).not.toHaveBeenCalled();
+      expect(captured.options.at(-1)!.feedbackReviewerUserId).toBe(recipient);
+      expect(captured.options.at(-1)!.messageFeedbackStore?.durable).toBe(true);
       const result = await captured.answerOptions.at(-1)!.webResearchGateway!.generate({
         question: "Como aplicar LGPD em condomínios? CANARIO_PRIVADO",
         task: "grounded_answer",

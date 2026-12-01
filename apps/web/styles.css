@@ -3080,3 +3080,21 @@ input:focus-visible {
   padding-inline: 1rem;
   border-inline-start: 3px solid #cbd5e1;
 }
+/* Avaliações compactas permanecem junto da mensagem; a caixa não abre o acervo. */
+.message-feedback { margin: 0.5rem 0 1rem; max-width: 100%; font-size: 0.85rem; }
+.message-feedback .feedback { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.message-feedback button { min-height: 44px; }
+.message-feedback .feedback button { font-size: 12px; padding: 7px 11px; }
+.message-feedback button:disabled { opacity: 0.65; cursor: default; }
+.message-feedback button[aria-pressed="true"] { outline: 2px solid var(--alvitra-indigo); }
+.message-feedback p { margin: 0.4rem 0; }
+.feedback-report { display: grid; gap: 0.5rem; margin-top: 0.7rem; }
+.feedback-report label { display: grid; gap: 0.4rem; font-weight: 600; }
+.feedback-report textarea { width: 100%; min-width: 0; padding: 0.65rem; border: 1px solid #8294aa; border-radius: 8px; background: var(--dark-surface, #fff); color: inherit; font: inherit; resize: vertical; }
+.feedback-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.feedback-actions button { border: 1px solid #8294aa; border-radius: 7px; padding: 8px 12px; background: var(--dark-raised, #f4f7fc); color: inherit; }
+.feedback-inbox { position: fixed; inset: 5rem 1rem 1rem auto; z-index: 50; width: min(36rem, calc(100vw - 2rem)); padding: 1.2rem; overflow: auto; background: var(--dark-surface, #fff); color: var(--dark-text, #202a3a); box-shadow: 0 8px 40px #0004; border: 1px solid #8294aa; border-radius: 12px; }
+.feedback-inbox article { border-top: 1px solid #8294aa; padding: 1rem 0; overflow-wrap: anywhere; }
+.feedback-inbox article p { white-space: pre-wrap; }
+.feedback-inbox time { display: block; font-size: 0.85rem; }
+.feedback-inbox button { min-height: 44px; }

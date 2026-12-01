@@ -1,4 +1,6 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { MessageFeedback } from "./MessageFeedback.js";
+import { FeedbackInbox } from "./FeedbackInbox.js";
 
 import {
   isSimpleConversationMessage,
@@ -166,8 +168,6 @@ type SetupTurnResponse = Readonly<{
   intent: "answer" | "correction" | "question" | "small_talk" | "unclear";
   update: SetupTurnUpdate | null;
 }>;
-
-type FeedbackClassification = "correct" | "incorrect" | "incomplete" | "outdated";
 
 function requestHeaders(
   authMode: AuthMode | undefined,
@@ -361,6 +361,7 @@ export function AnswerMessage({
   question,
   onSelectCitation,
   onPrepareDocument,
+  feedback,
   compact = false
 }: Readonly<{
   answer: Pick<PublicAnswer, keyof AnswerPayload> & Partial<PublicAnswer>;
@@ -368,6 +369,7 @@ export function AnswerMessage({
   onSelectCitation: (citation: Citation) => void;
   onPrepareDocument?: (answer: Pick<AnswerPayload, "answer" | "citations">) => void;
   compact?: boolean;
+  feedback?: ReactNode;
 }>) {
   const isConversationalResponse = isSimpleConversationMessage(question);
   const attentionPoints = answer.attentionPoints.filter(
@@ -426,6 +428,7 @@ export function AnswerMessage({
           Revisar texto para PDF
         </button>
       )}
+      {feedback}
     </>
   );
 }
@@ -518,7 +521,8 @@ export function App() {
       : undefined;
   const condominiumConfirmationSending = useRef(false);
   const confirmationAnnouncement = useRef("");
-  const [feedback, setFeedback] = useState<FeedbackClassification>();
+  const [canReviewFeedback, setCanReviewFeedback] = useState(false);
+  const [feedbackInboxOpen, setFeedbackInboxOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [researchingWeb, setResearchingWeb] = useState(false);
   const [runtimePending, setRuntimePending] = useState(true);
@@ -564,6 +568,29 @@ export function App() {
   const timelineScope = `${identityHeadersKey}:${context?.condominiumId ?? ""}:${activeChatId ?? ""}`;
   const currentTimeline = timeline?.scope === timelineScope ? timeline : undefined;
   const canonicalMessages = currentTimeline?.entries.flatMap((entry) => entry.messages) ?? [];
+  function feedbackFor(messageId: string) {
+    const entry = currentTimeline?.entries.find((entry) =>
+      entry.messages.some((message) => message.id === messageId && message.role === "assistant")
+    );
+    const message = entry?.messages.find((message) => message.id === messageId);
+    const scope = entry?.feedbackScope;
+    return (
+      <MessageFeedback
+        key={`${timelineScope}:${messageId}`}
+        headers={requestHeaders(authMode, developmentIdentity)}
+        target={
+          entry && scope
+            ? {
+                entryId: entry.id,
+                messageId,
+                scope,
+                ...(message?.kind === "question_answer" ? { answerId: messageId } : {})
+              }
+            : undefined
+        }
+      />
+    );
+  }
   const canonicalUploads = recordedDocumentUploads(
     currentTimeline?.entries ?? [],
     context?.condominiumId
@@ -977,6 +1004,26 @@ export function App() {
   useEffect(() => {
     setDocumentLibraryOpen(false);
   }, [context?.condominiumId]);
+
+  useEffect(() => {
+    setFeedbackInboxOpen(false);
+    setCanReviewFeedback(false);
+    if (!entered) return;
+    const controller = new AbortController();
+    void fetch("/v1/chat/feedback-capability", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: requestHeaders(authMode, developmentIdentity),
+      signal: controller.signal
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = (await response.json()) as { canReview?: boolean };
+        if (!controller.signal.aborted) setCanReviewFeedback(body.canReview === true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [entered, identityHeadersKey]);
 
   function openCitation(citation: Citation): void {
     setSelectedCitation(citation);
@@ -1465,7 +1512,6 @@ export function App() {
     setAnswer(undefined);
     setSubmittedQuestion("");
     setSelectedCitation(undefined);
-    setFeedback(undefined);
   }
 
   async function advanceSetup(rawAnswer: string): Promise<void> {
@@ -2045,7 +2091,6 @@ export function App() {
     }
     setQuestion("");
     setSelectedCitation(undefined);
-    setFeedback(undefined);
     setConversationError("");
     const controller = new AbortController();
     const requestTimeout = window.setTimeout(() => controller.abort(), questionRequestTimeoutMs);
@@ -2148,7 +2193,6 @@ export function App() {
     setAnswer(undefined);
     setSubmittedQuestion("");
     setSelectedCitation(undefined);
-    setFeedback(undefined);
   }
 
   async function createChat(): Promise<void> {
@@ -2326,32 +2370,6 @@ export function App() {
       sendComposer();
   }
 
-  async function submitFeedback(classification: FeedbackClassification): Promise<void> {
-    if (answer === undefined || authMode === undefined) return;
-    try {
-      const response = await conversationFetch(
-        `/v1/condominiums/${encodeURIComponent(answer.condominiumId)}/answers/${encodeURIComponent(answer.answerId)}/feedback`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "content-type": "application/json",
-            ...requestHeaders(authMode, developmentIdentity)
-          },
-          body: JSON.stringify({ classification })
-        }
-      );
-      if (!response.ok) {
-        throw new Error(await readMessage(response, "Não foi possível registrar sua avaliação."));
-      }
-      setFeedback(classification);
-    } catch (error: unknown) {
-      setConversationError(
-        error instanceof Error ? error.message : "Não foi possível registrar sua avaliação."
-      );
-    }
-  }
-
   if (!entered) {
     return (
       <main className="login-page">
@@ -2458,6 +2476,13 @@ export function App() {
 
   return (
     <main className={`chat-page${conversationStarted ? " has-conversation" : ""}`}>
+      {feedbackInboxOpen && canReviewFeedback ? (
+        <FeedbackInbox
+          key={identityHeadersKey}
+          headers={requestHeaders(authMode, developmentIdentity)}
+          onClose={() => setFeedbackInboxOpen(false)}
+        />
+      ) : null}
       <header className="chat-header">
         <button
           className="chat-list-button"
@@ -2571,6 +2596,18 @@ export function App() {
               >
                 Perfil <span aria-hidden="true">›</span>
               </button>
+              {canReviewFeedback ? (
+                <button
+                  type="button"
+                  className="documents-profile-button"
+                  onClick={() => {
+                    setFeedbackInboxOpen(true);
+                    setAccountMenuOpen(false);
+                  }}
+                >
+                  Relatos recebidos
+                </button>
+              ) : null}
               {context === undefined ? (
                 <p className="documents-panel-note">
                   Escolha ou configure um condomínio pela conversa para ver seus documentos.
@@ -2840,6 +2877,7 @@ export function App() {
                 <AnswerMessage
                   key={message.id}
                   answer={message.answer}
+                  feedback={feedbackFor(message.id)}
                   question=""
                   compact
                   onSelectCitation={openCitation}
@@ -2852,6 +2890,7 @@ export function App() {
                   <p>
                     <FormattedText text={message.text} />
                   </p>
+                  {feedbackFor(message.id)}
                 </article>
               )
             )}
@@ -2866,6 +2905,7 @@ export function App() {
                   <p>
                     <FormattedText text={message.text} />
                   </p>
+                  {feedbackFor(message.id)}
                 </article>
               ) : (
                 <div className="user-message" key={message.id}>
@@ -2915,6 +2955,7 @@ export function App() {
                     </div>
                     <AnswerMessage
                       answer={entry.answer}
+                      feedback={feedbackFor(entry.answer.answerId)}
                       question={entry.question}
                       compact
                       onSelectCitation={openCitation}
@@ -2975,17 +3016,22 @@ export function App() {
                   <p>{message.text}</p>
                 </div>
               ) : pendingCondominiumConfirmation?.conversationMessageId === message.id ? (
-                <DocumentCondominiumConfirmation key={message.id} message={message.text} />
+                <div key={message.id}>
+                  <DocumentCondominiumConfirmation message={message.text} />
+                  {feedbackFor(message.id)}
+                </div>
               ) : documentAnswer !== undefined ? (
                 <AnswerMessage
                   key={message.id}
                   answer={documentAnswer}
+                  feedback={feedbackFor(message.id)}
                   question=""
                   onSelectCitation={openCitation}
                 />
               ) : (
                 <article className="assistant-message" key={message.id}>
                   {message.text === "" ? null : <p>{message.text}</p>}
+                  {message.text === "" ? null : feedbackFor(message.id)}
                 </article>
               );
             })}
@@ -3030,36 +3076,13 @@ export function App() {
             <div className="current-answer">
               <AnswerMessage
                 answer={answer}
+                feedback={feedbackFor(answer.answerId)}
                 question={submittedQuestion}
                 onSelectCitation={openCitation}
                 onPrepareDocument={(value) =>
                   setDocumentSelection({ scope: timelineScope, answer: value })
                 }
               />
-              {isSimpleConversationMessage(submittedQuestion) ? null : (
-                <div className="feedback" aria-label="Avaliar resposta">
-                  <span>Esta resposta ajudou?</span>
-                  {(["correct", "incorrect", "incomplete", "outdated"] as const).map(
-                    (classification) => (
-                      <button
-                        type="button"
-                        key={classification}
-                        className={feedback === classification ? "selected" : ""}
-                        onClick={() => void submitFeedback(classification)}
-                      >
-                        {
-                          {
-                            correct: "Correta",
-                            incorrect: "Incorreta",
-                            incomplete: "Incompleta",
-                            outdated: "Desatualizada"
-                          }[classification]
-                        }
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
             </div>
           )}
 
