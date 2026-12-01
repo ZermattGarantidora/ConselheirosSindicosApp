@@ -1,3 +1,4 @@
+import { SupportChat } from "./SupportChat.js";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { MessageFeedback } from "./MessageFeedback.js";
 import { FeedbackInbox } from "./FeedbackInbox.js";
@@ -523,6 +524,9 @@ export function App() {
   const confirmationAnnouncement = useRef("");
   const [canReviewFeedback, setCanReviewFeedback] = useState(false);
   const [feedbackInboxOpen, setFeedbackInboxOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportCapability, setSupportCapability] = useState({ enabled: false, canReview: false });
+
   const [busy, setBusy] = useState(false);
   const [researchingWeb, setResearchingWeb] = useState(false);
   const [runtimePending, setRuntimePending] = useState(true);
@@ -1020,6 +1024,30 @@ export function App() {
         if (!response.ok) return;
         const body = (await response.json()) as { canReview?: boolean };
         if (!controller.signal.aborted) setCanReviewFeedback(body.canReview === true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [entered, identityHeadersKey]);
+
+  useEffect(() => {
+    setSupportOpen(false);
+    setSupportCapability({ enabled: false, canReview: false });
+    if (!entered) return;
+    const controller = new AbortController();
+    void fetch("/v1/support/capability", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: requestHeaders(authMode, developmentIdentity),
+      signal: controller.signal
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = (await response.json()) as { enabled?: boolean; canReview?: boolean };
+        if (!controller.signal.aborted)
+          setSupportCapability({
+            enabled: body.enabled === true,
+            canReview: body.canReview === true
+          });
       })
       .catch(() => {});
     return () => controller.abort();
@@ -2476,6 +2504,15 @@ export function App() {
 
   return (
     <main className={`chat-page${conversationStarted ? " has-conversation" : ""}`}>
+      {supportOpen && supportCapability.enabled ? (
+        <SupportChat
+          key={`${identityHeadersKey}:${context?.condominiumId ?? ""}`}
+          headers={requestHeaders(authMode, developmentIdentity)}
+          {...(context?.condominiumId ? { condominiumId: context.condominiumId } : {})}
+          reviewer={supportCapability.canReview}
+          onClose={() => setSupportOpen(false)}
+        />
+      ) : null}
       {feedbackInboxOpen && canReviewFeedback ? (
         <FeedbackInbox
           key={identityHeadersKey}
@@ -2596,6 +2633,18 @@ export function App() {
               >
                 Perfil <span aria-hidden="true">›</span>
               </button>
+              {supportCapability.enabled ? (
+                <button
+                  type="button"
+                  className="documents-profile-button"
+                  onClick={() => {
+                    setSupportOpen(true);
+                    setAccountMenuOpen(false);
+                  }}
+                >
+                  Suporte
+                </button>
+              ) : null}
               {canReviewFeedback ? (
                 <button
                   type="button"

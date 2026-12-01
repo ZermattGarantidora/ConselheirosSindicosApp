@@ -1,6 +1,6 @@
 # ADR 0052 — Ativação documental por hashes fictícios aprovados
 
-**Status:** aceito para implementação; configuração e ativação remotas pendentes  
+**Status:** aceito; ativação sintética verificada em 01/12/2026  
 **Data:** 2026-11-30
 
 ## Contexto e decisão

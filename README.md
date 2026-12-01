@@ -1,12 +1,20 @@
 # Alvitra
 
+Suporte humano em preparação (Spec 083): `test:support`, `test:support:postgres` e
+`test:support:browser` verificam envio explícito, respostas humanas, replay, RLS e interface.
+O gate PostgreSQL cria somente container/banco local descartável e usa sintéticos; o de
+navegador exige Playwright e Chromium já instalados conforme os demais ensaios de navegador.
+`ALVITRA_SUPPORT_ENABLED=false` é o padrão. A composição positiva exige `SUPPORT_REVIEWER_USER_ID`,
+migration 048, persistência durável e o manifesto sintético vigente. Não concede acesso ao acervo,
+não usa IA e não aprova dados reais. Estado e limites: [relatório](docs/reviews/2026-12-01-word-and-support.md).
+
 Ativação documental restrita (Spec 081): `pnpm run test:pilot:visual:activation` verifica o
 manifesto de hashes fictícios, autorização atual por job, vínculo ao orçamento pai e startup
 separado, com mocks e cobertura própria. O ensaio `test:pilot:visual:postgres` também verifica
 o login restrito, revogação/lease e reuso do resultado após falha de persistência, sem IA externa.
 O manifesto `ALVITRA_HOSTED_DOCUMENT_POLICY` é configuração privada de API e worker, nunca
 entrada HTTP. Exige o manifesto persistente pai, migration 045 e acesso revisado ao ledger.
-Não há migração/concessão automática. Publicação e baseline OCR no destino permanecem pendentes.
+Não há migração/concessão automática. Ativação sintética publicada e conferida em 01/12; consulte o relatório de Word e suporte acima.
 
 Leitura visual preparada (Specs 079/080): `pnpm run test:pilot:visual` verifica OCR OpenAI e ledger
 em BRL com transportes simulados e cobertura própria. `pnpm run test:pilot:visual:postgres`

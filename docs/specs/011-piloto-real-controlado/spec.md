@@ -157,6 +157,22 @@ qualquer renovação exige nova data explícita e o processo de autorização/co
 da Spec 078. Permanecem dados exclusivamente sintéticos e teto global de R$100/dia em UTC.
 A conclusão desta definição não equivale à liberação operacional nem à aprovação da coorte real.
 
+### RQ-1109 — Documentos, suporte e conservação confirmados em 01/12
+
+O usuário escolheu incluir todos os tipos documentais do condomínio, sem restringir o
+piloto inicial a convenção/regimento/atas. A Alvitra deve identificar a espécie pelo
+conteúdo lido; inferência pelo nome do arquivo não comprova classificação documental.
+Preservar original e limites de leitura; quando não houver base para classificar, indicar
+a incerteza e pedir confirmação. A decisão não promete ler todo formato/recurso nem
+dispensa poderes para enviar, revisão de dados pessoais ou limites técnicos validados.
+
+O suporte será uma área de chat dentro do site, atendida pelo próprio usuário na conta
+administradora (Spec 083). Somente mensagens deliberadas serão compartilhadas; sem
+acesso implícito ao acervo ou às conversas da IA. Horário/substituto seguem pendentes.
+Documentos e conversas ficam disponíveis até pedido de exclusão; o fim dos 45 dias não
+apaga o histórico. Exclusão, prazo de atendimento, retenção dos recibos e expurgo de
+backups ainda exigem contrato/prova próprios. Essas decisões não aprovam a política real.
+
 ## 8. Contratos
 
 - O ambiente de piloto só aceita tráfego HTTPS e não expõe `DATABASE_URL`, chaves, logs documentais ou arquivos por URL pública.

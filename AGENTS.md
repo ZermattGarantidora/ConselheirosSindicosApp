@@ -117,6 +117,9 @@ pnpm run pilot:preparation
 pnpm run test:pilot:operations
 pnpm run test:render
 pnpm run test:persistent-runtime
+pnpm run test:support
+pnpm run test:support:postgres
+pnpm run test:support:browser
 pnpm run test:pilot:recovery:local
 pnpm run test:pilot:recovery:container
 pnpm run test:pilot:worker:local

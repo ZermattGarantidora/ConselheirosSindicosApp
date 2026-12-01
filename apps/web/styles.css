@@ -3080,6 +3080,21 @@ input:focus-visible {
   padding-inline: 1rem;
   border-inline-start: 3px solid #cbd5e1;
 }
+
+.support-chat { position: fixed; inset: 5rem 1rem 1rem auto; z-index: 51; width: min(38rem, calc(100vw - 2rem)); overflow: auto; padding: 1.2rem; border: 1px solid #8294aa; border-radius: 12px; background: var(--dark-surface, #fff); color: var(--dark-text, #202a3a); box-shadow: 0 8px 40px #0004; }
+.support-chat header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.support-chat button { min-height: 44px; padding: 8px 12px; border: 1px solid #8294aa; border-radius: 7px; background: var(--dark-raised, #f4f7fc); color: inherit; }
+.support-chat button:disabled { opacity: 0.65; }
+.support-chat nav { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+.support-chat nav [aria-pressed="true"] { outline: 2px solid var(--alvitra-indigo); }
+.support-conversation ol { list-style: none; margin: 1rem 0; padding: 0; }
+.support-conversation li { padding: 0.8rem; margin: 0.7rem 0; border: 1px solid #8294aa; border-radius: 10px; overflow-wrap: anywhere; }
+.support-conversation .support-reply { border-left: 4px solid var(--alvitra-indigo); }
+.support-conversation li p { white-space: pre-wrap; }
+.support-conversation time, .support-conversation small { display: block; font-size: 0.85rem; }
+.support-conversation label { display: grid; gap: 0.5rem; }
+.support-conversation textarea { width: 100%; min-width: 0; padding: 0.6rem; border: 1px solid #8294aa; border-radius: 8px; background: var(--dark-surface, #fff); color: inherit; font: inherit; resize: vertical; }
+
 /* Avaliações compactas permanecem junto da mensagem; a caixa não abre o acervo. */
 .message-feedback { margin: 0.5rem 0 1rem; max-width: 100%; font-size: 0.85rem; }
 .message-feedback .feedback { display: flex; flex-wrap: wrap; gap: 0.4rem; }
