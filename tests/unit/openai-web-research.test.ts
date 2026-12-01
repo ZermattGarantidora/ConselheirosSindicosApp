@@ -61,7 +61,7 @@ describe("Spec 084 — pesquisa OpenAI publicada", () => {
       createOpenAiWebResearchGateway({ apiKey: "synthetic", timeoutMs: 180_001 })
     ).toThrow();
   });
-  it("AC-8402/8303/8306: pesquisa real solicitada recebe apenas tópico público e contabiliza ferramenta", async () => {
+  it("AC-8402/8403/8406: pesquisa real solicitada recebe apenas tópico público e contabiliza ferramenta", async () => {
     const fetch = transport();
     const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch, now: () => date });
     const result = await gateway.generate(input);
@@ -217,7 +217,7 @@ describe("Spec 084 — pesquisa OpenAI publicada", () => {
         data.output[1]!.content![0]!.text += "https://www.gov.br/inventada";
       }
     ]
-  ] as const)("AC-8403/8304: recusa protocolo inválido: %s", (_name, mutate) => {
+  ] as const)("AC-8403/8404: recusa protocolo inválido: %s", (_name, mutate) => {
     const data = webResearchResponse();
     mutate(data);
     expect(() => parseOpenAiWebResearch(data, "official", date)).toThrow();

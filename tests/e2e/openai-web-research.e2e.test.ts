@@ -11,7 +11,7 @@ import { createRetrievalResult } from "../unit/answer-fixtures.js";
 import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 
 describe("Spec 084 — conversa com pesquisa hospedada", () => {
-  it("AC-8402/8305/8306: progresso, journal, isolamento, retomada e recibo sem contexto privado", async () => {
+  it("AC-8402/8405/8406: progresso, journal, isolamento, retomada e recibo sem contexto privado", async () => {
     const persistence = createInMemoryAnswerPersistence();
     const search = vi.fn(async () => createRetrievalResult([]));
     const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
@@ -109,7 +109,7 @@ describe("Spec 084 — conversa com pesquisa hospedada", () => {
       await app.close();
     }
   });
-  it("AC-8404/8306: falha do provedor fica explícita e conserva recibo desconhecido sem fallback", async () => {
+  it("AC-8404/8406: falha do provedor fica explícita e conserva recibo desconhecido sem fallback", async () => {
     const persistence = createInMemoryAnswerPersistence();
     const fetch = vi.fn<typeof globalThis.fetch>(async () => {
       throw new Error("synthetic-failure");
