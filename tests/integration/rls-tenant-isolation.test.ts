@@ -237,14 +237,11 @@ describe("RLS de isolamento por condomínio", () => {
     const changed = createMessageFeedbackService({ journal, store, recipientIds: [outsider] });
     expect(await changed.submit(scope, input)).toEqual(saved);
     expect((await changed.inbox(outsider)).reports).toEqual([]);
-    expect(
-      (
-        await pool.query(
-          "SELECT count(*)::int AS count FROM app.message_feedback_recipients WHERE feedback_id=$1",
-          [saved.feedbackId]
-        )
-      ).rows[0].count
-    ).toBe(6);
+    const recipientCount = await pool.query(
+      "SELECT count(*)::int AS count FROM app.message_feedback_recipients WHERE feedback_id=$1",
+      [saved.feedbackId]
+    );
+    expect(recipientCount.rows[0].count).toBe(6);
     const failing = createMessageFeedbackService({
       journal,
       store,
@@ -253,10 +250,11 @@ describe("RLS de isolamento por condomínio", () => {
     const failedRequest = randomUUID();
     const failedAttempt = failing.submit(scope, { ...input, requestId: failedRequest });
     await expect(failedAttempt).rejects.toMatchObject({ statusCode: 503 });
-    expect(
-      (await pool.query("SELECT id FROM app.message_feedback WHERE request_id=$1", [failedRequest]))
-        .rowCount
-    ).toBe(0);
+    const failedRows = await pool.query(
+      "SELECT id FROM app.message_feedback WHERE request_id=$1",
+      [failedRequest]
+    );
+    expect(failedRows.rowCount).toBe(0);
     expect(await store.inbox(outsider)).toEqual([]);
     await expect(
       service.latest({ ...scope, condominiumId: bosqueId }, id, messageId)
@@ -285,9 +283,8 @@ describe("RLS de isolamento por condomínio", () => {
         );
         const expected = reader === outsider ? 0 : 1;
         expect((await client.query("SELECT * FROM app.message_feedback")).rowCount).toBe(expected);
-        expect(
-          (await client.query("SELECT * FROM app.message_feedback_recipients")).rowCount
-        ).toBe(expected);
+        const recipientRows = await client.query("SELECT * FROM app.message_feedback_recipients");
+        expect(recipientRows.rowCount).toBe(expected);
         expect((await client.query("SELECT * FROM app.conversation_entries")).rowCount).toBe(0);
         expect((await client.query("SELECT * FROM app.documents")).rowCount).toBe(0);
         await client.query("COMMIT");
@@ -306,14 +303,11 @@ describe("RLS de isolamento por condomínio", () => {
     for (const id of reviewers) {
       expect((await service.inbox(id)).reports).toHaveLength(0);
     }
-    expect(
-      (
-        await pool.query(
-          "SELECT count(*)::int AS count FROM app.message_feedback_recipients WHERE feedback_id=$1",
-          [saved.feedbackId]
-        )
-      ).rows[0].count
-    ).toBe(0);
+    const remainingRecipients = await pool.query(
+      "SELECT count(*)::int AS count FROM app.message_feedback_recipients WHERE feedback_id=$1",
+      [saved.feedbackId]
+    );
+    expect(remainingRecipients.rows[0].count).toBe(0);
   });
   it("AC-6808: códigos e aparelhos persistem, respeitam bloqueio/MFA e não concedem provisionamento ao runtime", async () => {
     const secret = "d".repeat(64); // Segredo exclusivamente sintético.
