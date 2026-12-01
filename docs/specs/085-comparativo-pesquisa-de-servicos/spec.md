@@ -1,6 +1,6 @@
 # Spec 085 — Bateria de pesquisa de serviços nas três configurações
 
-**Status:** baseline executada; correção e nova rodada autorizadas  
+**Status:** baseline e segunda rodada executadas; conferência semântica parcial e revisão independente pendentes  
 **Responsável:** engenharia da Alvitra  
 **Atualizado em:** 2026-12-01
 
@@ -134,6 +134,21 @@ Sol 3 com fontes, 16 sem web, 1 falha; híbrido 3 com fontes, 14 sem web, 3 falh
 Falhas: quatro web_source_limit (Luna W01–W04), duas web_source_not_observed (Sol/híbrido W01)
 e duas provider_incomplete (híbrido W15/W20). Estimativa total registrada US$0,430165385.
 Esses números são técnicos; a qualidade semântica das seis respostas não foi aprovada.
+
+## Resultado da segunda rodada
+
+Código avaliado `2640c226a4f7be33186fbf8b1f92d622fe196868`, em checkout limpo e
+processo isolado no Render: 60 chamadas/60 respostas, todas com ferramenta web observada.
+Luna 20/20 com fontes, Sol 18/20 e duas falhas, híbrido 19/20 e uma falha.
+Estimativa total US$1,91987449, sem custo desconhecido nos recibos. As três falhas foram
+`web_source_not_observed` (Sol W04/W06 e híbrido W06), preservadas sem afrouxar validação.
+O híbrido usa Sol na pesquisa; não representa um terceiro modelo.
+
+Conferência autoral leu as 60 saídas e reabriu fontes por amostragem. Identificou afirmação
+de sede sem apoio suficiente em W20/Luna; não é aprovação semântica das 57 respostas.
+Resultados integrais e limites em `docs/reviews/2026-12-01-web-services-correction.md`
+e `reports/web-services/2026-12-01-correction-1.json`. A execução não implantou a candidata;
+revisão independente, correção/verificação do achado e ensaio publicado continuam pendentes.
 
 ## Gate para mudar o status
 

@@ -2540,5 +2540,5 @@ da autorização sintética. Revisão completa/CI da candidata e liberação do 
 |---|---|---|
 | RQ-8406 | AC-8408/8409 | `public-service-research.test.ts`, `openai-web-research.e2e.test.ts`: 20 serviços/casos, canários, localização ausente/ambígua, retomada no chat e negativa de acesso. |
 | RQ-8407 | AC-8410/8412 | `openai-web-research.test.ts`: orçamento web próprio, truncamento explícito, 4/13 fontes, identidade restrita de URL e fonte não observada recusada. |
-| RQ-8501/8502/8503 | AC-8501/8502/8503/8504 | `web-service-comparison.test.ts`, `evals:web-services`: 20 casos × 3 condições, revisão fixa, ferramenta real, fontes, custo e checkpoints; revisão semântica separada. |
+| RQ-8501/8502/8503 | AC-8501/8502/8503/8504 | `web-service-comparison.test.ts`, `evals:web-services`: duas rodadas reais de 60 respostas; correção em 2640c226 com 57 fontes/3 falhas, US$1,91987449. Resultados e conferência amostral em `docs/reviews/2026-12-01-web-services-correction.md`; achado W20/Luna, revisão independente e ensaio publicado pendentes. |
 <!-- end-research-services-20261201 -->
