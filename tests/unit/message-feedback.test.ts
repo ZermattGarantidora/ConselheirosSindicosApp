@@ -39,15 +39,17 @@ describe("avaliação do journal — Spec 082", () => {
     ]);
     expect(feedbackReviewers({})).toEqual([]);
     expect(feedbackReviewers({ ADMIN_USER_IDS: `${syntheticReviewer},${other}` })).toEqual([]);
-    for (const ids of ["", "inválido", `${syntheticReviewer},`, Array(21).fill(other).join(",")])
+    for (const ids of ["", "inválido", `${syntheticReviewer},`, Array(21).fill(other).join(",")]) {
       expect(
         feedbackReviewers({
           FEEDBACK_REVIEWER_USER_IDS: ids,
           FEEDBACK_REVIEWER_USER_ID: syntheticReviewer
         })
       ).toEqual([]);
-    for (const invalid of [null, undefined, {}, [12], []])
+    }
+    for (const invalid of [null, undefined, {}, [12], []]) {
       expect(normalizeFeedbackReviewers(invalid)).toEqual([]);
+    }
   });
   it("AC-8210/8212: seis destinatários, um recibo e replay sem ampliar o histórico", async () => {
     const h = await messageFeedbackHarness();
@@ -99,8 +101,9 @@ describe("avaliação do journal — Spec 082", () => {
         classification: "correct",
         comment: null
       });
-      for (const id of ids.slice(0, 6))
+      for (const id of ids.slice(0, 6)) {
         expect((await service.inbox(id)).reports).toHaveLength(1);
+      }
     } finally {
       await h.app.close();
     }

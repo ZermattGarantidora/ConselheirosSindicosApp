@@ -208,11 +208,12 @@ describe("RLS de isolamento por condomínio", () => {
       metadata: { source: "server" }
     });
     const reviewers = [reviewer, ...Array.from({ length: 5 }, () => randomUUID())];
-    for (const id of reviewers.slice(1))
+    for (const id of reviewers.slice(1)) {
       await pool.query(
         "INSERT INTO app.users (id,auth_subject,status) VALUES ($1,$2,'active')",
         [id, `FICTÍCIO-reviewer-${id}`]
       );
+    }
     const service = createMessageFeedbackService({ journal, store, recipientIds: reviewers });
     const input = {
       entryId: id,
@@ -230,8 +231,9 @@ describe("RLS de isolamento por condomínio", () => {
         recipientIds: reviewers
       }).latest(scope, id, messageId)
     ).toEqual(saved);
-    for (const id of reviewers)
+    for (const id of reviewers) {
       expect((await service.inbox(id)).reports).toEqual([saved]);
+    }
     const changed = createMessageFeedbackService({ journal, store, recipientIds: [outsider] });
     expect(await changed.submit(scope, input)).toEqual(saved);
     expect((await changed.inbox(outsider)).reports).toEqual([]);
@@ -249,9 +251,8 @@ describe("RLS de isolamento por condomínio", () => {
       recipientIds: [reviewer, "ffffffff-ffff-4fff-8fff-ffffffffffff"]
     });
     const failedRequest = randomUUID();
-    await expect(
-      failing.submit(scope, { ...input, requestId: failedRequest })
-    ).rejects.toMatchObject({ statusCode: 503 });
+    const failedAttempt = failing.submit(scope, { ...input, requestId: failedRequest });
+    await expect(failedAttempt).rejects.toMatchObject({ statusCode: 503 });
     expect(
       (await pool.query("SELECT id FROM app.message_feedback WHERE request_id=$1", [failedRequest]))
         .rowCount
@@ -302,8 +303,9 @@ describe("RLS de isolamento por condomínio", () => {
     await expect(service.submit(scope, { ...input, requestId: randomUUID() })).rejects.toThrow();
     expect((await service.inbox(reviewer)).reports).toHaveLength(1);
     await pool.query("DELETE FROM app.conversation_entries WHERE id=$1", [id]);
-    for (const id of reviewers)
+    for (const id of reviewers) {
       expect((await service.inbox(id)).reports).toHaveLength(0);
+    }
     expect(
       (
         await pool.query(

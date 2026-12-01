@@ -75,8 +75,9 @@ function fake(
 }
 describe("persistência e fronteiras SQL do feedback", () => {
   it("AC-8212: grava seis vínculos antes do COMMIT e não os altera no replay", async () => {
-    const recipients = Array.from({ length: 6 }, (_, index) =>
-      `${String(index + 1).repeat(8)}-1111-4111-8111-111111111111`
+    const recipients = Array.from(
+      { length: 6 },
+      (_, index) => `${String(index + 1).repeat(8)}-1111-4111-8111-111111111111`
     );
     const first = fake({ inserted: true });
     await createPostgresMessageFeedbackStore(first.pool).save(scope, {
@@ -109,10 +110,7 @@ describe("persistência e fronteiras SQL do feedback", () => {
     expect(failed.queries.some((q) => q.sql === "COMMIT")).toBe(false);
   });
   it("AC-8210: vínculos têm RLS própria e não concedem leitura de acervo", () => {
-    const sql = readFileSync(
-      "infrastructure/database/049_message_feedback_recipients.sql",
-      "utf8"
-    );
+    const sql = readFileSync("infrastructure/database/049_message_feedback_recipients.sql", "utf8");
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("PRIMARY KEY (feedback_id,recipient_user_id)");
     expect(sql).toContain("recipient_user_id=app.current_user_id()");
