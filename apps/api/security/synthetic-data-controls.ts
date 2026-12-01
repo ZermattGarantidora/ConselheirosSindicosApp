@@ -350,7 +350,8 @@ export function createSyntheticDataControls(options: SyntheticDataControlsOption
       !receipt ||
       !call ||
       receipt.request.scope.userId !== event.userId ||
-      receipt.request.policyRevision !== budgetDigest(event.policyRevision) ||
+      receipt.request.policyRevision !==
+        (event.operationPolicyRevision ?? budgetDigest(event.policyRevision)) ||
       receipt.request.payloadHash !== event.requestHash ||
       call.policyRevision !== event.policyRevision ||
       receipt.currency !== call.currency ||

@@ -34,6 +34,7 @@ export type MaintenanceDecision = Readonly<{
   documentVersionId?: string;
   requestHash?: string;
   policyRevision?: string;
+  operationPolicyRevision?: string;
 }>;
 export type ConsumptionFence = {
   receipts: StoredBudgetReceipt[];
@@ -167,13 +168,20 @@ export function validateMaintenancePlan(
       !uuid.test(event.id) ||
       !policy.allowedActions.includes(event.action) ||
       !keys[event.action] ||
-      !exact(event, keys[event.action]) ||
+      !exact(event, [
+        ...keys[event.action],
+        ...(event.action === "reconcile_hosted_operation" ? ["operationPolicyRevision"] : [])
+      ]) ||
       keys[event.action].some((key) => !(key in event)) ||
       (event.userId !== undefined && !policy.userIds.includes(event.userId)) ||
       (event.condominiumId !== undefined && !policy.condominiumIds.includes(event.condominiumId)) ||
       (event.documentVersionId !== undefined &&
         !policy.documentVersionIds.includes(event.documentVersionId)) ||
       (event.requestHash !== undefined && !digest.test(event.requestHash)) ||
+      (event.operationPolicyRevision !== undefined &&
+        (event.action !== "reconcile_hosted_operation" ||
+          typeof event.operationPolicyRevision !== "string" ||
+          !digest.test(event.operationPolicyRevision))) ||
       (event.policyRevision !== undefined &&
         (!event.policyRevision.trim() || event.policyRevision.length > 160))
     )

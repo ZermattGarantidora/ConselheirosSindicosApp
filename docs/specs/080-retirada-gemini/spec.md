@@ -1,6 +1,6 @@
 # Spec 080 — Retirada operacional da Gemini
 
-**Status:** correção em implementação; substituição publicada pendente  
+**Status:** retirada implementada e publicada para conversa sintética; dados reais bloqueados  
 **Responsável:** engenharia e operação  
 **Atualizado em:** 2026-11-30
 
@@ -90,7 +90,10 @@ Configurações antigas não produzem gateway Gemini; manifesto antigo é recusa
 
 ## 11. Questões em aberto
 
-Credencial/configuração OpenAI no Render, manifesto revisado com a validade já autorizada, prova no destino e revisão da candidata corrigida. Não há data nova autorizada nem dados reais liberados.
+A substituição da conversa foi publicada no commit `c055ec90b53cb75b16cf3990eb1ad13df1aa955f`,
+com configuração/manifesto, revisão, CI e jornada sintética no destino conferidos. Evidências
+em `docs/reviews/2026-11-30-openai-hosted.md`. Formatos hospedados e demais gates das fases do
+piloto continuam próprios; não há data nova autorizada nem dados reais liberados.
 
 ## Gate para mudar o status
 

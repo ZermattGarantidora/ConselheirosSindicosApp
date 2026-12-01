@@ -36,13 +36,22 @@ export function createHostedDocumentProcessingAdapters(
     photoMode?: "visual" | "document";
     callControl?: HostedDocumentCallControl;
     syntheticContractOnly?: boolean;
+    maximumOutputTokens?: number;
+    standardProcessing?: boolean;
   }> = {}
 ): Readonly<{
   ocrAdapter: OcrAdapter;
   imageAnalysisAdapter?: ImageAnalysisAdapter;
   photoOcrAdapter?: OcrAdapter;
 }> {
-  if (!options.apiKey?.trim() || !hostedDocumentTransportConfigured(options))
+  const maximumOutputTokens = options.maximumOutputTokens ?? hostedOcrLimits.maximumOutputTokens;
+  if (
+    !options.apiKey?.trim() ||
+    !hostedDocumentTransportConfigured(options) ||
+    !Number.isInteger(maximumOutputTokens) ||
+    maximumOutputTokens < 1 ||
+    maximumOutputTokens > hostedOcrLimits.maximumOutputTokens
+  )
     return Object.freeze({ ocrAdapter: unavailableOcrAdapter });
   const executor = createHostedDocumentExecutor({
     ...(options.callControl === undefined ? {} : { callControl: options.callControl }),
@@ -57,7 +66,8 @@ export function createHostedDocumentProcessingAdapters(
   const ocr = createOpenAiOcrAdapter({
     ...transportOptions,
     model: ocrModel,
-    maximumOutputTokens: hostedOcrLimits.maximumOutputTokens,
+    maximumOutputTokens,
+    standardProcessing: options.standardProcessing === true,
     timeoutMs: hostedOcrLimits.timeoutMs,
     requireCompletedResponse: true
   });
@@ -113,9 +123,13 @@ export function createHostedDocumentProcessingAdapters(
               payloadSha256: createHash("sha256").update(converted).digest("hex"),
               inputBytes: converted.length,
               pageCount,
-              maximumOutputTokens: hostedOcrLimits.maximumOutputTokens,
+              maximumOutputTokens,
               processorVersion:
-                purpose === "photo_ocr" ? "photo-pdf-v1/ocr-pages-v1" : "ocr-pages-v1"
+                options.standardProcessing === true
+                  ? `${purpose === "photo_ocr" ? "photo-pdf-v1/" : ""}ocr-pages-v2/standard-low-${maximumOutputTokens}`
+                  : purpose === "photo_ocr"
+                    ? "photo-pdf-v1/ocr-pages-v1"
+                    : "ocr-pages-v1"
             },
             async (signal) => {
               return validate(await ocr.recognize({ ...input, content: converted, signal }));
