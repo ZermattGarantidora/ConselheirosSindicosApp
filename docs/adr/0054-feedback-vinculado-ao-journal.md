@@ -27,3 +27,20 @@ no CI, sem segredo, dado real ou serviço de produção. Não se introduz proved
 A continuação de 01/12 autoriza validação e publicação. Ausência de integração SQL executada,
 CI ou revisão da candidata final bloqueia ativação. A migration 047 é aditiva e não depende
 da 046 de orçamento, que pertence a outra decisão e não é incluída nesta candidata.
+
+## Continuação — seis administradores com códigos próprios (01/12/2026)
+
+O titular autorizou seis contas administrativas e recepção pelos seis. A configuração privada
+explícita `FEEDBACK_REVIEWER_USER_IDS` substitui a escolha singular, com validação integral,
+normalização e limite de 20 destinatários. A configuração antiga permanece compatível; uma
+lista explícita inválida não recua para uma conta antiga nem escolhe a primeira silenciosamente.
+
+A migration 049 acrescenta vínculos normalizados entre recibo e destinatários, com FK/cascata,
+RLS forçada e somente SELECT/INSERT ao runtime. A coluna singular permanece para compatibilidade
+com o código anterior; no novo fluxo é apenas o primeiro vínculo normalizado e não dá privilégio
+diferente. Recibo e vínculos são gravados atomicamente. Replay não altera destino e não duplica
+comentário. Alterar a configuração não redistribui automaticamente o histórico.
+
+Cada leitura usa a identidade autenticada do próprio administrador. Não há impersonação,
+BYPASSRLS, leitura de conversas/documentos, credencial coletiva, novo painel, provedor ou serviço.
+Contas/códigos reais são provisionados somente na operação privada após os gates, nunca no CI.

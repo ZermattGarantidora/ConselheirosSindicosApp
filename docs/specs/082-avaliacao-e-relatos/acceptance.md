@@ -11,7 +11,7 @@
 - **AC-8205 / RQ-8203:** recarga recupera classificação/comentário próprios por ID; setup vinculado
   ao chat conserva referência estável; PostgreSQL usa contexto/RLS, rollback e COMMIT antes de ACK.
 - **AC-8206 / RQ-8204:** somente destinatário configurado lê a caixa; cabeçalho forjado em modo
-  autenticado é ignorado; ausência/ambiguidade desabilita; conta manager comum não ganha acesso.
+  autenticado é ignorado; ausência/ambiguidade da configuração singular desabilita; conta manager comum não ganha acesso.
   Startup persistente preserva o destinatário e o adaptador durável ao compor também a pesquisa
   pública, sem chamada externa no startup.
 - **AC-8207 / RQ-8204:** caixa paginada contém somente relatos enviados, data, classe e IDs opacos,
@@ -24,3 +24,17 @@
   idempotência, revogação, leitura privada sem acesso ao acervo e exclusão em cascata.
   CI e revisão aprovam a revisão final antes de integração; a publicação exercita o fluxo
   com relato fictício, sem IA ou canais externos.
+
+- **AC-8210 / RQ-8205:** seis códigos autenticam seis contas distintas; uma única avaliação
+  enviada fica legível pelos seis destinatários explicitamente configurados e não por uma
+  sétima conta. Cada sessão conserva a própria identidade; nenhum administrador lê o journal,
+  documentos ou fontes do síndico por receber o relato.
+- **AC-8211 / RQ-8205:** lista explícita vazia, inválida ou acima do limite nega recepção,
+  inclusive quando a variável singular é válida. UUIDs repetidos não duplicam recibos/vínculos;
+  lista genérica ADMIN_USER_IDS com vários IDs não habilita a caixa por si só.
+- **AC-8212 / RQ-8205:** replay após mudança de configuração conserva destinatários originais;
+  conta removida não acessa a caixa; nova conta não recebe histórico automaticamente. Falha ao
+  persistir qualquer vínculo faz rollback de todo o recibo, sem ACK parcial.
+- **AC-8213 / RQ-8205:** lote operacional só entrega credenciais após COMMIT; falha de conta,
+  código ou COMMIT não produz arquivo de códigos ativos nem saída com credenciais. Nenhum
+  dado real entra nos testes; configuração real é operacional e privada.
