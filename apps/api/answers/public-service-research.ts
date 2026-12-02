@@ -19,7 +19,7 @@ const municipalityNames = [...municipalitiesByName.keys()]
   .join("|");
 const locationSuffix = `(?:\\s*[-,/]?\\s*(${states})\\b)?[.!?\\s]*`;
 const locationInQuestion = new RegExp(
-  `(?:^|\\b(?:em|para|e|ou)\\s+|\\b(?:empresas?|prestadores?)\\s+de\\s+)(${municipalityNames})${locationSuffix}(?=$|[\\s,])`,
+  `(?:^|[,;]\\s*|\\b(?:em|para|e|ou)\\s+|\\b(?:empresas?|prestadores?)\\s+de\\s+)(${municipalityNames})${locationSuffix}(?=$|[\\s,])`,
   "gu"
 );
 const isolatedLocation = new RegExp(`^(?:em\\s+)?(${municipalityNames})${locationSuffix}$`, "gu");
@@ -86,9 +86,19 @@ function locations(question: string, alone = false) {
 }
 
 const researchRefusal =
-  /\b(?:nao|nunca|jamais)\s+(?:(?:me|nos|voce|deve|devera|precisa|preciso|quero|queremos|desejo|autorizo|faca|realize|que|de)\s+){0,4}(?:pesquis|busc|consult|procur|indiqu|indic|recomend|contrat)|\bsem\s+(?:pesquis|busc|consult|procur|indic|recomend|contrat)/u;
+  /\b(?:nao|nunca|jamais)\s+(?:(?:me|nos|voce|deve|devera|precisa|preciso|quero|queremos|desejo|autorizo|faca|realize|que|de)\s+){0,4}(?:pesquis|busc|consult|procur|indiqu|indic|recomend)|\bsem\s+(?:pesquis|busc|consult|procur|indic|recomend)/u;
 const documentaryReference =
   /\b(?:pdfs?|documentos?|arquivos?|contratos?|notas? fiscais?|atas?|regimentos?|convencao|convencoes|balancetes?)\b|enviad|anexad/u;
+
+function refusesResearch(text: string): boolean {
+  return (
+    researchRefusal.test(text) ||
+    (/\b(?:nao|sem)\s+contrat/u.test(text) &&
+      !/\b(?:pesquise|pesquisar|busque|buscar|procure|procurar|consulte|indique|indicar|recomende|quem|quais)\b/u.test(
+        text
+      ))
+  );
+}
 
 export function isBareWebResearchRequest(question: string): boolean {
   return /^(?:por favor[, ]+)?(?:pesquise|pesquisar|busque|buscar|procure|consulte)\s+(?:na|a)\s+(?:internet|web)[.!?\s]*$/u.test(
@@ -102,7 +112,7 @@ export function isPublicServiceLocationReply(question: string): boolean {
 
 export function publicServiceResearchRequest(question: string) {
   const text = normalize(question);
-  if (researchRefusal.test(text)) return undefined;
+  if (refusesResearch(text)) return undefined;
   if (documentaryReference.test(text)) return undefined;
   if (
     !/\b(?:empresas?|prestadores?|indique|indicar|recomende|contratar|quem faz|pesquise|pesquisar|busque|buscar|procure|procurar|jardineiros?|encanadores?|eletricistas?)\b/u.test(
@@ -110,18 +120,25 @@ export function publicServiceResearchRequest(question: string) {
     )
   )
     return undefined;
-  let selected = services.filter(
-    (service) =>
-      service.pattern.test(text) &&
-      !new RegExp(
-        `\\b(?:sem|exceto|menos)\\s+(?:(?:servicos? de|de|a|o)\\s+)?(?:${service.pattern.source})`,
-        "u"
-      ).test(text)
+  const requestedServices = services.reduce(
+    (remaining, service) =>
+      remaining.replace(
+        new RegExp(
+          `\\b(?:sem|exceto|menos)\\s+(?:(?:servicos? de|de|a|o)\\s+)?(?:${service.pattern.source})`,
+          "gu"
+        ),
+        " "
+      ),
+    text
   );
+  let selected = services.filter((service) => service.pattern.test(requestedServices));
   // Limpeza especializada não vira também um pedido de limpeza geral.
   const independentCleaning = selected
     .filter((service) => service !== services[4] && /limpeza|piscinas/.test(service.label))
-    .reduce((rest, service) => rest.replace(new RegExp(service.pattern.source, "gu"), " "), text);
+    .reduce(
+      (rest, service) => rest.replace(new RegExp(service.pattern.source, "gu"), " "),
+      requestedServices
+    );
   if (!services[4].pattern.test(independentCleaning))
     selected = selected.filter((service) => service !== services[4]);
   if (selected.length === 0) return undefined;
@@ -166,7 +183,7 @@ export function publicWebResearchPlan(
   question: string
 ): Readonly<{ topic: string; sourcePolicy: "official" | "providers" }> | undefined {
   const text = normalize(question);
-  if (researchRefusal.test(text)) return undefined;
+  if (refusesResearch(text)) return undefined;
   if (documentaryReference.test(text) && services.some((service) => service.pattern.test(text)))
     return undefined;
   const request = publicServiceResearchRequest(question);

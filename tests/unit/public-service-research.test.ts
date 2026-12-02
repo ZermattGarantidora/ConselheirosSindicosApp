@@ -70,6 +70,7 @@ describe("RQ-6504 — descoberta pública de prestadores", () => {
     "Palmas",
     "Curitiba SP",
     "Rio Branco AC e Rio Branco do Sul PR",
+    "Curitiba PR, Pinhais PR",
     "São José dos Pinhais PR e Curitiba PR"
   ])("AC-8413: UF incorreta/homônimo/múltiplas cidades não escolhem prefixo: %s", (location) => {
     expect(publicWebResearchPlan(`Pesquise empresas de jardinagem em ${location}`)).toBeUndefined();
@@ -81,6 +82,7 @@ describe("RQ-6504 — descoberta pública de prestadores", () => {
     "Não indique empresas de limpeza em Curitiba PR",
     "Não me recomende jardineiros em Curitiba PR",
     "Não quero que você pesquise empresas de jardinagem em Curitiba PR",
+    "Não contratar empresas de limpeza em Curitiba PR",
     "Sem indicação de empresas de jardinagem em Curitiba PR",
     "Quais empresas de limpeza foram aprovadas na ata em Curitiba PR?",
     "Quais prestadores de jardinagem constam no regimento em Curitiba PR?",
@@ -101,7 +103,9 @@ describe("RQ-6504 — descoberta pública de prestadores", () => {
   it.each([
     "Sem preferência, indique empresas de jardinagem em Curitiba PR",
     "Pesquise jardinagem em Curitiba PR, sem pressa",
-    "Não invente preços: pesquise empresas de jardinagem em Curitiba PR"
+    "Não invente preços: pesquise empresas de jardinagem em Curitiba PR",
+    "Pesquise empresas de jardinagem em Curitiba PR, sem contratar ninguém",
+    "Pesquise empresas de jardinagem em Curitiba PR, mas não contratar agora"
   ])("AC-8413: restrição de forma não nega pesquisa pedida: %s", (question) => {
     expect(publicWebResearchPlan(question)?.topic).toContain("jardinagem");
   });
@@ -122,6 +126,13 @@ describe("RQ-6504 — descoberta pública de prestadores", () => {
     expect(
       publicWebResearchPlan("Indique limpeza de fachadas em Curitiba PR")?.topic
     ).not.toContain("áreas comuns");
+  });
+  it("AC-8413: exclusão especializada não exclui a limpeza solicitada", () => {
+    const plan = publicWebResearchPlan(
+      "Indique empresas de limpeza em Curitiba PR, sem limpeza de fachadas"
+    );
+    expect(plan?.topic).toContain("limpeza de condomínios e áreas comuns");
+    expect(plan?.topic).not.toContain("fachadas");
   });
   it.each(serviceCases)(
     "AC-8408: $id reconhece serviço e município sem exportar texto livre",

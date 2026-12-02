@@ -1,10 +1,12 @@
 # Integração da pesquisa pública — 02/12/2026
 
 Status: candidata em revisão independente; CI final e ensaio publicado pendentes.
-PR: https://github.com/ZermattGarantidora/ConselheirosSindicosApp/pull/31.
+PR de correções: https://github.com/ZermattGarantidora/ConselheirosSindicosApp/pull/34.
 Base histórica: 20129ae06818b171e9cbe39a149b697aab0c29ac.
 Head anterior: fbaf17895a6c47df992864897a342e1ee0009d82.
-Main incorporada: fd6424d2363f84e938ac879b7ebd5c0901704c3e (PR 30).
+Base da continuação: c34ad3af8f38c47c77cbfdd31182b03b0b733bb7 (PR 31 integrada).
+Preservado o merge concorrente ad4954a7068aacd869579657ffd0d1a48e6e9493,
+que incorporou fd6424d2363f84e938ac879b7ebd5c0901704c3e (PR 30).
 
 ## Autorização e revisão
 
@@ -34,17 +36,31 @@ a causa foi corrigida, preservando o teste e os temas oficiais gerais.
 
 A única sobreposição com as mudanças da PR 30 é docs/quality/traceability.md: dois blocos
 acrescentados depois da mesma base. A composição conserva integralmente o texto da main e
-o bloco de pesquisa. Os outros arquivos da PR 30 usam seus blobs exatos. O merge de ramo
-preserva os dois pais; não substitui alterações de administradores por cópias locais.
+o bloco de pesquisa. Os outros arquivos da PR 30 usam seus blobs exatos. O merge concorrente
+foi preservado como ancestral; não se substituem alterações de administradores por cópias locais.
 O checkout compartilhado continua com trabalho de outras frentes; só arquivos desta tarefa
 são exportados para a candidata.
 
 ## Evidências e limites
 
-Os testes focados de pesquisa passaram após a ampliação de casos: 178 testes;
-cobertura statements/branches/functions/lines: 95,63/92,75/100/97,96%. Typecheck e lint passaram.
+Os testes focados de pesquisa passaram após a ampliação de casos: 183 testes;
+cobertura statements/branches/functions/lines: 95,68/92,78/100/97,98%. Lint passou.
+Typecheck passou antes de alterações concorrentes de Word; execução local posterior apontou
+erro em tests/e2e/word-pdf-preview.e2e.test.ts, ausente desta candidata. A CI isolada do head
+e7e3da390d63643429ef38491b52e3ada6b96bdd passou em quality e feedback-postgres, incluindo
+check/cobertura global e SQL efêmero; a atualização posterior exige seus próprios checks.
 A candidata final exige nova CI, cobertura global e re-review independente antes de merge.
 Não houve exclusão de cobertura em produção, dependência, migration nova ou acesso ao banco.
+
+A re-revisão acrescentou casos de pesquisa explicitamente pedida sem contratar ninguém,
+exclusão de limpeza de fachadas sem excluir a limpeza geral e cidades separadas por vírgula.
+Os três foram corrigidos com regressões, preservando recusa de pesquisa e localização ambígua.
+O teste de strings do prompt verifica somente contrato, não correção semântica de W20.
+
+Tentativas de prova no destino nesta sessão: controle do navegador indisponível (native pipe),
+DNS externo indisponível no shell local e leitura web dos endpoints públicos indisponível.
+Isso não prova indisponibilidade da Alvitra. A conexão Render foi sugerida, ainda sem
+confirmação de instalação/conexão. Nenhuma prova publicada foi fabricada; o gate continua pendente.
 
 A bateria anterior de 60 respostas avalia 2640c226a4f7be33186fbf8b1f92d622fe196868:
 57 com fontes observadas/3 recusas, estimativa US$1,91987449. Não foi repetida nem reclassificada
