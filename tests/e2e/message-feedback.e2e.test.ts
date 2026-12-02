@@ -1,11 +1,112 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { messageFeedbackHarness, syntheticReviewer } from "../fixtures/message-feedback.js";
+import { createLocalAccessCodeService } from "../../apps/api/identity/local-access-code-store.js";
 import { createApi } from "../../apps/api/app/create-api.js";
 import { createInMemoryAccountAuth } from "../../apps/api/identity/account-auth.js";
 import { createDevelopmentIdentityRepository } from "../../apps/api/identity/development-identity-repository.js";
 
 describe("fluxo HTTP de relatos privados — Spec 082", () => {
+  it("AC-8210: seis códigos e cookies próprios leem o mesmo relato sem abrir o acervo", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "alvitra-feedback-admins-"));
+    const auth = await createLocalAccessCodeService(directory);
+    const h = await messageFeedbackHarness();
+    const ids = Array.from({ length: 6 }, () => randomUUID());
+    const app = createApi({
+      membershipRepository: h.memberships,
+      chatRepository: h.chats,
+      conversationStore: h.journal,
+      messageFeedbackStore: h.feedback,
+      feedbackReviewerUserIds: ids,
+      accessCodeAuth: auth,
+      secureCookies: true
+    });
+    try {
+      const codes: string[] = [];
+      for (const id of ids) codes.push(await auth.provision(id));
+      expect(new Set(codes).size).toBe(6);
+      async function login(code: string, userId: string) {
+        const result = await app.inject({
+          method: "POST",
+          url: "/v1/access/login",
+          payload: { code }
+        });
+        expect(result.statusCode).toBe(200);
+        expect(result.json().userId).toBe(userId);
+        expect(String(result.headers["set-cookie"])).toContain("HttpOnly");
+        expect(String(result.headers["set-cookie"])).toContain("Secure");
+        return String(result.headers["set-cookie"]).split(";")[0]!;
+      }
+      const managerCookie = await login(await auth.provision(h.scope.userId), h.scope.userId);
+      const entry = h.entries[0]!;
+      const response = await app.inject({
+        method: "POST",
+        url: `/v1/chat/messages/${entry.messages[1]!.id}/feedback`,
+        headers: { cookie: managerCookie },
+        payload: {
+          scope: h.scope,
+          entryId: entry.id,
+          requestId: randomUUID(),
+          classification: "incorrect",
+          comment: "FICTÍCIO. Relato para seis administradores."
+        }
+      });
+      expect(response.statusCode).toBe(201);
+      const cookies: string[] = [];
+      for (const [index, id] of ids.entries()) {
+        const cookie = await login(codes[index]!, id);
+        cookies.push(cookie);
+        const inbox = await app.inject({
+          method: "GET",
+          url: "/v1/chat/feedback-inbox",
+          headers: { cookie }
+        });
+        expect(inbox.statusCode).toBe(200);
+        expect(inbox.json().reports).toHaveLength(1);
+        expect(inbox.json().reports[0].feedbackId).toBe(response.json().feedbackId);
+        expect(inbox.body).not.toContain("Mensagem privada sintética");
+        expect(inbox.body).not.toContain(h.scope.userId);
+        expect(
+          (
+            await app.inject({
+              method: "GET",
+              url: "/v1/condominiums/alameda/documents",
+              headers: { cookie }
+            })
+          ).statusCode
+        ).toBe(403);
+      }
+      expect(new Set(cookies).size).toBe(6);
+      const outsider = randomUUID();
+      const outsiderCookie = await login(await auth.provision(outsider), outsider);
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/v1/chat/feedback-inbox",
+            headers: { cookie: outsiderCookie, "x-development-user-id": ids[0]! }
+          })
+        ).statusCode
+      ).toBe(403);
+      await auth.provision(ids[0]!);
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/v1/chat/feedback-inbox",
+            headers: { cookie: cookies[0]! }
+          })
+        ).statusCode
+      ).toBe(401);
+    } finally {
+      await app.close();
+      await h.app.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
   it("reutiliza answers e cobre falas auxiliares e histórico com vínculo exato", async () => {
     const h = await messageFeedbackHarness(),
       headers = { "x-development-user-id": "sindico-demo" };

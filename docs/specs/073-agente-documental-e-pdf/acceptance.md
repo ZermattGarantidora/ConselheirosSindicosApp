@@ -78,3 +78,6 @@ Estado consolidado e evidências por critério: [matriz de aceitação](matriz-a
 - **AC-7362:** redação e conferência usam somente Responses/OpenAI, prompts/schemas existentes, store:false e ferramentas vazias. Saída parcial, recusa, JSON inválido, excesso, timeout ou cancelamento falha sem retry/fallback.
 - **AC-7363:** duas reservas de R$5 usam o mesmo ledger BRL e revisão parental; limite, revogação entre reserva/despacho, erro de banco e repetição/instância nova não produzem envio extra ou cota nova. Identidade não muda com revisão/payload.
 - **AC-7364:** fluxo hospedado sintético prepara proposta, confere separadamente, recebe aceite, permite edição e só entrega PDF da versão confirmada. Novo processo lê o salvo sem modelo; outro usuário/chat e fonte alterada são negados. Prova publicada e qualidade real são registradas separadamente de mocks.
+  `persistent-startup.test.ts` verifica também autoria hospedada, pesquisa pública e seis
+  administradores de relatos/suporte na mesma composição, sem IA no startup; manifesto filho
+  inválido falha antes dos pools/listener (AC-7361).

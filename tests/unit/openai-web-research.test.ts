@@ -17,12 +17,71 @@ const input: AnswerGatewayInput = {
   task: "grounded_answer",
   riskClass: "high",
   evidence: [],
-  budget: { maximumOutputTokens: 800, maximumCostMicrounits: 100_000 }
+  budget: { maximumOutputTokens: 4000, maximumCostMicrounits: 100_000 }
 };
 const transport = (value: unknown = webResearchResponse(), status = 200) =>
   vi.fn<typeof globalThis.fetch>(async () => new Response(JSON.stringify(value), { status }));
 
 describe("Spec 084 — pesquisa OpenAI publicada", () => {
+  it("AC-8412: preserva fontes extras verificadas e limita a doze URLs", () => {
+    const response = (count: number) => {
+      const data = webResearchResponse();
+      const text = Array.from(
+        { length: count },
+        (_, i) => `Empresa sintética ${i + 1} [${i + 1}].`
+      ).join(" ");
+      const urls = Array.from(
+        { length: count },
+        (_, i) => `https://prestador-ficticio.example.com/fonte-${i + 1}`
+      );
+      data.output[0]!.action!.sources = urls.map((url) => ({ type: "url", url }));
+      data.output[1]!.content![0]!.text = text;
+      data.output[1]!.content![0]!.annotations = urls.map((url, i) => ({
+        type: "url_citation",
+        start_index: text.indexOf(`[${i + 1}]`),
+        end_index: text.indexOf(`[${i + 1}]`) + `[${i + 1}]`.length,
+        url,
+        title: "Fonte sintética"
+      }));
+      return data;
+    };
+    expect(parseOpenAiWebResearch(response(4), "providers", date)).toContain("Fonte 4");
+    expect(() => parseOpenAiWebResearch(response(13), "providers", date)).toThrowError(
+      expect.objectContaining({ code: "web_source_limit" })
+    );
+  });
+  it("AC-8412: identidade ignora apenas utm/fragmento e publica URL observada", () => {
+    const source = "https://prestador-ficticio.example.com/servicos?id=7&utm_source=openai#servico";
+    const data = webResearchResponse(source);
+    data.output[1]!.content![0]!.annotations[0]!.url =
+      "https://prestador-ficticio.example.com/servicos?id=7&utm_campaign=busca#outra-secao";
+    expect(parseOpenAiWebResearch(data, "providers", date)).toContain(`](${source})`);
+    for (const different of [
+      "https://prestador-ficticio.example.com/outra?id=7",
+      "https://prestador-ficticio.example.com/servicos?id=8"
+    ]) {
+      data.output[1]!.content![0]!.annotations[0]!.url = different;
+      expect(() => parseOpenAiWebResearch(data, "providers", date)).toThrow();
+    }
+  });
+  it("AC-8410: truncamento tem diagnóstico específico e conserva tokens sem retry", async () => {
+    const data = {
+      ...webResearchResponse(),
+      status: "incomplete",
+      incomplete_details: { reason: "max_output_tokens" }
+    };
+    const fetch = transport(data);
+    const gateway = createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch });
+    const error = await gateway.generate(input).catch((error: unknown) => error);
+    expect(error).toMatchObject({ code: "web_output_token_limit" });
+    expect(gatewayErrorTelemetry(error)).toMatchObject({
+      status: "failed",
+      outputTokens: 30,
+      errorCode: "web_output_token_limit",
+      webSearchAccounting: { estimatedTotalCostUsd: null }
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
   it("AC-8401: habilita produção sem Codex, respeita pausa e não chama provedor no startup", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -71,7 +130,7 @@ describe("Spec 084 — pesquisa OpenAI publicada", () => {
     expect(body).toMatchObject({
       store: false,
       max_tool_calls: 6,
-      max_output_tokens: 800,
+      max_output_tokens: 4000,
       tool_choice: "required",
       include: ["web_search_call.action.sources"],
       tools: [

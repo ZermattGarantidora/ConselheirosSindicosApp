@@ -77,9 +77,9 @@ export function createPostgresMessageFeedbackStore(
           [value.entryId, scopeKey(scope), value.messageId]
         );
         if (entry.rowCount !== 1) throw new ConversationStoreError(404);
-        await client.query(
+        const inserted = await client.query(
           `INSERT INTO app.message_feedback (id,entry_id,message_id,user_id,recipient_user_id,request_id,input_hash,classification,comment,created_at)
-         VALUES ($1,$2,$3,app.current_user_id(),$4,$5,$6,$7,$8,$9) ON CONFLICT (user_id,request_id) DO NOTHING`,
+         VALUES ($1,$2,$3,app.current_user_id(),$4,$5,$6,$7,$8,$9) ON CONFLICT (user_id,request_id) DO NOTHING RETURNING id`,
           [
             value.feedbackId,
             value.entryId,
@@ -92,6 +92,13 @@ export function createPostgresMessageFeedbackStore(
             value.createdAt
           ]
         );
+        if (inserted.rowCount === 1 && value.recipientIds !== undefined) {
+          for (const recipientId of value.recipientIds)
+            await client.query(
+              "INSERT INTO app.message_feedback_recipients (feedback_id,recipient_user_id) VALUES ($1,$2)",
+              [value.feedbackId, recipientId]
+            );
+        }
         const saved = (
           await client.query<Row>(
             "SELECT * FROM app.message_feedback WHERE user_id=app.current_user_id() AND request_id=$1",
@@ -123,7 +130,10 @@ export function createPostgresMessageFeedbackStore(
         const [time, id] = before?.split("|") ?? [];
         const result = await client.query<Row>(
           `SELECT id,entry_id,message_id,user_id,recipient_user_id,request_id,input_hash,classification,comment,created_at
-         FROM app.message_feedback WHERE recipient_user_id=app.current_user_id() AND classification IN ('incomplete','incorrect')
+         FROM app.message_feedback WHERE (recipient_user_id=app.current_user_id()
+           OR EXISTS (SELECT 1 FROM app.message_feedback_recipients r
+             WHERE r.feedback_id=app.message_feedback.id AND r.recipient_user_id=app.current_user_id()))
+         AND classification IN ('incomplete','incorrect')
          AND ($1::timestamptz IS NULL OR (created_at,id)<($1::timestamptz,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT 51`,
           [time ?? null, id ?? null]
         );

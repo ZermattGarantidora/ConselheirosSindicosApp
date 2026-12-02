@@ -1,8 +1,8 @@
 # Spec 082 — Avaliação por mensagem e relatos privados
 
-**Status:** implementada; atualizada com a main da pesquisa pública e em revalidação; ativação do destinatário aguarda a criação da conta administradora
+**Status:** base individual implementada; ampliação para seis administradores em preparação, sem ativação no destino
 **Responsável:** produto, engenharia e segurança
-**Atualizado em:** 2026-12-01
+**Atualizado em:** 2026-12-02
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -65,13 +65,16 @@ sem enviar relatos à pesquisa ou substituir os adaptadores/autorização de uma
 
 ## 5. Fora do escopo
 
-Dashboard, cadastro de administradores, e-mail, WhatsApp, notificações externas, treinamento,
+Dashboard, cadastro público de administradores, e-mail, WhatsApp, notificações externas, treinamento,
 alteração automática de resposta/documento/prompt, IA externa e dados reais em ensaios.
 
 ## 6. Pré-condições
 
 Specs 001/016/058/068, ADRs 0005/0014/0037. Sessão real para recepção persistente. O destinatário
 é `FEEDBACK_REVIEWER_USER_ID` ou o único UUID de `ADMIN_USER_IDS` já configurado no servidor.
+A lista explícita `FEEDBACK_REVIEWER_USER_IDS` habilita vários destinatários com igual acesso;
+se presente, substitui a configuração singular. Lista vazia, inválida ou com mais de 20 UUIDs
+nega toda a recepção, sem escolher uma conta por inferência.
 Ausência/ambiguidade desabilita a recepção e impede prometer entrega. Identidade nunca é inferida
 por nome/e-mail, ordem de cadastro, papel manager ou dado enviado pelo navegador.
 
@@ -102,13 +105,38 @@ Não copiar texto de resposta, pergunta, fonte ou documento para a caixa de rela
 
 ### RQ-8204 — Caixa privada para triagem humana
 
-Somente a conta destinatária autenticada lê comentários enviados como incompleto/incorreto,
+Somente uma conta destinatária autenticada e explicitamente configurada lê comentários enviados como incompleto/incorreto,
 data, classificação, recibo e IDs opacos de mensagem/entrada. Correto não entra na caixa.
-Leitura paginada, no-store, texto escapado. Configuração vazia/múltipla e conta comum negam por
+Leitura paginada, no-store, texto escapado. Configuração vazia/inválida e conta comum negam por
 padrão, sem revelar destinatário. Nenhuma permissão do acervo ou papel de domínio é ampliada.
 O envio declara a finalidade de revisão humana e evita dados pessoais desnecessários. Não há
 correção automática nem promessa de prazo. A identidade já configurada é reutilizada apenas
 como destinatária de relatos, sem restaurar a área administrativa anterior.
+
+### RQ-8205 — Seis acessos administrativos independentes
+
+Decisão explícita de 01/12/2026: emitir seis contas administrativas separadas das contas dos
+síndicos; os seis administradores podem ler os relatos de erro. Cada conta tem UUID, código
+e sessões próprios, emitidos pelo operador com o mecanismo da Spec 068. Não criar vínculo a
+condomínio, reutilizar conta de síndico ou compartilhar credencial entre administradores.
+
+O servidor lê a lista privada explícita `FEEDBACK_REVIEWER_USER_IDS`, normaliza UUIDs, remove
+duplicatas e exige entre 1 e 20 contas válidas. A lista explícita tem precedência; se inválida
+ou vazia, não cai na configuração singular. `ADMIN_USER_IDS` com vários IDs continua insuficiente
+sozinho para conceder recepção. A lista nunca vem de headers, nomes ou payload do navegador.
+
+Uma avaliação permanece um único recibo; a mesma transação grava os vínculos aos destinatários
+configurados. RLS permite a cada administrador ler somente os relatos a ele destinados, sem
+ler journal/acervo e sem adotar a identidade de outro administrador. Repetir a mesma requisição
+não altera seus destinatários originais. Retirar uma conta da configuração nega a caixa no
+servidor; bloquear a conta ou revogar sua sessão nega a autenticação. Acrescentar destinatários
+não redistribui relatos históricos silenciosamente. Correto não cria vínculos de recepção.
+Excluir um administrador não exclui o relato comum aos demais: a referência singular legada
+pode ficar nula e os vínculos dos outros destinatários continuam preservados.
+
+O provisionamento operacional entrega cada credencial somente após gravação confirmada. Códigos e UUIDs
+reais não entram no repositório, CI, logs, fixtures ou evals. Geração local sem conexão não
+constitui código ativado. Publicação e teste dos seis logins continuam necessários.
 
 ## 8. Contratos
 
@@ -135,9 +163,9 @@ melhora a métrica de respostas aprovadas sem introduzir módulo paralelo.
 
 ## 11. Questões em aberto
 
-O titular confirmou que a conta administradora ainda será criada. A recepção está preparada;
-seu destinatário será configurado somente após a criação da conta, sem escolher outro usuário
-pela ordem ou papel manager. Não são necessários outros dados dessa conta agora. A validação SQL e
+O titular confirmou que as contas administradoras ainda serão criadas. A recepção está preparada;
+os seis destinatários serão configurados somente após criar contas e códigos individuais,
+sem escolher outro usuário pela ordem ou papel manager. Não são necessários outros dados dessas contas agora. A validação SQL e
 a publicação foram autorizadas na continuação de 01/12. Não há contratação nem
 mudança do piloto (20 síndicos, 45 dias desde abertura validada; apresentação em 04/12).
 

@@ -4,7 +4,8 @@ import type { Pool, PoolClient } from "pg";
 import { createPostgresSupportChatStore } from "../../apps/api/support/postgres-support-chat.js";
 import {
   assertSupportChatReady,
-  supportRecipientFromEnvironment
+  supportRecipientFromEnvironment,
+  supportRecipientsFromEnvironment
 } from "../../apps/api/support/support-startup.js";
 import {
   SupportChatError,
@@ -63,6 +64,7 @@ it("AC-8304: scoped reads, inbox and history use runtime, bound values, COMMIT a
         : []
   }));
   expect(await h.store.find(user, thread.id, condo)).toEqual(thread);
+  expect(await h.store.findParticipant(user, condo)).toEqual(thread);
   expect(await h.store.inbox(recipient)).toEqual([thread]);
   expect(await h.store.inbox(recipient, `${thread.createdAt}|${thread.id}`)).toEqual([thread]);
   expect(
@@ -82,8 +84,9 @@ it("AC-8304: scoped reads, inbox and history use runtime, bound values, COMMIT a
   expect(h.query).toHaveBeenCalledWith(expect.stringContaining("set_config"), [recipient, ""]);
   expect(h.query.mock.calls.some(([sql]) => sql.includes(message.text))).toBe(false);
   expect(h.query).toHaveBeenCalledWith("COMMIT");
-  expect(h.release).toHaveBeenCalledTimes(5);
+  expect(h.release).toHaveBeenCalledTimes(6);
   expect(await mock().store.find(user, thread.id, condo)).toBeUndefined();
+  expect(await mock().store.findParticipant(user, condo)).toBeUndefined();
 });
 it("AC-8303/04: append checks immutable scope and returns the persisted result, including replay", async () => {
   const h = mock((sql) => ({
@@ -192,4 +195,73 @@ it("AC-8305: startup requires the observed RLS/grants/account result, never sile
   await expect(assertSupportChatReady(bad.pool, recipient)).rejects.toThrow("banco não comprovou");
   expect(bad.release).toHaveBeenCalledOnce();
   expect(new SupportChatError(409).statusCode).toBe(409);
+});
+
+it("AC-8306/07: vínculos são atômicos com a primeira mensagem, nunca acrescentados por replay", async () => {
+  const recipients = [recipient, randomUUID()];
+  let created = true;
+  const h = mock((sql) => ({
+    rows: sql.startsWith("SELECT * FROM app.support_threads")
+      ? [threadRow]
+      : sql.startsWith("SELECT * FROM app.support_messages")
+        ? [messageRow]
+        : [],
+    rowCount: sql.startsWith("INSERT INTO app.support_threads") ? Number(created) : 1
+  }));
+  await h.store.append(user, { ...thread, recipientIds: recipients }, message);
+  expect(h.query).toHaveBeenCalledWith(
+    expect.stringContaining("INSERT INTO app.support_thread_recipients"),
+    [thread.id, recipients]
+  );
+  created = false;
+  await h.store.append(user, { ...thread, recipientIds: [...recipients, randomUUID()] }, message);
+  expect(
+    h.query.mock.calls.filter(([sql]) =>
+      sql.startsWith("INSERT INTO app.support_thread_recipients")
+    )
+  ).toHaveLength(1);
+  const failing = mock((sql) => {
+    if (sql.startsWith("INSERT INTO app.support_thread_recipients"))
+      throw new Error("PRIVATE-CANARY");
+    return { rows: [], rowCount: 1 };
+  });
+  await expect(
+    failing.store.append(user, { ...thread, recipientIds: recipients }, message)
+  ).rejects.toMatchObject({ statusCode: 503 });
+  expect(failing.query).toHaveBeenCalledWith("ROLLBACK");
+  expect(failing.query).not.toHaveBeenCalledWith("COMMIT");
+});
+it("AC-8307: lista explícita tem precedência e startup verifica cada conta e as três tabelas", async () => {
+  const ids = [recipient, randomUUID()];
+  expect(
+    supportRecipientsFromEnvironment({
+      ALVITRA_SUPPORT_ENABLED: "true",
+      SUPPORT_REVIEWER_USER_IDS: [...ids, ids[0]!.toUpperCase()].join(","),
+      SUPPORT_REVIEWER_USER_ID: "invalid"
+    })
+  ).toEqual([...ids].sort());
+  for (const value of ["", "invalid", `${recipient},invalid`, Array(21).fill(recipient).join(",")])
+    expect(() =>
+      supportRecipientsFromEnvironment({
+        ALVITRA_SUPPORT_ENABLED: "true",
+        SUPPORT_REVIEWER_USER_IDS: value,
+        SUPPORT_REVIEWER_USER_ID: recipient
+      })
+    ).toThrow();
+  expect(() =>
+    supportRecipientFromEnvironment({
+      ALVITRA_SUPPORT_ENABLED: "true",
+      SUPPORT_REVIEWER_USER_IDS: ids.join(",")
+    })
+  ).toThrow();
+  let checked = 0;
+  const h = mock((sql) => ({
+    rows: sql.startsWith("SELECT (") ? [{ ready: ++checked !== 2 }] : []
+  }));
+  await expect(assertSupportChatReady(h.pool, ids)).rejects.toThrow("banco não comprovou");
+  expect(h.query).toHaveBeenCalledWith("SELECT set_config('app.user_id',$1,true)", [ids[0]]);
+  expect(h.query).toHaveBeenCalledWith("SELECT set_config('app.user_id',$1,true)", [ids[1]]);
+  expect(h.query).toHaveBeenCalledWith(expect.stringContaining("'support_thread_recipients'"));
+  expect(h.query).toHaveBeenCalledWith("ROLLBACK");
+  await expect(assertSupportChatReady(mock().pool, [])).rejects.toThrow("banco não comprovou");
 });

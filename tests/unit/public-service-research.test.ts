@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   publicWebResearchPlan,
-  isBareWebResearchRequest
+  isBareWebResearchRequest,
+  publicServiceResearchNeedsLocation,
+  resumePublicServiceResearch,
+  isPublicServiceLocationQuestion
 } from "../../apps/api/answers/public-service-research.js";
 import { publicSourceUrl } from "../../apps/shared/demo-web-research.js";
 import {
@@ -9,6 +12,10 @@ import {
   parseDemoWebResearch
 } from "../../apps/api/answers/demo-web-research.js";
 import { splitMessageText } from "../../apps/web/message-format.js";
+import { serviceCases } from "../../evals/web-service-comparison/protocol.js";
+import { buildAnswerPrompt } from "../../apps/api/answers/prompt-catalog.js";
+import { validateTaskCoverage } from "../../apps/api/answers/answer-task-context.js";
+import { generalAnswer } from "../../apps/api/answers/openai-answer-gateway.js";
 
 const url = "https://prestador-ficticio.example.com/limpeza-caixas";
 const events = [
@@ -43,6 +50,104 @@ const events = [
   .join("\n");
 
 describe("RQ-6504 — descoberta pública de prestadores", () => {
+  it.each(serviceCases)(
+    "AC-8408: $id reconhece serviço e município sem exportar texto livre",
+    (scenario) => {
+      const plan = publicWebResearchPlan(
+        scenario.question + " CANARIO_PRIVADO Rua Particular 123 CPF 000.000.000-00"
+      );
+      expect(plan?.sourcePolicy).toBe("providers");
+      expect(plan?.topic).toMatch(
+        /(?:Pinhais - PR|Curitiba - PR|São Paulo - SP|Campinas - SP), Brasil\.$/u
+      );
+      expect(plan?.topic).not.toMatch(/CANARIO|Particular|000\.000|Mostre|Responda/u);
+      const expected = [
+        "caixas d’água",
+        "caixas d’água",
+        "caixas d’água",
+        "caixas d’água",
+        "áreas comuns",
+        "áreas comuns",
+        "pós-obra",
+        "fachadas",
+        "garagens",
+        "jardinagem",
+        "jardinagem",
+        "poda",
+        "paisagismo",
+        "jardinagem",
+        "dedetização",
+        "piscinas",
+        "elevadores",
+        "portões",
+        "bombas",
+        "extintores"
+      ];
+      expect(plan?.topic).toContain(expected[Number(scenario.id.slice(1)) - 1]);
+      if (scenario.id === "W14") expect(plan?.topic).toContain("limpeza de condomínios");
+    }
+  );
+  it.each([
+    "jardineiro",
+    "faxina",
+    "pintura",
+    "encanador",
+    "eletricista",
+    "impermeabilização",
+    "conserto de elevador",
+    "manutenção de portão automático",
+    "recarga de extintor"
+  ])("AC-8408: sinônimo %s", (service) => {
+    expect(
+      publicWebResearchPlan(`Indique empresas de ${service} em Curitiba PR`)?.sourcePolicy
+    ).toBe("providers");
+  });
+  it.each([
+    "Indique empresas de jardinagem",
+    "Pesquise empresas de limpeza em Palmas",
+    "Busque paisagismo em Curitiba PR e Pinhais PR"
+  ])("AC-8409: localização insuficiente pede esclarecimento: %s", (question) => {
+    expect(publicServiceResearchNeedsLocation(question)).toBe(true);
+    expect(publicWebResearchPlan(question)).toBeUndefined();
+    const input = {
+      question,
+      task: "grounded_answer" as const,
+      riskClass: "low" as const,
+      evidence: [],
+      budget: { maximumOutputTokens: 800, maximumCostMicrounits: 0 }
+    };
+    expect(buildAnswerPrompt(input)).toContain("Pergunte em uma frase em qual cidade e estado");
+    expect(() =>
+      validateTaskCoverage(input, generalAnswer("Em qual cidade e estado você precisa do serviço?"))
+    ).not.toThrow();
+    expect(() => validateTaskCoverage(input, generalAnswer("Encontrei três empresas."))).toThrow();
+  });
+  it("AC-8409: retoma somente uma localidade isolada e intenção anterior incompleta", () => {
+    const previous = "Pesquise empresas de limpeza e jardinagem. CANARIO_PRIVADO";
+    const resumed = resumePublicServiceResearch("em Curitiba PR.", previous)!;
+    expect(publicWebResearchPlan(resumed)?.topic).toContain(
+      "limpeza de condomínios e áreas comuns e jardinagem"
+    );
+    expect(resumed).not.toContain("CANARIO");
+    for (const question of [
+      "Curitiba PR Rua Particular 123",
+      "Palmas",
+      "Não pesquise em Curitiba PR",
+      "Curitiba PR e Pinhais PR"
+    ])
+      expect(resumePublicServiceResearch(question, previous)).toBeUndefined();
+    for (const old of [
+      "Analise o contrato de jardinagem",
+      "Não pesquise jardinagem",
+      "Empresas de jardinagem em Curitiba PR",
+      "Olá"
+    ])
+      expect(resumePublicServiceResearch("Curitiba PR", old)).toBeUndefined();
+    expect(isPublicServiceLocationQuestion("Qual cidade e UF? https://ficticio.example.com")).toBe(
+      false
+    );
+    expect(isPublicServiceLocationQuestion("Qual serviço?")).toBe(false);
+  });
   it.each([
     "Indique empresas de limpeza de caixa d’água em Pinhais PR. CANARIO_PRIVADO 000.000.000-00 Rua Particular 123",
     "Tem empresa de higienização de caixas de água em Pinhais-PR?",
@@ -61,7 +166,7 @@ describe("RQ-6504 — descoberta pública de prestadores", () => {
     "Indique empresa de limpeza de caixa d'água perto de mim.",
     "Analise o contrato de limpeza de caixa d'água em Pinhais PR.",
     "Não pesquise empresas de limpeza de caixa d'água em Pinhais PR.",
-    "Indique empresa de pintura em Pinhais PR.",
+    "Indique empresa de serviço não identificado em Pinhais PR.",
     "Tem empresa de limpeza de caixa d'água em Curitiba PR e Pinhais PR?"
   ])("AC-6510: localidade insuficiente, documento ou outro serviço não navega: %s", (question) => {
     expect(publicWebResearchPlan(question)).toBeUndefined();

@@ -109,6 +109,10 @@ Não adotar os TTLs locais propostos: conservar até pedido de exclusão, sob as
 A composição não habilita áudio, geração financeira especializada, novas contas, dados reais ou
 restauração operacional. Restauração e qualidade semântica permanecem gates próprios.
 
+A composição preserva simultaneamente pesquisa pública, relatos e suporte com a equipe de
+administradores configurada. Startup não chama IA; manifesto filho inválido é recusado antes
+de criar pools ou listener. A conciliação com a main mantém esses contratos independentes.
+
 O gate competitivo mantém o editor sobre o chat, conclui a tarefa documental autorizada, reutiliza
 fontes e confirmação verificáveis e evita outro módulo. Testes de autorização/consumo, fluxo até
 PDF e observação da versão publicada medem a entrega; mocks não homologam qualidade da OpenAI.
