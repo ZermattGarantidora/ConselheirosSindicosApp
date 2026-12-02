@@ -193,6 +193,11 @@ describe("Spec 084 — pesquisa OpenAI publicada", () => {
     });
     const body = JSON.parse(String(fetch.mock.calls[0]![1]!.body));
     expect(body.tools[0]).not.toHaveProperty("filters");
+    expect(body.input[0].content).toContain("Não trate a cidade atendida como sede");
+    expect(body.input[0].content).toContain("Só identifique sede quando a fonte a identificar");
+    expect(body.input[0].content).toContain("até doze fontes");
+    expect(body.input[0].content).not.toContain("até três fontes");
+    expect(result.telemetry.promptVersion).toBe("public-web-v3");
     expect(body.input[1].content).toContain("Pinhais - PR");
     expect(JSON.stringify(body)).not.toContain("CANARIO_PRIVADO");
     expect(JSON.stringify(body)).not.toContain("Rua Particular");

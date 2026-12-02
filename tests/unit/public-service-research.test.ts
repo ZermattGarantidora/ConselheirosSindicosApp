@@ -50,6 +50,79 @@ const events = [
   .join("\n");
 
 describe("RQ-6504 — descoberta pública de prestadores", () => {
+  it.each([
+    ["São José dos Pinhais PR", "São José dos Pinhais - PR"],
+    ["Rio Branco do Sul PR", "Rio Branco do Sul - PR"],
+    ["São José SC", "São José - SC"],
+    ["Rio Branco AC", "Rio Branco - AC"],
+    ["Palmas TO", "Palmas - TO"]
+  ])("AC-8413: nome completo %s prevalece sobre prefixos", (location, expected) => {
+    const question = `Pesquise empresas de jardinagem em ${location}`;
+    expect(publicWebResearchPlan(question)?.topic).toContain(expected);
+    expect(publicServiceResearchNeedsLocation(question)).toBe(false);
+    expect(
+      publicWebResearchPlan(resumePublicServiceResearch(location!, "Indique jardinagem")!)?.topic
+    ).toContain(expected);
+  });
+  it.each([
+    "São José dos Pinhais SC",
+    "Rio Branco do Sul AC",
+    "Palmas",
+    "Curitiba SP",
+    "Rio Branco AC e Rio Branco do Sul PR",
+    "São José dos Pinhais PR e Curitiba PR"
+  ])("AC-8413: UF incorreta/homônimo/múltiplas cidades não escolhem prefixo: %s", (location) => {
+    expect(publicWebResearchPlan(`Pesquise empresas de jardinagem em ${location}`)).toBeUndefined();
+    expect(
+      publicServiceResearchNeedsLocation(`Pesquise empresas de jardinagem em ${location}`)
+    ).toBe(true);
+  });
+  it.each([
+    "Não indique empresas de limpeza em Curitiba PR",
+    "Não me recomende jardineiros em Curitiba PR",
+    "Não quero que você pesquise empresas de jardinagem em Curitiba PR",
+    "Sem indicação de empresas de jardinagem em Curitiba PR",
+    "Quais empresas de limpeza foram aprovadas na ata em Curitiba PR?",
+    "Quais prestadores de jardinagem constam no regimento em Curitiba PR?",
+    "Veja a convenção sobre jardinagem em Curitiba PR",
+    "Quais empresas de limpeza aparecem no balancete?"
+  ])("AC-8413: recusa/pedido documental não inicia ou retoma pesquisa: %s", (question) => {
+    expect(publicWebResearchPlan(question)).toBeUndefined();
+    expect(publicServiceResearchNeedsLocation(question)).toBe(false);
+    expect(resumePublicServiceResearch("Curitiba PR", question)).toBeUndefined();
+  });
+  it("AC-8413: respeita serviço excluído sem perder o serviço solicitado", () => {
+    const plan = publicWebResearchPlan(
+      "Indique empresas de jardinagem em Curitiba PR, sem pintura"
+    );
+    expect(plan?.topic).toContain("jardinagem");
+    expect(plan?.topic).not.toContain("pintura");
+  });
+  it.each([
+    "Sem preferência, indique empresas de jardinagem em Curitiba PR",
+    "Pesquise jardinagem em Curitiba PR, sem pressa",
+    "Não invente preços: pesquise empresas de jardinagem em Curitiba PR"
+  ])("AC-8413: restrição de forma não nega pesquisa pedida: %s", (question) => {
+    expect(publicWebResearchPlan(question)?.topic).toContain("jardinagem");
+  });
+  it.each(["manutenção de piscinas", "limpeza de fachadas"])(
+    "AC-8413: preserva limpeza de áreas comuns e %s como serviços independentes",
+    (second) => {
+      const plan = publicWebResearchPlan(
+        `Pesquise empresas de limpeza de áreas comuns e ${second} em Curitiba PR`
+      );
+      expect(plan?.topic).toContain("limpeza de condomínios e áreas comuns");
+      expect(plan?.topic).toContain(second);
+    }
+  );
+  it("AC-8413: limpeza especializada não introduz limpeza genérica", () => {
+    expect(
+      publicWebResearchPlan("Indique limpeza de piscinas em Curitiba PR")?.topic
+    ).not.toContain("áreas comuns");
+    expect(
+      publicWebResearchPlan("Indique limpeza de fachadas em Curitiba PR")?.topic
+    ).not.toContain("áreas comuns");
+  });
   it.each(serviceCases)(
     "AC-8408: $id reconhece serviço e município sem exportar texto livre",
     (scenario) => {

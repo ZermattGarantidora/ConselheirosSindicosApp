@@ -131,6 +131,14 @@ para esclarecer a localização, sem pesquisa nem retrieval. A resposta contendo
 município/UF pode completar o último pedido de serviço no mesmo chat autorizado; nenhuma
 fala anterior da assistente fornece fatos à pesquisa.
 
+Regressões da revisão de 02/12: nomes compostos de municípios prevalecem sobre municípios
+que sejam apenas prefixos do mesmo nome (São José dos Pinhais/PR não é São José/SC).
+Homônimos reais sem UF e cidades distintas continuam exigindo esclarecimento. Negação
+de indicação/recomendação e exclusão explícita de um serviço não autorizam pesquisá-lo.
+Serviços independentes no mesmo pedido são preservados, inclusive limpeza de áreas comuns
+com piscinas ou fachadas. Perguntas sobre ata, regimento, convenção ou balancete seguem
+o fluxo documental, sem substituir recuperação por pesquisa de prestadores.
+
 ### RQ-8407 — Confiabilidade e comparação após correção
 
 Registrar códigos minimizados para truncamento por tokens, protocolo e fontes inválidas;
@@ -149,6 +157,11 @@ inválidos; separar o diagnóstico antes de atribuir uma causa específica.
 Repetir as mesmas 60 consultas em candidata fixa; revisão técnica e semântica são separadas.
 Registrar modelo efetivo, uso, custo conhecido/desconhecido, fontes, erro e latência.
 Não escolher modelo vencedor antes dessa revisão. A entrega inclui prova no app publicado.
+
+O endereço é descrito somente como divulgado; uma área de atendimento não comprova sede.
+Município ausente no endereço não pode ser preenchido com a cidade pesquisada. A regressão
+W20/Luna da Spec 085 exige conferência específica do vínculo entre afirmação e fonte;
+instrução do prompt ou URL observada não certificam correção factual.
 
 ## 8. Contratos
 
