@@ -138,6 +138,8 @@ de indicação/recomendação e exclusão explícita de um serviço não autoriz
 Serviços independentes no mesmo pedido são preservados, inclusive limpeza de áreas comuns
 com piscinas ou fachadas. Perguntas sobre ata, regimento, convenção ou balancete seguem
 o fluxo documental, sem substituir recuperação por pesquisa de prestadores.
+O pedido natural "Quem limparia a caixa da água do meu condomínio?" reconhece o serviço,
+pede cidade/UF quando faltarem e só pesquisa após localização explícita no chat autorizado.
 
 ### RQ-8407 — Confiabilidade e comparação após correção
 

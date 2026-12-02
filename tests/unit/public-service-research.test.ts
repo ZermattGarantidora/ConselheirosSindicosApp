@@ -51,6 +51,21 @@ const events = [
 
 describe("RQ-6504 — descoberta pública de prestadores", () => {
   it.each([
+    "Quem limparia a caixa da água do meu condomínio?",
+    "Quem limpa a caixa d'água do meu condomínio?",
+    "Quem pode limpar a caixa de água do meu condomínio?"
+  ])("AC-8415: pedido natural esclarece cidade antes de pesquisar: %s", (question) => {
+    expect(publicServiceResearchNeedsLocation(question)).toBe(true);
+    expect(publicWebResearchPlan(question)).toBeUndefined();
+    const plan = publicWebResearchPlan(resumePublicServiceResearch("Curitiba PR", question)!);
+    expect(plan).toEqual({
+      sourcePolicy: "providers",
+      topic:
+        "Empresas de limpeza e higienização de caixas d’água que anunciem atendimento em Curitiba - PR, Brasil."
+    });
+    expect(plan?.topic).not.toContain("meu condomínio");
+  });
+  it.each([
     ["São José dos Pinhais PR", "São José dos Pinhais - PR"],
     ["Rio Branco do Sul PR", "Rio Branco do Sul - PR"],
     ["São José SC", "São José - SC"],

@@ -29,7 +29,7 @@ const services = [
   {
     label: "limpeza e higienização de caixas d’água",
     pattern:
-      /(?:limpeza|higienizacao).{0,45}(?:caixas? (?:d['’]|de\s+|d\s+)agua|reservatorios? de agua)/u
+      /(?:limpeza|higienizacao|limpar(?:ia)?|limpam?|higienizar).{0,45}(?:caixas?\s+(?:d['’]|d[ae]\s+|d\s+)agua|reservatorios? de agua)/u
   },
   { label: "limpeza pós-obra", pattern: /limpeza.{0,15}pos[ -]?obra/u },
   { label: "limpeza de fachadas", pattern: /limpeza.{0,20}fachadas?/u },
@@ -115,7 +115,7 @@ export function publicServiceResearchRequest(question: string) {
   if (refusesResearch(text)) return undefined;
   if (documentaryReference.test(text)) return undefined;
   if (
-    !/\b(?:empresas?|prestadores?|indique|indicar|recomende|contratar|quem faz|pesquise|pesquisar|busque|buscar|procure|procurar|jardineiros?|encanadores?|eletricistas?)\b/u.test(
+    !/\b(?:empresas?|prestadores?|indique|indicar|recomende|contratar|quem\s+(?:faz|limpa|limparia|pode|poderia|presta|realiza)|pesquise|pesquisar|busque|buscar|procure|procurar|jardineiros?|encanadores?|eletricistas?)\b/u.test(
       text
     )
   )

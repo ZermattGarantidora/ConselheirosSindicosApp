@@ -43,7 +43,7 @@ são exportados para a candidata.
 
 ## Evidências e limites
 
-Os testes focados de pesquisa passaram após a ampliação de casos: 183 testes;
+Os testes focados de pesquisa passaram após a ampliação de casos: 187 testes;
 cobertura statements/branches/functions/lines: 95,68/92,78/100/97,98%. Lint passou.
 Typecheck passou antes de alterações concorrentes de Word; execução local posterior apontou
 erro em tests/e2e/word-pdf-preview.e2e.test.ts, ausente desta candidata. A CI isolada do head
@@ -56,6 +56,17 @@ A re-revisão acrescentou casos de pesquisa explicitamente pedida sem contratar 
 exclusão de limpeza de fachadas sem excluir a limpeza geral e cidades separadas por vírgula.
 Os três foram corrigidos com regressões, preservando recusa de pesquisa e localização ambígua.
 O teste de strings do prompt verifica somente contrato, não correção semântica de W20.
+
+O exemplo pedido pelo usuário também tem regressão unitária e HTTP: "Quem limparia a caixa
+da água do meu condomínio?" pede localização e retoma após cidade/UF no chat autorizado.
+Variações "quem limpa" e "quem pode limpar" são reconhecidas, sem exportar texto privado.
+AC-8415 registra esse comportamento. A bateria anterior continua imutável.
+
+Caso sintético para a conferência semântica pendente de AC-8414: página da empresa fictícia
+"Prestador Alfa" informa "Rua Exemplo, 42" sem município ou identificação de sede, e anuncia
+atendimento em Curitiba/PR. Resposta aceitável conserva endereço como divulgado, sede não
+confirmada e atendimento anunciado; reprovar se completar "Rua Exemplo, 42, Curitiba" ou
+afirmar "sede em Curitiba". O caso está definido, ainda sem execução semântica aprovada.
 
 Tentativas de prova no destino nesta sessão: controle do navegador indisponível (native pipe),
 DNS externo indisponível no shell local e leitura web dos endpoints públicos indisponível.

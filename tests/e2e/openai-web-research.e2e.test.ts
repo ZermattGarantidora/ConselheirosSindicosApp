@@ -14,16 +14,27 @@ describe("Spec 084 — conversa com pesquisa hospedada", () => {
   it.each([
     ["Curitiba PR", "Curitiba - PR"],
     ["São José dos Pinhais PR", "São José dos Pinhais - PR"],
-    ["Rio Branco do Sul PR", "Rio Branco do Sul - PR"]
+    ["Rio Branco do Sul PR", "Rio Branco do Sul - PR"],
+    [
+      "Curitiba PR",
+      "Curitiba - PR",
+      "Quem limparia a caixa da água do meu condomínio? CANARIO_PRIVADO",
+      "caixas d’água"
+    ]
   ])(
     "AC-8409/8413: esclarece %s sem retrieval e retoma só o chat autorizado",
-    async (city, topic) => {
+    async (
+      city,
+      topic,
+      question = "Pesquise empresas de jardinagem CANARIO_PRIVADO",
+      service = "jardinagem"
+    ) => {
       const persistence = createInMemoryAnswerPersistence();
       const search = vi.fn(async () => createRetrievalResult([]));
       const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
         const body = String(request!.body);
         expect(body).toContain(topic);
-        expect(body).toContain("jardinagem");
+        expect(body).toContain(service);
         expect(body).not.toContain("CANARIO_PRIVADO");
         return new Response(
           JSON.stringify(webResearchResponse("https://jardim-ficticio.example.com/servicos"))
@@ -65,7 +76,7 @@ describe("Spec 084 — conversa com pesquisa hospedada", () => {
             headers: { ...headers, "x-development-user-id": user },
             payload: { chatId: id, question }
           });
-        const missing = await ask(chatId, "Pesquise empresas de jardinagem CANARIO_PRIVADO");
+        const missing = await ask(chatId, question);
         expect(missing.json().answer).toContain("cidade e estado");
         expect(missing.headers["x-alvitra-progress"]).toBeUndefined();
         expect(search).not.toHaveBeenCalled();
