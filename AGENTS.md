@@ -115,6 +115,8 @@ pnpm run test:pilot:visual
 pnpm run test:pilot:visual:activation
 pnpm run test:pilot:visual:postgres
 pnpm run pilot:preparation
+pnpm run test:pilot:backup:archive
+pnpm run pilot:backup:archive:local
 pnpm run test:pilot:operations
 pnpm run test:render
 pnpm run test:persistent-runtime

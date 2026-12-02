@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "enabled": false,
+  "strategy": "own-encrypted-copies",
+  "scheduleProposalUtc": "*/15 * * * *",
+  "rpoMinutes": 60,
+  "rtoMinutes": 120,
+  "warningAfterMinutes": 45,
+  "sourceProjectReview": null,
+  "destinationFolderReview": null,
+  "executorReview": null,
+  "credentialReview": null,
+  "keyCustodyReview": null,
+  "retentionReview": null,
+  "restoreEvidence": null,
+  "activationAuthorized": false
+}

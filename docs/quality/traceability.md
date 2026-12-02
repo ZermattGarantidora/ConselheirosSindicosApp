@@ -2542,3 +2542,10 @@ da autorização sintética. Revisão completa/CI da candidata e liberação do 
 | RQ-7330 | AC-7362/7364 | hosted-authoring-model.test.ts; fluxo de propostas/PDF; observação publicada separada |
 | RQ-7331 | AC-7361/7363 | hosted-authoring-policy.test.ts; controles de consumo compartilhados |
 | RQ-7332 | AC-7362/7363/7364 | retomada/revogação e limites; ensaios de autoria existentes |
+
+## Preparação de cópias cifradas —02/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7006 | AC-7013/7014/7016 | backup-archive.test.ts; somente arquivos fictícios temporários |
+| RQ-7007 | AC-7015/7016 | backup-freshness.test.ts; restauração operacional ainda pendente |

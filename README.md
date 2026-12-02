@@ -1233,3 +1233,5 @@ A caixa Relatos recebidos aparece somente à identidade configurada em
 Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.
 
 Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
+
+Preparação local das cópias cifradas (Spec 070/ADR 0057): `pnpm run test:pilot:backup:archive` e `pnpm run pilot:backup:archive:local -- encrypt|decrypt ... --confirm-synthetic-local`. Todos os caminhos devem ser absolutos e explícitos; chaves/passphrase são lidas de arquivos próprios e nunca exibidas. Esse ensaio não conecta, agenda, envia ao Drive ou autoriza dados reais.
