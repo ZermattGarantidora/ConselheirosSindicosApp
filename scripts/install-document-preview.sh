@@ -32,6 +32,13 @@ for package in "$preview_root"/apt/archives/*.deb; do
   dpkg-deb --extract "$package" "$preview_root/root"
 done
 
+# Debian normally copies these UCF defaults into /etc from package postinst.
+# Extraction does not run maintainer scripts, so prepare only the private defaults.
+if [ -d "$preview_root/root/usr/lib/libreoffice/share/.registry" ]; then
+  mkdir -p "$preview_root/root/etc/libreoffice/registry"
+  cp -a "$preview_root/root/usr/lib/libreoffice/share/.registry/." "$preview_root/root/etc/libreoffice/registry/"
+fi
+
 # Debian points configuration/registries at /etc and /usr/share. Keep those links inside
 # the extracted package tree instead of resolving them against the host filesystem.
 while IFS= read -r -d '' link; do

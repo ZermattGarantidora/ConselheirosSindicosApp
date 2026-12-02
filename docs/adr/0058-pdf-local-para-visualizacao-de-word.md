@@ -19,11 +19,15 @@ a serviços de visualização públicos.
   bibliotecas do sistema. Um wrapper limita a configuração ao subprocesso de conversão.
   Links absolutos e URIs dos arquivos de bootstrap são relocados para a árvore extraída;
   a verificação de inicialização usa ambiente mínimo e core dumps ficam desativados.
+  As configurações padrão normalmente copiadas pelo postinst são preparadas na árvore
+  privada, sem executar scripts de manutenção. A biblioteca UNO usa seu caminho canônico.
 - O processo usa perfil e diretório privados por conversão, sem macros, atualização de links
   ou variáveis secretas da aplicação. Validação OPC/XML antecede o conversor; recursos externos,
   conteúdo ativo e campos que carregam arquivos são recusados. Não se promete sandbox de kernel.
 - Limitar concorrência, duração, saída e cache; revalidar autorização em todas as consultas,
   inclusive quando o resultado vem do cache e depois de conversão demorada.
+  No Linux, o wrapper limita o espaço virtual do conversor a 1 GiB e cada arquivo a 64 MiB;
+  a API aceita somente PDF final de até 32 MiB. O limite não se aplica ao processo da API.
 - Preservar o original e as regras atuais de leitura/citação. A prévia não muda o status
   documental nem transforma blocos de extração em páginas do PDF convertido.
 - Identificar a prévia como PDF do Word e manter download do original em caso de erro.

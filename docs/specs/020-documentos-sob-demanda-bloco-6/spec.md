@@ -116,6 +116,7 @@ Cada consulta revalida conta, condomínio, versão e disponibilidade do original
 é conferida novamente após a conversão. Arquivos e perfis temporários são privados e removidos
 inclusive em falha; cache privado é limitado, expira e inclui condomínio, versão e hash do original.
 Uma conversão por processo, espera máxima de 45 segundos e PDF de até 32 MiB limitam recursos.
+No Linux, o subprocesso também tem limite de espaço virtual de 1 GiB e de 64 MiB por arquivo.
 Word conserva seus limites atuais; ZIP inseguro, macros, relações externas, campos que carregam
 arquivos e conteúdo ativo são recusados antes de executar o conversor. O processo filho recebe
 somente o ambiente necessário ao renderizador, sem credenciais da aplicação.

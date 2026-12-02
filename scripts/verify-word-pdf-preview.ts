@@ -48,7 +48,10 @@ assert.match(texts[0]!, /manutenção/u);
 assert.match(texts[1]!, /Segunda página/u);
 assert.match(texts[1]!, /R\$\s*123,45/u);
 assert.match(texts[1]!, /Fim do documento fictício/u);
-for (const text of texts) assert.match(text, /Rodapé fictício/u);
+for (const text of texts) {
+  assert.match(text, /Rodapé fictício/u);
+  assert.match(text, /CONDOMÍNIO FICTÍCIO - TESTE DE VISUALIZAÇÃO/u);
+}
 const output = resolve(".local/document-preview-verification");
 await mkdir(output, { recursive: true });
 const legacySource = syntheticDocx();
