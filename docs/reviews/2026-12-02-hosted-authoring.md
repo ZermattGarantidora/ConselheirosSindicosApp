@@ -24,3 +24,19 @@ Leitura integral pelo autor: manifesto/escopos, duas revalidações antes do env
 Antes de ligar no Render, validar diff/CI atuais, compor manifesto privado com fontes sintéticas verificadas e a validade parental existente. Executar percurso publicado com revisão do conteúdo gerado, edição/confirmacão/PDF, isolamento e recuperação. Não renovar a janela de02/12automaticamente. Rollback remove o manifesto filho e volta ao commit publicado conhecido, preservando journal e recibos.
 
 Em02/12foi registrada meta de recuperação com perda máxima60min e retorno120min. Usuário escolheu rotina própria de cópias frequentes, sem adicional PITR; proposta de infraestrutura fica separada da ativação de autoria.
+
+## Conciliação com a main em 02/12/2026
+
+Base `c34ad3a`, após as PRs 30 e 31. Conciliados os acréscimos de configuração, README,
+comandos e rastreabilidade. A composição preserva autoria hospedada, pesquisa e seis
+administradores de relatos/suporte. Nenhuma autorização, prazo, manifesto privado ou SQL
+operacional foi alterado.
+
+Regressões AC-7361/7364 verificam todos esses adaptadores simultaneamente, sem IA no
+startup, e a recusa de manifesto filho inválido antes dos pools/listener. Passaram 153 testes
+de pesquisa/startup/E2E e 56 de autoria hospedada; cobertura focada de autoria S/B/F/L:
+99,09/96,69/100/100%. Gate de 85 specs aprovado. Conferência de tipos, lint/formato e CI
+do commit conciliado têm registros próprios; aprovação do diff atual continua necessária.
+
+Ensaios são sintéticos/simulados, sem chamada paga ou implantação. Qualidade real,
+manifesto operacional e geração no aplicativo publicado conservam os gates anteriores.

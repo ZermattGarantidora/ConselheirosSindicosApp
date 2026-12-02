@@ -27,6 +27,11 @@ Esta fatia transporta os tópicos e a descoberta pública de prestadores da Spec
 habilita ferramentas no gateway documental, contatos, contratação ou acesso a dados privados
 pela web. Não introduz provedor ou dependência: usa a OpenAI já autorizada pelo briefing §12.
 
+Continuação autorizada em 01/12 após a bateria da Spec 085: ampliar a descoberta para
+limpeza geral/especializada, jardinagem, poda, paisagismo, controle de pragas e manutenção
+condominial. A baseline permanece imutável. Não é marketplace: somente localizar páginas
+públicas e orientar a verificação, sem contato, orçamento ou contratação.
+
 Gate competitivo: mantém o chat, remove a dependência do computador do desenvolvedor,
 preserva o diferencial documental e usa uma requisição pública isolada. Testes de transporte,
 persistência, autorização e fontes demonstram o benefício com complexidade limitada.
@@ -114,6 +119,36 @@ configuração e comando determinístico. A conclusão exige prova da candidata 
 publicado: pesquisa real com fontes, progresso, histórico após recarga e negativas de acesso.
 Se implantação/credenciais/conexão impedirem essa prova, registrar a pendência como bloqueante,
 sem apresentar o funcionamento local como entrega concluída.
+
+### RQ-8406 — Serviços e localização na conversa
+
+Reconhecer pedidos naturais de prestadores e sinônimos dos serviços da bateria, inclusive
+limpeza e jardinagem no mesmo pedido. O plano exporta somente rótulos constantes de serviços
+e um município/UF canônico do IBGE. Nunca exporta pergunta livre, nome de condomínio,
+endereço, telefone, documentos ou memória. Recusa explícita e pedido documental não navegam.
+Município ausente, homônimo sem UF ou mais de um município exige pergunta gerada na conversa
+para esclarecer a localização, sem pesquisa nem retrieval. A resposta contendo somente
+município/UF pode completar o último pedido de serviço no mesmo chat autorizado; nenhuma
+fala anterior da assistente fornece fatos à pesquisa.
+
+### RQ-8407 — Confiabilidade e comparação após correção
+
+Registrar códigos minimizados para truncamento por tokens, protocolo e fontes inválidas;
+não reduzir validação para transformar falhas em acertos. Pesquisa tem orçamento próprio
+de até 4.000 tokens totais de saída/raciocínio, conservando limite visível de 2.500 caracteres,
+seis operações e timeout. Sem retry automático de transporte. Citações continuam vinculadas
+às fontes observadas. A tarefa pede até três empresas, serviço anunciado, sede/atendimento
+distintos e lacunas explícitas, sem completar opções, licenças, preços ou disponibilidade.
+As quatro falhas Luna da baseline foram web_source_limit: três empresas podem exigir mais
+de três páginas. Permitir até 12 URLs verificadas e 20 citações, mantendo três opções e o
+limite visível. Isso corrige um limite de apresentação, não dispensa evidência. Para comparar
+URLs, ignorar somente fragmentos e parâmetros utm_*; publicar sempre a URL segura realmente
+retornada na lista de fontes. Caminho e demais parâmetros continuam exigindo correspondência.
+As duas falhas Sol foram web_source_not_observed, código que antes também agrupava offsets
+inválidos; separar o diagnóstico antes de atribuir uma causa específica.
+Repetir as mesmas 60 consultas em candidata fixa; revisão técnica e semântica são separadas.
+Registrar modelo efetivo, uso, custo conhecido/desconhecido, fontes, erro e latência.
+Não escolher modelo vencedor antes dessa revisão. A entrega inclui prova no app publicado.
 
 ## 8. Contratos
 

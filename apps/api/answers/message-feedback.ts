@@ -19,6 +19,7 @@ export type StoredMessageFeedback = SavedMessageFeedback &
   Readonly<{
     userId: string;
     recipientId: string | null;
+    recipientIds?: readonly string[];
     requestId: string;
     inputHash: string;
   }>;
@@ -47,6 +48,33 @@ export function feedbackRecipient(
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(ids[0]!)
     ? ids[0]!.toLowerCase()
     : undefined;
+}
+
+/** Lista explícita; nenhum item inválido pode ampliar o acesso parcialmente. */
+export function normalizeFeedbackReviewers(value: unknown): readonly string[] {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > 20 ||
+    value.some(
+      (id) =>
+        typeof id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+          id.trim()
+        )
+    )
+  )
+    return [];
+  return [...new Set((value as string[]).map((id) => id.trim().toLowerCase()))].sort();
+}
+
+export function feedbackReviewers(
+  environment: Readonly<Record<string, string | undefined>>
+): readonly string[] {
+  const configured = environment.FEEDBACK_REVIEWER_USER_IDS;
+  if (configured !== undefined) return normalizeFeedbackReviewers(configured.split(","));
+  const recipient = feedbackRecipient(environment);
+  return recipient === undefined ? [] : [recipient];
 }
 
 export function validateMessageFeedback(input: FeedbackWrite): void {
@@ -79,8 +107,15 @@ export function createMessageFeedbackService(options: {
   journal: ConversationStore;
   store: MessageFeedbackStore;
   recipientId?: string;
+  recipientIds?: readonly string[];
   now?: () => Date;
 }) {
+  const recipients =
+    options.recipientIds === undefined
+      ? options.recipientId
+        ? [options.recipientId]
+        : []
+      : normalizeFeedbackReviewers(options.recipientIds);
   async function check(
     scope: ConversationScope,
     entryId: string,
@@ -98,15 +133,14 @@ export function createMessageFeedbackService(options: {
       throw new ConversationStoreError(404, "Mensagem indisponível ou acesso não autorizado.");
   }
   return {
-    enabled: options.recipientId !== undefined,
+    enabled: recipients.length > 0,
     durable: options.store.durable,
-    isReviewer: (userId: string) =>
-      options.recipientId !== undefined && userId === options.recipientId,
+    isReviewer: (userId: string) => recipients.includes(userId.toLowerCase()),
     async submit(scope: ConversationScope, input: FeedbackWrite, answerId?: string) {
       validateMessageFeedback(input);
       if (options.journal.durable !== options.store.durable) throw new ConversationStoreError(503);
       await check(scope, input.entryId, input.messageId, answerId);
-      if (input.classification !== "correct" && !options.recipientId)
+      if (input.classification !== "correct" && recipients.length === 0)
         throw new ConversationStoreError(
           503,
           "O recebimento de relatos ainda não está configurado."
@@ -116,7 +150,10 @@ export function createMessageFeedbackService(options: {
         ...normalized,
         feedbackId: randomUUID(),
         userId: scope.userId,
-        recipientId: input.classification === "correct" ? null : options.recipientId!,
+        recipientId: input.classification === "correct" ? null : recipients[0]!,
+        ...(options.recipientIds !== undefined && input.classification !== "correct"
+          ? { recipientIds: recipients }
+          : {}),
         inputHash: conversationHash([
           input.entryId,
           input.messageId,
@@ -179,7 +216,7 @@ export function createInMemoryMessageFeedbackStore(): MessageFeedbackStore {
         values
           .filter(
             (row) =>
-              row.recipientId === userId &&
+              (row.recipientIds ?? (row.recipientId ? [row.recipientId] : [])).includes(userId) &&
               (!before || `${row.createdAt}|${row.feedbackId}` < before)
           )
           .sort(

@@ -55,7 +55,7 @@ describe("catálogo de prompts", () => {
       evidence: []
     });
 
-    expect(answerPromptVersion).toBe("answer-prompt-v29");
+    expect(answerPromptVersion).toBe("answer-prompt-v30");
     expect(prompt).toContain("muito gente boa e presente na conversa");
     expect(prompt).toContain("Diga claramente o que está bom");
     expect(prompt).toContain("Diga claramente o que está ruim, confuso, incompleto ou arriscado");

@@ -4,7 +4,142 @@ import { createApi } from "../../apps/api/app/create-api.js";
 import { createDevelopmentIdentityRepository } from "../../apps/api/identity/development-identity-repository.js";
 import { createInMemorySupportChatStore } from "../../apps/api/support/support-chat.js";
 import { createInMemoryAccountAuth } from "../../apps/api/identity/account-auth.js";
+import { createUserId } from "../../apps/api/identity/authorized-condominium-context.js";
+import { createCondominiumId } from "../../apps/api/core/condominium-scope.js";
 const reviewer = "99999999-9999-4999-8999-999999999999";
+it("AC-8306/07: seis sessões administrativas veem e respondem o mesmo histórico; síndicos permanecem isolados", async () => {
+  const auth = createInMemoryAccountAuth(),
+    accounts = [];
+  for (let i = 0; i < 9; i++)
+    accounts.push(
+      await auth.register({
+        displayName: `Pessoa FICTÍCIA ${i}`,
+        email: `team-${i}@example.test`,
+        password: "senha sintética forte"
+      })
+    );
+  const admins = accounts.slice(0, 6),
+    participants = accounts.slice(6, 8),
+    seventh = accounts[8]!;
+  const ids = admins.map((a) => a.account.userId),
+    condominiumId = createCondominiumId("alameda");
+  const store = createInMemorySupportChatStore();
+  const options = {
+    accountAuth: auth,
+    membershipRepository: createDevelopmentIdentityRepository(
+      participants.map((a) => ({
+        userId: createUserId(a.account.userId),
+        condominiumId,
+        roleKey: "manager",
+        status: "active",
+        validFrom: new Date("2026-01-01"),
+        revision: "FICTÍCIO"
+      }))
+    ),
+    now: () => new Date("2026-12-01T12:00:00.000Z"),
+    supportChatStore: store,
+    supportRecipientUserIds: ids,
+    feedbackReviewerUserIds: ids,
+    supportPolicy: {
+      dataPolicyRevision: "synthetic-only" as const,
+      allowedUserIds: participants.map((a) => a.account.userId),
+      expiresAt: "2026-12-02T23:59:59.000Z"
+    },
+    syntheticSupportReview: true,
+    syntheticFeedbackReview: true as const
+  };
+  const app = createApi(options),
+    cookie = (a: typeof seventh) => ({ cookie: `conselheiro_session=${a.token}` }),
+    url = "/v1/condominiums/alameda/support";
+  try {
+    const message = await app.inject({
+      method: "POST",
+      url,
+      headers: cookie(participants[0]!),
+      payload: {
+        requestId: randomUUID(),
+        text: "FICTÍCIO. Relato privado A.",
+        recipientIds: [seventh.account.userId],
+        sender: "support"
+      }
+    });
+    expect(message.statusCode).toBe(201);
+    const threadId = message.json().message.threadId,
+      threadUrl = `/v1/support/threads/${threadId}`;
+    const another = await app.inject({
+      method: "POST",
+      url,
+      headers: cookie(participants[1]!),
+      payload: { requestId: randomUUID(), text: "FICTÍCIO. Relato privado B." }
+    });
+    expect(another.statusCode).toBe(201);
+    expect(another.json().message.threadId).not.toBe(threadId);
+    for (const admin of admins) {
+      const headers = cookie(admin),
+        inbox = await app.inject({ url: "/v1/support/inbox", headers });
+      expect(inbox.statusCode).toBe(200);
+      expect(inbox.json().items.map((t: { id: string }) => t.id)).toContain(threadId);
+      expect(
+        (await app.inject({ url: "/v1/chat/feedback-capability", headers })).json().canReview
+      ).toBe(true);
+      const reply = await app.inject({
+        method: "POST",
+        url: threadUrl,
+        headers,
+        payload: { requestId: randomUUID(), text: "FICTÍCIO. Resposta da equipe." }
+      });
+      expect(reply.statusCode).toBe(201);
+      expect(reply.json().message.sender).toBe("support");
+      expect([403, 404]).toContain(
+        (await app.inject({ url: "/v1/condominiums/alameda/documents", headers })).statusCode
+      );
+    }
+    for (const admin of admins)
+      expect(
+        (await app.inject({ url: threadUrl, headers: cookie(admin) })).json().items
+      ).toHaveLength(7);
+    const own = await app.inject({ url, headers: cookie(participants[0]!) });
+    expect(own.json().items).toHaveLength(7);
+    expect(own.body).not.toContain("Relato privado B");
+    const other = await app.inject({ url, headers: cookie(participants[1]!) });
+    expect(other.json().items).toHaveLength(1);
+    expect(other.body).not.toContain("Relato privado A");
+    for (const a of [...participants, seventh]) {
+      const headers = { ...cookie(a), "x-development-user-id": ids[0]! };
+      expect((await app.inject({ url: threadUrl, headers })).statusCode).toBe(403);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: threadUrl,
+            headers,
+            payload: { requestId: randomUUID(), text: "FICTÍCIO. Forjado." }
+          })
+        ).statusCode
+      ).toBe(403);
+    }
+    expect(
+      (await app.inject({ url: threadUrl, headers: { "x-development-user-id": ids[0]! } }))
+        .statusCode
+    ).toBe(401);
+    const reduced = createApi({ ...options, supportRecipientUserIds: ids.slice(1) });
+    try {
+      expect(
+        (await reduced.inject({ url: threadUrl, headers: cookie(admins[0]!) })).statusCode
+      ).toBe(403);
+      expect(
+        (await reduced.inject({ url: threadUrl, headers: cookie(admins[1]!) })).json().items
+      ).toHaveLength(7);
+      expect(
+        (await reduced.inject({ url, headers: cookie(participants[0]!) })).json().threadId
+      ).toBe(threadId);
+    } finally {
+      await reduced.close();
+    }
+  } finally {
+    await app.close();
+  }
+});
 it("AC-8301/02/03/05: suporte e avaliação coexistem sem copiar mensagens ou consultar IA/acervo", async () => {
   const memberships = createDevelopmentIdentityRepository(),
     store = createInMemorySupportChatStore();

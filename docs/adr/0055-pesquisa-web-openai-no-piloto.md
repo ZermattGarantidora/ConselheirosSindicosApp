@@ -26,3 +26,12 @@ Referências oficiais conferidas em 01/12/2026:
 
 Implementação e testes locais não equivalem a implantação: o ensaio publicado é parte
 obrigatória da entrega e deve ficar explicitamente pendente enquanto não for observado.
+
+Continuação de 01/12 após a baseline de 60 consultas: o usuário autorizou corrigir a
+cobertura de serviços e repetir a comparação. O plano continua determinístico e minimizado,
+com rótulos de serviço constantes e município/UF validados. Sem localidade suficiente,
+o gateway normal gera uma pergunta, sem ferramenta; somente a resposta de localidade
+do mesmo chat pode completar o pedido anterior. Pesquisa usa orçamento de 4.000 tokens
+para acomodar raciocínio e saída, preservando 2.500 caracteres visíveis e os limites de
+ferramenta/timeout. Truncamento recebe diagnóstico próprio, sem enfraquecer as fontes.
+Referência: https://developers.openai.com/api/docs/guides/reasoning#controlling-costs.

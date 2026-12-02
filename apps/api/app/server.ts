@@ -7,7 +7,7 @@ import {
 import { createCondominiumId } from "../core/condominium-scope.js";
 import { createPostgresSupportChatStore } from "../support/postgres-support-chat.js";
 import {
-  supportRecipientFromEnvironment,
+  supportRecipientsFromEnvironment,
   assertSupportChatReady
 } from "../support/support-startup.js";
 import { Pool } from "pg";
@@ -18,7 +18,7 @@ import { hostedDocumentPolicyConfiguration } from "../security/hosted-document-p
 import { createRuntimeIdentityQueryPool } from "../identity/postgres-runtime-query.js";
 import { createPostgresConversationStore } from "../answers/postgres-conversation-store.js";
 import { createPostgresMessageFeedbackStore } from "../answers/postgres-message-feedback-store.js";
-import { feedbackRecipient } from "../answers/message-feedback.js";
+import { feedbackRecipient, feedbackReviewers } from "../answers/message-feedback.js";
 import { createPostgresDocumentAnalysisReader } from "../analysis/document-analysis-reader.js";
 
 import { createLocalSyntheticAnswerGateway } from "../answers/answer-gateway.js";
@@ -266,6 +266,9 @@ export async function startServer(
       ...(feedbackRecipient(environment)
         ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
         : {}),
+      ...(environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
+        ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
+        : {}),
       accessCodeAuth: await createLocalAccessCodeService(
         environment.ACCESS_CODE_DIRECTORY?.trim() || ".local/access-codes"
       ),
@@ -327,8 +330,8 @@ export async function startServer(
     !/^[a-f0-9]{64}$/iu.test(environment.AUTH_ACCOUNT_SECRET_KEY ?? "")
   )
     throw new Error("O runtime persistente autorizado exige chave de conta válida.");
-  const supportRecipient = supportRecipientFromEnvironment(environment);
-  if (supportRecipient !== undefined && persistentExecution === undefined)
+  const supportRecipients = supportRecipientsFromEnvironment(environment);
+  if (supportRecipients !== undefined && persistentExecution === undefined)
     throw new Error("O suporte exige o manifesto sintético vigente.");
   hostedAuthoringConfiguration(environment, persistentExecution);
   const pool = new Pool(databaseConfiguration);
@@ -338,10 +341,10 @@ export async function startServer(
     max: 10,
     connectionTimeoutMillis: 5_000
   });
-  if (persistentExecution !== undefined || supportRecipient !== undefined) {
+  if (persistentExecution !== undefined || supportRecipients !== undefined) {
     try {
       if (persistentExecution !== undefined) await assertPersistentRuntimeReady(pool);
-      if (supportRecipient !== undefined) await assertSupportChatReady(pool, supportRecipient);
+      if (supportRecipients !== undefined) await assertSupportChatReady(pool, supportRecipients);
     } catch (error) {
       await Promise.allSettled([chatSessionPool.end(), pool.end()]);
       throw error;
@@ -423,11 +426,11 @@ export async function startServer(
         }),
     membershipRepository: createPostgresMembershipRepository(pool),
     conversationStore: createPostgresConversationStore(pool),
-    ...(supportRecipient === undefined
+    ...(supportRecipients === undefined
       ? {}
       : {
           supportChatStore: createPostgresSupportChatStore(pool),
-          supportRecipientUserId: supportRecipient,
+          supportRecipientUserIds: supportRecipients,
           supportPolicy: {
             dataPolicyRevision: "synthetic-only",
             allowedUserIds: persistentExecution!.policy.allowedUserIds,
@@ -436,6 +439,9 @@ export async function startServer(
         }),
 
     messageFeedbackStore: createPostgresMessageFeedbackStore(pool),
+    ...(environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
+      ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
+      : {}),
     ...(feedbackRecipient(environment)
       ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
       : {}),

@@ -1232,6 +1232,22 @@ A caixa Relatos recebidos aparece somente à identidade configurada em
 `FEEDBACK_REVIEWER_USER_ID` (ou único `ADMIN_USER_IDS`); não concede acesso a documentos/chats.
 Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.
 
+### Comparação real de pesquisa de serviços
+
+`pnpm run evals:web-services` prepara somente o plano, sem chamadas. Para executar as mesmas
+20 perguntas em Luna, Sol e híbrido (60 respostas totais):
+
+```powershell
+pnpm run evals:web-services -- --execute --confirm-public-web --expected-revision=<commit-completo>
+```
+
+Exige OPENAI_API_KEY já configurada e módulos compilados da revisão indicada. Não copie a
+chave para relatórios. Usa processo isolado, memória sintética e somente consultas públicas,
+sem banco, documentos privados ou contato com empresas. Salva checkpoint por resposta e
+separa ferramenta observada, fontes, falhas, revisão semântica, modelos, tempo e estimativas.
+O híbrido usa o modelo Sol configurado na pesquisa; não é um terceiro modelo. Semântica e
+ensaio no aplicativo publicado continuam gates próprios. Spec 085 registra a baseline.
+
 Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
 
 Preparação local das cópias cifradas (Spec 070/ADR 0057): `pnpm run test:pilot:backup:archive` e `pnpm run pilot:backup:archive:local -- encrypt|decrypt ... --confirm-synthetic-local`. Todos os caminhos devem ser absolutos e explícitos; chaves/passphrase são lidas de arquivos próprios e nunca exibidas. Esse ensaio não conecta, agenda, envia ao Drive ou autoriza dados reais.

@@ -26,8 +26,26 @@ inclusive por SQL com runtime restrito. Restore exige reaplicação de revogaç�
 
 ## AC-8305 — Configuração e interface (RQ-8304)
 
-Sem destinatário único o recurso não promete entrega. Painel permite voltar ao chat,
+Sem destinatário válido o recurso não promete entrega. Painel permite voltar ao chat,
 atualizar e carregar páginas sem enviar. Trocar conta/condomínio cancela carga anterior.
 Não há anexos, chamadas IA, notificação externa ou promessa de resposta imediata.
 Na composição com avaliação e pesquisa, os três serviços permanecem disponíveis sem chamadas
 externas no startup. Enviar suporte não cria relato de avaliação e não amplia sua recepção.
+
+## AC-8306 - Seis administradores no mesmo atendimento (RQ-8305)
+
+Dado um participante e seis administradores configurados, uma única mensagem inicia um único
+atendimento visível aos seis. Qualquer um responde com sua própria autoria persistida; todos
+recuperam a sequência comum. Outro síndico e um sétimo usuário não leem nem respondem, mesmo
+com IDs/cabeçalhos forjados. Administradores não leem journal ou documentos do participante.
+
+## AC-8307 - Continuidade, replay e revogação da equipe (RQ-8303/8305)
+
+Reordenar destinatários/reiniciar não cria novo atendimento nem perde história; replay não
+acrescenta destinatário. O ID legado individual é conservado. Duplicidade legada do mesmo par
+usuário/condomínio bloqueia migration com transação integralmente revertida. Remover conta da
+configuração impede seu acesso no servidor, preservando os outros cinco. Falha de qualquer
+vínculo reverte criação e mensagem; ACK ocorre após COMMIT. Conta inválida/inativa ou ausência
+da nova tabela/RLS/grants impede ativação persistente. Lista explícita inválida não usa singular.
+Excluir um administrador preserva a conversa e as respostas salvas; outro administrador
+autorizado continua respondendo. A conta excluída não autentica nem conserva vínculos de leitura.

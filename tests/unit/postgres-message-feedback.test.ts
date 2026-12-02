@@ -34,6 +34,8 @@ function fake(
     conflict?: boolean;
     empty?: boolean;
     unresolved?: boolean;
+    inserted?: boolean;
+    recipientFail?: boolean;
   } = {}
 ) {
   const queries: { sql: string; values?: readonly unknown[] | undefined }[] = [];
@@ -58,6 +60,10 @@ function fake(
       return { rows: options.denied ? [] : [{ id: entryId }], rowCount: options.denied ? 0 : 1 };
     if (sql.startsWith("INSERT INTO app.message_feedback") && options.fail)
       throw new Error("CONTEÚDO SINTÉTICO QUE NÃO DEVE VAZAR");
+    if (sql.startsWith("INSERT INTO app.message_feedback_recipients") && options.recipientFail)
+      throw new Error("FICTÍCIO. Falha de vínculo.");
+    if (sql.startsWith("INSERT INTO app.message_feedback (") && options.inserted)
+      return { rows: [{ id: value.feedbackId }], rowCount: 1 };
     if (/SELECT (\*|f\.\*|id,entry_id)/u.test(sql))
       return { rows: options.empty ? [] : [row], rowCount: options.empty ? 0 : 1 };
     return { rows: [], rowCount: 0 };
@@ -68,6 +74,50 @@ function fake(
   return { pool, queries, release, row };
 }
 describe("persistência e fronteiras SQL do feedback", () => {
+  it("AC-8212: grava seis vínculos antes do COMMIT e não os altera no replay", async () => {
+    const recipients = Array.from(
+      { length: 6 },
+      (_, index) => `${String(index + 1).repeat(8)}-1111-4111-8111-111111111111`
+    );
+    const first = fake({ inserted: true });
+    await createPostgresMessageFeedbackStore(first.pool).save(scope, {
+      ...value,
+      recipientIds: recipients
+    });
+    const grants = first.queries.filter((q) =>
+      q.sql.startsWith("INSERT INTO app.message_feedback_recipients")
+    );
+    expect(grants.map((q) => q.values)).toEqual(
+      recipients.map((recipient) => [value.feedbackId, recipient])
+    );
+    expect(first.queries.at(-1)!.sql).toBe("COMMIT");
+    const replay = fake();
+    await createPostgresMessageFeedbackStore(replay.pool).save(scope, {
+      ...value,
+      recipientIds: recipients
+    });
+    expect(
+      replay.queries.some((q) => q.sql.startsWith("INSERT INTO app.message_feedback_recipients"))
+    ).toBe(false);
+    const failed = fake({ inserted: true, recipientFail: true });
+    await expect(
+      createPostgresMessageFeedbackStore(failed.pool).save(scope, {
+        ...value,
+        recipientIds: recipients
+      })
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(failed.queries.at(-1)!.sql).toBe("ROLLBACK");
+    expect(failed.queries.some((q) => q.sql === "COMMIT")).toBe(false);
+  });
+  it("AC-8210: vínculos têm RLS própria e não concedem leitura de acervo", () => {
+    const sql = readFileSync("infrastructure/database/049_message_feedback_recipients.sql", "utf8");
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("PRIMARY KEY (feedback_id,recipient_user_id)");
+    expect(sql).toContain("recipient_user_id=app.current_user_id()");
+    expect(sql).toContain("f.user_id=app.current_user_id()");
+    expect(sql).not.toMatch(/SECURITY DEFINER|BYPASSRLS|GRANT (?:UPDATE|DELETE|ALL)/u);
+    expect(sql).not.toMatch(/GRANT.*(?:documents|conversation_entries)/u);
+  });
   it("fixa papel/identidade/tenant e confirma somente depois de COMMIT", async () => {
     const f = fake(),
       store = createPostgresMessageFeedbackStore(f.pool);

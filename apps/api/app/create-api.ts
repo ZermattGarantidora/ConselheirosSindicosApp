@@ -221,10 +221,12 @@ export type CreateApiOptions = Readonly<{
   conversationStore?: ConversationStore;
   supportChatStore?: SupportChatStore;
   supportRecipientUserId?: string;
+  supportRecipientUserIds?: readonly string[];
   supportPolicy?: SupportChatPolicy;
   syntheticSupportReview?: boolean;
   messageFeedbackStore?: MessageFeedbackStore;
   feedbackReviewerUserId?: string;
+  feedbackReviewerUserIds?: readonly string[];
   /** Harness sintético explícito; produção exige autenticação por sessão. */
   syntheticFeedbackReview?: true;
   legalCopyReader?: LegalCopyReader;
@@ -947,7 +949,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     };
   }
   if (
-    options.supportRecipientUserId &&
+    (options.supportRecipientUserId || options.supportRecipientUserIds?.length) &&
     !options.supportChatStore?.durable &&
     !options.syntheticSupportReview
   ) {
@@ -957,6 +959,10 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     service: createSupportChatService({
       store: options.supportChatStore ?? createInMemorySupportChatStore(),
       ...(options.supportPolicy === undefined ? {} : { policy: options.supportPolicy }),
+      ...((accountAuth || accessCodeAuth || options.syntheticSupportReview) &&
+      options.supportRecipientUserIds !== undefined
+        ? { recipientIds: options.supportRecipientUserIds }
+        : {}),
       ...((accountAuth || accessCodeAuth || options.syntheticSupportReview) &&
       options.supportRecipientUserId
         ? { recipientId: options.supportRecipientUserId }
@@ -981,6 +987,10 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       ...((accountAuth || accessCodeAuth || options.syntheticFeedbackReview) &&
       options.feedbackReviewerUserId
         ? { recipientId: options.feedbackReviewerUserId }
+        : {}),
+      ...((accountAuth || accessCodeAuth || options.syntheticFeedbackReview) &&
+      options.feedbackReviewerUserIds !== undefined
+        ? { recipientIds: options.feedbackReviewerUserIds }
         : {}),
       now
     }),
