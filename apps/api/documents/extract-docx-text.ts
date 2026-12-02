@@ -223,6 +223,7 @@ export function assertDocxPreviewSafe(content: Buffer): void {
         invalid();
       if (!event.closing)
         for (const [attribute, target] of Object.entries(event.attributes)) {
+          if (attribute === "xmlns" || attribute.startsWith("xmlns:")) continue;
           // Legacy VML can reference resources directly, without an OPC relationship.
           const local = attribute.split(":").at(-1)?.toLowerCase();
           if (

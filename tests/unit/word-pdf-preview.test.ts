@@ -20,6 +20,14 @@ describe("AC-2012/2013: prévia privada de Word em PDF", () => {
     ).toEqual(pdf);
     expect(render).toHaveBeenCalledTimes(1);
   });
+  it("não confunde declarações de namespaces XML com recursos externos", async () => {
+    const render = vi.fn().mockResolvedValue(pdf);
+    const content = syntheticDocx(
+      '<w:p xmlns:href="https://schemas.invalid/ficticio"><w:r><w:t>FICTICIO.</w:t></w:r></w:p>'
+    );
+    expect(await createWordPdfPreview(render)({ ...input, content })).toEqual(pdf);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
   it("conserva o original, limita cache por bytes e usa condomínio, versão e hash", async () => {
     const render = vi.fn().mockResolvedValue(pdf);
     const original = Buffer.from(source);
