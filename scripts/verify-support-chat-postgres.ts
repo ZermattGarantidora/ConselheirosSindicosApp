@@ -250,7 +250,6 @@ try {
       max: 4,
       connectionTimeoutMillis: 5000
     });
-    service = createSupportChatService({ ...options, store: createPostgresSupportChatStore(pool) });
     // New pool and service share no application cache; membership repository below also uses it.
     const currentMemberships = createPostgresMembershipRepository(pool);
     const currentContext = (u: string, c: string) =>
@@ -259,16 +258,19 @@ try {
         condominiumId: createCondominiumId(c),
         now: new Date()
       });
-    service = createSupportChatService({
+    const currentOptions = {
       ...options,
-      store: createPostgresSupportChatStore(pool),
-      authorize: async (thread) => {
+      authorize: async (thread: { participantId: string; condominiumId: string }) => {
         await currentContext(thread.participantId, thread.condominiumId);
       }
+    };
+    service = createSupportChatService({
+      ...currentOptions,
+      store: createPostgresSupportChatStore(pool)
     });
     assert.deepEqual((await service.history(a)).items, expected);
     const reordered = createSupportChatService({
-      ...options,
+      ...currentOptions,
       recipientIds: [...reviewers].reverse(),
       store: createPostgresSupportChatStore(pool)
     });
@@ -328,7 +330,7 @@ try {
         );
     }
     const reduced = createSupportChatService({
-      ...options,
+      ...currentOptions,
       recipientIds: reviewers.slice(1),
       store: createPostgresSupportChatStore(pool)
     });
@@ -359,7 +361,7 @@ try {
       [first.threadId, recipient]
     );
     const bad = createSupportChatService({
-      ...options,
+      ...currentOptions,
       recipientIds: [...reviewers, "ffffffff-ffff-4fff-bfff-ffffffffffff"],
       store: createPostgresSupportChatStore(pool)
     });

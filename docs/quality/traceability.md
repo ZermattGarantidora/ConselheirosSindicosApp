@@ -2548,5 +2548,6 @@ da autorização sintética. Revisão completa/CI da candidata e liberação do 
 | RQ-8305 | AC-8306/8307 | Testes unitários, E2E autenticado, startup real composto e PostgreSQL/RLS guardado: seis administradores, um atendimento, autoria, continuidade, revogação e negação de acervo. |
 
 Estado da revisão local de 02/12: 124 testes focados e navegador desktop/celular aprovados;
-gates globais com timeouts/bloqueio HTTP local, SQL positivo e CI final pendentes. Não é
-liberação operacional. Evidência: `docs/reviews/2026-12-02-administrator-support.md`.
+gates locais amplos com timeouts/bloqueio HTTP. A candidata foi enviada à PR 30 com autorização
+explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacional. Evidência:
+`docs/reviews/2026-12-02-administrator-support.md`.

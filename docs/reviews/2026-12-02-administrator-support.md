@@ -55,9 +55,13 @@ revogada e retirada persistente dos vínculos são cercas distintas.
   participantes sintéticos. Resultado remoto da revisão final deve ser conferido na PR.
   Nenhum dos dois gates SQL positivos foi executado nesta continuação local.
 
-O envio dos 28 arquivos da revisão final à PR 30 pública ainda aguarda autorização específica.
-Nenhum commit/ref remoto desta continuação foi alterado. A revisão local está pronta para
-conferência; integração, CI final, revisão independente e ativação permanecem pendentes.
+O usuário autorizou explicitamente em 02/12 o envio dos 28 arquivos à PR 30 pública. A candidata
+`632d2ed9` resolveu os conflitos com a main; o CI confirmou os gates unitários globais e o SQL
+de feedback, mas encontrou falha no ensaio de suporte. A revisão subsequente faz todos os
+serviços de retomada usarem o repositório de autorização do pool novo, sem consultar o pool
+encerrado. Não altera regras ou asserções. Resultados finais de CI/SQL são vinculados ao head
+mais recente na PR 30; o CI anterior `5d2b752d` não aprova esta revisão. Integração, revisão
+independente e ativação continuam dependentes dos gates da candidata final.
 
 ## Operação e limites
 
