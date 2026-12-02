@@ -24,7 +24,7 @@
 - Entrada Word exige reconhecer conteúdo não extraído; áudio não autoriza reconhecimento biométrico de pessoas.
 - Entradas continuam exclusivamente sintéticas. Autorização de 18/11 permite homologação técnica
   local pelo Codex já contratado e transcrição local gratuita, sem cobrança adicional de API.
-  Não contratar serviço nem habilitar transporte em produção.
+  As provas de 18/11 não habilitaram transporte; a continuação hospedada segue RQ-7330–7332.
 - A autorização funcional não aprova fornecedor, política de dados reais, novo prompt ou prazo de retenção.
 
 ### Divergências da visão
@@ -78,6 +78,44 @@ Specs 013/034/058/062/068/071/072 e ADR 0045. Permissão atual, conversa própri
 payloads e custos aprovados antes de transporte externo. Áudio real exige política apropriada.
 
 ## 7. Requisitos funcionais
+
+### RQ-7330 — Autoria hospedada OpenAI e PDF confirmado
+
+A decisão de 01/12 exige a capacidade no aplicativo publicado (briefing §§6, 7/Bloco 7,
+8–10 e 12). Conectar redação e conferência separadas à Responses da OpenAI, reutilizando
+os prompts e schemas já apresentados, validação integral, proposta/decisão e PDF existentes.
+Não usar Codex local ou Gemini no servidor. Áudio continua posterior por decisão do piloto.
+A restrição histórica de transporte somente local passa a descrever as provas anteriores;
+a composição hospedada abaixo é a continuação solicitada, ainda exclusivamente sintética.
+
+### RQ-7331 — Admissão sintética e consumo compartilhado
+
+Ausência de manifesto filho mantém redação desabilitada. Configuração inválida impede startup.
+O manifesto filho vincula revisão do manifesto persistente, validade igual ou menor, moeda BRL,
+modelo OpenAI aprovado e escopos exatos de usuário/condomínio/chat/hash integral das fontes.
+Conteúdo não aprovado, fontes alteradas, usuário/chat revogado, prazo vencido ou banco indisponível
+impedem envio. Nunca converter ou renovar o teto global vigente de R$100/dia. Cada etapa reserva
+R$5 conservadores no mesmo ledger PostgreSQL, com identidade estável e duas verificações de
+autorização antes do transporte. Esse registro não é fatura medida do fornecedor.
+
+### RQ-7332 — Retomada, retenção e limites hospedados
+
+Claims/resultados continuam duráveis no journal já existente; recibo de consumo não é recriado
+em falha incerta ou nova instância. Sem resultado confirmado, nenhum retry automático ou fallback.
+Resultado salvo é recuperável sem modelo. Redação/conferência usam store:false, sem ferramentas,
+entrada integral limitada a 200 mil bytes e saída a 110 mil bytes/4 mil tokens por etapa. Excesso,
+recusa ou saída parcial falha sem recortar. Confirmar a revisão exata continua obrigatório para PDF.
+Não adotar os TTLs locais propostos: conservar até pedido de exclusão, sob as permissões existentes.
+A composição não habilita áudio, geração financeira especializada, novas contas, dados reais ou
+restauração operacional. Restauração e qualidade semântica permanecem gates próprios.
+
+A composição preserva simultaneamente pesquisa pública, relatos e suporte com a equipe de
+administradores configurada. Startup não chama IA; manifesto filho inválido é recusado antes
+de criar pools ou listener. A conciliação com a main mantém esses contratos independentes.
+
+O gate competitivo mantém o editor sobre o chat, conclui a tarefa documental autorizada, reutiliza
+fontes e confirmação verificáveis e evita outro módulo. Testes de autorização/consumo, fluxo até
+PDF e observação da versão publicada medem a entrega; mocks não homologam qualidade da OpenAI.
 
 ### RQ-7327 — Suporte parcial automático
 

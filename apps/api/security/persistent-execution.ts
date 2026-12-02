@@ -105,19 +105,14 @@ function providerMatches(value: Record<string, unknown>, environment: NodeJS.Pro
   return false;
 }
 
-export function createPersistentApiOperationControl(
-  options: Readonly<{
-    pool: Pick<Pool, "connect">;
-    configuration?: PersistentExecutionConfiguration;
-    store?: OperationBudgetStore;
-    now?: () => number;
-  }>
-) {
-  const configuration = options.configuration;
-  if (configuration === undefined) return deniedApiOperationControl;
-  const { policy, revision } = configuration;
+export function createPersistentBudgetAuthorizer(options: {
+  pool: Pick<Pool, "connect">;
+  configuration: PersistentExecutionConfiguration;
+  now?: () => number;
+}) {
+  const { policy, revision } = options.configuration;
   const now = options.now ?? Date.now;
-  const authorize = async (request: BudgetRequest): Promise<boolean> => {
+  return async (request: BudgetRequest): Promise<boolean> => {
     if (
       request.policyRevision !== revision ||
       !policy.allowedUserIds.includes(request.scope.userId) ||
@@ -147,6 +142,20 @@ export function createPersistentApiOperationControl(
       client?.release();
     }
   };
+}
+
+export function createPersistentApiOperationControl(
+  options: Readonly<{
+    pool: Pick<Pool, "connect">;
+    configuration?: PersistentExecutionConfiguration;
+    store?: OperationBudgetStore;
+    now?: () => number;
+  }>
+) {
+  const configuration = options.configuration;
+  if (configuration === undefined) return deniedApiOperationControl;
+  const { policy, revision } = configuration;
+  const authorize = createPersistentBudgetAuthorizer({ ...options, configuration });
   return createApiOperationControl({
     store: options.store ?? createPostgresOperationBudgetStore(options.pool),
     policyRevision: revision,

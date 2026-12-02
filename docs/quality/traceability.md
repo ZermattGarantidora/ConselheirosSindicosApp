@@ -2560,3 +2560,16 @@ explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacio
 | RQ-8501/8502/8503 | AC-8501/8502/8503/8504 | `web-service-comparison.test.ts`, `evals:web-services`: duas rodadas reais de 60 respostas; correção em 2640c226 com 57 fontes/3 falhas, US$1,91987449. Resultados e conferência amostral em `docs/reviews/2026-12-01-web-services-correction.md`; achado W20/Luna, revisão independente e ensaio publicado pendentes. |
 | RQ-8406/8407 | AC-8413/8414/8415 | Regressões de municípios compostos/UF, recusa e exclusão, limpeza mista, retorno documental, pedido natural de limpeza de caixa e contrato public-web-v3; 187 testes focados aprovados em 02/12. Nova CI, revisão independente e prova no destino em `docs/reviews/2026-12-02-web-research-integration.md`. |
 <!-- end-research-services-20261201 -->
+
+
+## Autoria hospedada — 02/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7330 | AC-7362/7364 | hosted-authoring-model.test.ts; fluxo de propostas/PDF; observação publicada separada |
+| RQ-7331 | AC-7361/7363 | hosted-authoring-policy.test.ts; controles de consumo compartilhados |
+| RQ-7332 | AC-7362/7363/7364 | retomada/revogação e limites; ensaios de autoria existentes |
+
+`persistent-startup.test.ts` cobre AC-7361/7364 na composição simultânea de autoria,
+pesquisa, relatos e suporte para seis administradores, sem IA no startup e com falha de
+manifesto filho antes dos pools/listener.
