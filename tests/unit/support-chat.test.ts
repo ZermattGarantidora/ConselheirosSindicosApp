@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   AccessDeniedError,
   createUserId,
@@ -51,6 +51,99 @@ const input = () => ({
   text: "FICTÍCIO. Preciso de ajuda com a leitura."
 });
 describe("Spec 083 — suporte humano", () => {
+  it("AC-8307: referência legada removida conserva o histórico do participante", async () => {
+    const h = harness(),
+      id = randomUUID(),
+      thread = {
+        id,
+        participantId: context.userId,
+        condominiumId: context.condominiumId,
+        recipientId: null,
+        createdAt: h.options.now().toISOString()
+      };
+    await h.store.append(context.userId, thread, {
+      id: randomUUID(),
+      threadId: id,
+      senderId: context.userId,
+      sender: "participant",
+      requestId: randomUUID(),
+      inputHash: "a".repeat(64),
+      text: "FICTÍCIO. Histórico preservado.",
+      createdAt: thread.createdAt
+    });
+    expect((await h.service.history(context)).threadId).toBe(id);
+    expect((await h.service.history(context)).items).toHaveLength(1);
+    expect((await h.service.inbox(reviewer)).items).toEqual([]);
+    expect(await h.store.find(reviewer, id)).toBeUndefined();
+  });
+  it("AC-8306/07: seis administradores compartilham atendimento, autoria e continuidade sem ampliar acesso", async () => {
+    const h = harness(),
+      recipients = [reviewer, ...Array.from({ length: 5 }, () => randomUUID())];
+    const append = vi.spyOn(h.store, "append");
+    const service = createSupportChatService({ ...h.options, recipientIds: recipients });
+    const body = input(),
+      first = await service.send(context, body);
+    const expected = [first];
+    for (const id of recipients) {
+      expect(service.capability(id).canReview).toBe(true);
+      expect((await service.inbox(id)).items.map((t) => t.id)).toEqual([first.threadId]);
+      expect((await service.review(id, first.threadId)).items).toEqual(expected);
+      expected.push(await service.reply(id, first.threadId, input()));
+      expect(append.mock.lastCall?.[2]).toMatchObject({ senderId: id, sender: "support" });
+    }
+    const seventh = randomUUID();
+    expect(await h.store.find(seventh, first.threadId)).toBeUndefined();
+    await expect(service.reply(seventh, first.threadId, input())).rejects.toMatchObject({
+      statusCode: 403
+    });
+    await expect(service.inbox(seventh)).rejects.toMatchObject({ statusCode: 403 });
+    const reordered = createSupportChatService({
+      ...h.options,
+      recipientIds: [...recipients].reverse()
+    });
+    expect(await reordered.send(context, body)).toEqual(first);
+    expect((await reordered.history(context)).items).toHaveLength(7);
+    expect((await reordered.history(context)).threadId).toBe(first.threadId);
+    const reduced = createSupportChatService({ ...h.options, recipientIds: recipients.slice(1) });
+    await expect(reduced.inbox(reviewer)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(reduced.reply(reviewer, first.threadId, input())).rejects.toMatchObject({
+      statusCode: 403
+    });
+    expect((await reduced.inbox(recipients[1]!)).items).toHaveLength(1);
+    expect((await reduced.history(context)).threadId).toBe(first.threadId);
+    const replacement = createSupportChatService({ ...h.options, recipientIds: [seventh] });
+    expect((await replacement.inbox(seventh)).items).toEqual([]);
+    await expect(replacement.review(seventh, first.threadId)).rejects.toMatchObject({
+      statusCode: 404
+    });
+  });
+  it("AC-8307: preserva ID legado e replay não acrescenta destinatários históricos", async () => {
+    const h = harness(),
+      id = randomUUID(),
+      legacy = {
+        id,
+        participantId: context.userId,
+        condominiumId: context.condominiumId,
+        recipientId: reviewer,
+        createdAt: h.options.now().toISOString()
+      };
+    await h.store.append(context.userId, legacy, {
+      id: randomUUID(),
+      threadId: id,
+      senderId: context.userId,
+      sender: "participant",
+      requestId: randomUUID(),
+      inputHash: "a".repeat(64),
+      text: "FICTÍCIO. Histórico legado.",
+      createdAt: legacy.createdAt
+    });
+    const added = randomUUID(),
+      service = createSupportChatService({ ...h.options, recipientIds: [reviewer, added] });
+    const saved = await service.send(context, input());
+    expect(saved.threadId).toBe(id);
+    expect((await service.history(context)).items).toHaveLength(2);
+    expect((await service.inbox(added)).items).toEqual([]);
+  });
   it("AC-8301/03: envia somente texto explícito, responde e recupera numa instância nova", async () => {
     const h = harness();
     expect((await h.service.history(context)).items).toEqual([]);

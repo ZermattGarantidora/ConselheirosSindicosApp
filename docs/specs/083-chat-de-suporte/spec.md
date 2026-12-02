@@ -2,7 +2,7 @@
 
 **Status:** preparação local autorizada; publicação e dados reais pendentes dos gates  
 **Responsável:** produto, engenharia e operação  
-**Atualizado em:** 2026-12-01
+**Atualizado em:** 2026-12-02
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -58,9 +58,11 @@ Síndico autenticado e conta responsável pelo atendimento humano.
 
 ## 4. Escopo
 
-Uma conversa de suporte por usuário, condomínio e destinatário configurado. Mensagens de
+Uma conversa de suporte por usuário e condomínio, compartilhada pela equipe administrativa
+explicitamente configurada. Mensagens de
 texto imutáveis, envio idempotente, histórico paginado e lista privada de atendimentos.
-Destinatário é a própria conta administradora indicada pelo usuário, configurada no servidor.
+Cada administrador usa conta e sessão próprias. Os seis administradores têm o mesmo acesso
+ao suporte, sem se tornarem membros dos condomínios atendidos.
 
 ## 5. Fora do escopo
 
@@ -69,8 +71,9 @@ transferência automática de relatos, notificações externas, IA e prazo de re
 
 ## 6. Pré-condições
 
-Specs 011/058/068 e ADRs 0005/0037. Sessão autenticada, destinatário único em
-`SUPPORT_REVIEWER_USER_ID`, ativação explícita `ALVITRA_SUPPORT_ENABLED=true` e associação
+Specs 011/058/068/082 e ADRs 0005/0037/0054. Sessão autenticada, destinatários explícitos em
+`SUPPORT_REVIEWER_USER_IDS` (com precedência sobre o singular compatível
+`SUPPORT_REVIEWER_USER_ID`), ativação explícita `ALVITRA_SUPPORT_ENABLED=true` e associação
 ativa. Migração de suporte revisada/testada antes de publicar. A configuração é independente
 da Spec 082; indicar a mesma conta não copia os relatos para um atendimento.
 A configuração de destinatário não é permissão para ler acervo ou conversar em nome da IA.
@@ -79,8 +82,8 @@ A configuração de destinatário não é permissão para ler acervo ou conversa
 
 ### RQ-8301 — Envio e resposta explícitos
 
-Participante inicia atendimento por mensagem; o responsável responde somente a atendimento
-existente destinado à própria conta. Identificar emissor como “Você” ou “Suporte humano”,
+Participante inicia atendimento por mensagem; cada administrador responde somente a atendimento
+existente destinado à própria conta. Identificar emissor como "Você" ou "Suporte humano",
 separado da Alvitra. Abrir/fechar/digitar não envia. Recusar mensagem vazia, acima do limite,
 ID inválido e chave reaproveitada com conteúdo diferente. Repetição idêntica não duplica.
 
@@ -111,6 +114,32 @@ Troca de usuário/condomínio cancela requisições e não mostra dados da sele�
 A composição preserva a avaliação por mensagem e a pesquisa pública já existentes.
 Suporte e relatos mantêm capacidades, rotas e caixas próprias, sem copiar mensagens entre eles.
 
+### RQ-8305 - Equipe administrativa e continuidade
+
+Decisão do usuário de 01/12, retomada em 02/12: seis administradores com sessões independentes
+leem a mesma caixa e podem responder ao mesmo atendimento. A lista do servidor aceita de 1 a
+20 UUIDs válidos, normaliza caixa e duplicatas; lista explícita vazia/inválida impede startup,
+sem fallback ou inferência por nome, papel manager ou cabeçalho. Fora do harness, exige sessão
+autenticada, armazenamento durável e verificação de todas as contas ativas no startup.
+
+Um atendimento guarda os destinatários na mesma transação da primeira mensagem; respostas
+registram o administrador efetivo. Não duplicar texto ou criar um chat por administrador.
+Reordenar a lista e reiniciar conserva o ID e o histórico do participante. Recuperar o
+atendimento legado por usuário/condomínio preserva seu ID. Se o banco legado contiver mais de
+um atendimento para esse par, a migration falha antes de alterar dados e exige conciliação
+humana; não apaga nem mescla mensagens silenciosamente.
+
+Retirar um administrador da configuração bloqueia leitura/resposta no servidor. Bloqueio da
+conta/revogação da sessão impedem autenticação. RLS protege vínculos e mensagens sem conceder
+acesso ao journal, documentos ou identidade de outro administrador. A configuração não muda
+destinatários históricos por replay: a ativação da equipe exige conferir e, se necessário,
+autorizar explicitamente os vínculos dos atendimentos anteriores aos mesmos seis responsáveis.
+Novas concessões ou remoções persistentes são operações administrativas revisadas, sem endpoint
+público de gestão de papéis. Participantes continuam restritos aos próprios atendimentos.
+Excluir uma conta administrativa não apaga os atendimentos dos síndicos ou as respostas já
+salvas pelos operadores; referências pessoais da conta removida podem ficar nulas. A exclusão
+do participante/condomínio conserva sua cascata própria, sem reabrir permissões.
+
 ## 8. Contratos
 
 Mensagens têm ID, atendimento, emissor, texto e data do servidor. O navegador não escolhe
@@ -120,7 +149,7 @@ HTTP `no-store`. Não há transporte externo, IA, ferramentas, anexos ou envio a
 
 ## 9. Requisitos não funcionais
 
-RLS forçada nas duas tabelas, sem UPDATE/DELETE para runtime/worker; entrada parametrizada,
+RLS forçada nas tabelas de atendimentos, mensagens e destinatários, sem UPDATE/DELETE para runtime/worker; entrada parametrizada,
 escopo servidor e nenhum segredo no cliente. Zero acesso cruzado e zero chamada de IA.
 Retenção/exportação/exclusão e reaplicação após restore integram a liberação real; acesso
 expirado não apaga silenciosamente o histórico nem reabre permissões após restauração.

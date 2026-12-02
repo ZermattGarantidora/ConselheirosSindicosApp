@@ -3,7 +3,8 @@ export type SupportThread = Readonly<{
   id: string;
   participantId: string;
   condominiumId: string;
-  recipientId: string;
+  recipientId: string | null;
+  recipientIds?: readonly string[];
   createdAt: string;
 }>;
 export type SupportMessage = Readonly<{
