@@ -64,14 +64,27 @@ function webSearchAccounting(raw: unknown, modelCost: number | null): WebSearchA
 type SourcePolicy = "official" | "providers";
 type Citation = Readonly<{ start: number; end: number; url: string }>;
 
+function sourceIdentity(value: string): string {
+  const url = new URL(value);
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()])
+    if (/^utm_/iu.test(key)) url.searchParams.delete(key);
+  return url.href;
+}
+
 /** A anotação só vira link quando também existe nas fontes retornadas pela ferramenta. */
 export function parseOpenAiWebResearch(raw: unknown, policy: SourcePolicy, date: Date) {
   const data = object(raw);
+  if (
+    data?.status === "incomplete" &&
+    object(data.incomplete_details)?.reason === "max_output_tokens"
+  )
+    return fail("web_output_token_limit");
   if (data?.status !== "completed" || data.error || data.incomplete_details)
     return fail("web_response_incomplete");
   if (!Array.isArray(data.output) || data.output.length > 32) return fail("web_protocol_invalid");
   const acceptedUrl = policy === "official" ? officialWebUrl : publicSourceUrl;
-  const sources = new Set<string>();
+  const sources = new Map<string, string>();
   const contents: Record<string, unknown>[] = [];
   let calls = 0;
   for (const value of data.output) {
@@ -91,12 +104,12 @@ export function parseOpenAiWebResearch(raw: unknown, policy: SourcePolicy, date:
         for (const source of action.sources) {
           const url = object(source)?.url;
           const safe = typeof url === "string" ? acceptedUrl(url) : undefined;
-          if (safe) sources.add(safe);
+          if (safe) sources.set(sourceIdentity(safe), safe);
         }
       }
       if (typeof action?.url === "string") {
         const safe = acceptedUrl(action.url);
-        if (safe) sources.add(safe);
+        if (safe) sources.set(sourceIdentity(safe), safe);
       }
     } else if (item.type === "message") {
       if (item.status !== "completed" || item.role !== "assistant" || !Array.isArray(item.content))
@@ -123,21 +136,24 @@ export function parseOpenAiWebResearch(raw: unknown, policy: SourcePolicy, date:
   const citations: Citation[] = content.annotations.map((value) => {
     const annotation = object(value);
     const url = typeof annotation?.url === "string" ? acceptedUrl(annotation.url) : undefined;
+    if (annotation?.type !== "url_citation" || !url || !sources.has(sourceIdentity(url)))
+      return fail("web_source_not_observed");
     if (
-      annotation?.type !== "url_citation" ||
-      !url ||
-      !sources.has(url) ||
       !counter(annotation.start_index) ||
       !counter(annotation.end_index) ||
       annotation.end_index <= annotation.start_index ||
       annotation.end_index > text.length
     )
-      return fail("web_source_not_observed");
-    return { start: annotation.start_index, end: annotation.end_index, url };
+      return fail("web_citation_offset_invalid");
+    return {
+      start: annotation.start_index,
+      end: annotation.end_index,
+      url: sources.get(sourceIdentity(url))!
+    };
   });
   citations.sort((left, right) => left.start - right.start);
   const urls = [...new Set(citations.map((citation) => citation.url))];
-  if (urls.length > 3) return fail("web_source_limit");
+  if (urls.length > 12) return fail("web_source_limit");
   let cursor = 0;
   let answer = "";
   let plain = "";
@@ -185,7 +201,7 @@ export function createOpenAiWebResearchGateway(options: {
       const sourceInstruction =
         plan.sourcePolicy === "official"
           ? "Use somente fontes oficiais brasileiras gov.br, leg.br ou jus.br; confira a vigência e a jurisdição aplicáveis."
-          : "Pesquise páginas públicas de empresas ou diretórios. Distinga sede de atendimento; não invente qualidade, licença, preço ou disponibilidade. Recomende confirmar atendimento e documentação antes de contratar.";
+          : "Pesquise páginas públicas de empresas, preferindo as próprias empresas a diretórios. Mostre até três opções: nome, serviço anunciado, sede e atendimento na cidade pedida, com fonte junto a cada opção. Só afirme atendimento quando a página o anunciar; caso contrário, indique que falta confirmar. Não preencha três opções se não encontrar base. Não invente qualidade, licença, preço ou disponibilidade. Recomende confirmar atendimento e documentação antes de contratar.";
       const prompt = instructions + "\n" + sourceInstruction;
       const started = now().getTime();
       let raw: unknown;
@@ -201,7 +217,7 @@ export function createOpenAiWebResearchGateway(options: {
           providerKey: "openai",
           modelKey: model,
           modelVersion: "responses-web-v1",
-          promptVersion: "public-web-v1",
+          promptVersion: "public-web-v2",
           pipelineVersion: "answer-pipeline-v1",
           taskType: input.task,
           riskClass: input.riskClass,

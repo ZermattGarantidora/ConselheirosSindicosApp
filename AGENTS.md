@@ -87,6 +87,7 @@ A fundação usa TypeScript/Node, pnpm, Fastify, React/Vite e PostgreSQL com RLS
 pnpm install --frozen-lockfile
 pnpm run check
 pnpm run test:authoring
+pnpm run test:authoring:hosted
 pnpm run test:authoring:operations
 pnpm run test:authoring:postgres
 pnpm run test:authoring:pdf
@@ -146,6 +147,7 @@ pnpm run db:migrate:supabase
 pnpm run db:migrate:neon
 pnpm run test:integration
 pnpm run evals
+pnpm run evals:web-services
 pnpm run evals:full-pages
 pnpm run evals:pdf-300
 pnpm run evals:demo-documents

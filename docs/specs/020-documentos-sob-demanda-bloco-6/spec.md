@@ -122,7 +122,7 @@ somente o ambiente necessário ao renderizador, sem credenciais da aplicação.
 
 Erro de conversão mostra mensagem, nova tentativa e download do original, sem painel vazio.
 Fechar ou trocar documento cancela a leitura do cliente e revoga URLs temporárias. A dependência
-local e sua instalação no runtime nativo estão registradas no ADR 0056. A mudança atende ao
+local e sua instalação no runtime nativo estão registradas no ADR 0057. A mudança atende ao
 briefing §§6, 7 (Blocos 4 e 6), 8-10: permite conferir documentos sem sair da conversa, sem
 novo módulo, provedor ou concessão de acesso. Testes sintéticos verificam conteúdo visível,
 original intacto, isolamento e falhas; entrega exige conversor e interface no destino publicado.

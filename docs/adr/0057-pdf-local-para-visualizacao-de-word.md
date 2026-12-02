@@ -1,4 +1,4 @@
-# ADR 0056 - PDF local para visualização de Word
+# ADR 0057 - PDF local para visualização de Word
 
 **Status:** aceito para implementação; validação no destino pendente
 **Data:** 2026-12-02

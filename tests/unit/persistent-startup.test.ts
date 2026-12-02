@@ -8,6 +8,8 @@ import type {
 } from "../../apps/api/answers/answer-use-case.js";
 import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 import { hashAccessSecret } from "../../apps/api/identity/access-code.js";
+import { persistentExecutionConfiguration } from "../../apps/api/security/persistent-execution.js";
+import { authoringPolicy } from "../fixtures/hosted-authoring.js";
 
 type CredentialRow = { user_id: string; revision: string; code_hash: string };
 
@@ -118,6 +120,65 @@ beforeEach(() => {
   captured.sessions = new Map();
 });
 describe("AC-7807/7808 — composição real do startup persistente", () => {
+  it("AC-7361/7364: compõe autoria, pesquisa e equipe administrativa sem IA no startup", async () => {
+    const reviewers = Array.from(
+      { length: 6 },
+      (_, index) => `${String(index + 1).repeat(8)}-1111-4111-8111-111111111111`
+    );
+    const parentEnvironment = {
+      ...environment,
+      ALVITRA_PERSISTENT_EXECUTION_POLICY: JSON.stringify({
+        ...policy,
+        currency: "BRL",
+        dataPolicyRevision: "synthetic-only"
+      })
+    };
+    const parent = persistentExecutionConfiguration(parentEnvironment)!;
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    vi.stubGlobal("fetch", fetch);
+    let app: Awaited<ReturnType<typeof startServer>> | undefined;
+    try {
+      app = await startServer(0, {
+        ...parentEnvironment,
+        ALVITRA_HOSTED_AUTHORING_POLICY: JSON.stringify({
+          ...authoringPolicy,
+          operationPolicyRevision: parent.revision,
+          expiresAt: parent.policy.expiresAt,
+          scopes: [{ ...authoringPolicy.scopes[0], userId }]
+        }),
+        FEEDBACK_REVIEWER_USER_IDS: reviewers.join(","),
+        ALVITRA_SUPPORT_ENABLED: "true",
+        SUPPORT_REVIEWER_USER_IDS: [...reviewers].reverse().join(",")
+      });
+      const options = captured.options.at(-1)!;
+      expect(options.documentAuthoringModel?.enabled).toBe(true);
+      expect(options.documentAuthoringModel?.key).toMatch(/^openai-hosted:/u);
+      expect(captured.answerOptions.at(-1)!.webResearchGateway).toBeDefined();
+      expect(options.feedbackReviewerUserIds).toEqual(reviewers);
+      expect(options.supportRecipientUserIds).toEqual(reviewers);
+      expect(options.messageFeedbackStore?.durable).toBe(true);
+      expect(options.supportChatStore?.durable).toBe(true);
+      expect(options.operationControl).toBeDefined();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      await app?.close();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("AC-7361: manifesto filho inválido falha antes de pools, listener ou IA", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await expect(
+        startServer(0, { ...environment, ALVITRA_HOSTED_AUTHORING_POLICY: "invalid" })
+      ).rejects.toThrow("Configuração da redação hospedada inválida.");
+      expect(captured.pools).toHaveLength(0);
+      expect(captured.listenCount).toBe(0);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("AC-8210/8211: lista explícita de seis destinatários chega ao runtime durável", async () => {
     const reviewers = Array.from(
       { length: 6 },

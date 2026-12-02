@@ -44,7 +44,13 @@ import { lexicalScore } from "../retrieval/text-retrieval.js";
 import { CodexAnswerGatewayUnavailableError } from "./codex-answer-gateway.js";
 import { hasContradictoryTemporalOrder } from "./answer-temporal-order.js";
 import { routingPolicyVersion } from "./answer-model-routing.js";
-import { isBareWebResearchRequest, publicWebResearchPlan } from "./public-service-research.js";
+import {
+  isBareWebResearchRequest,
+  publicWebResearchPlan,
+  publicServiceResearchNeedsLocation,
+  isPublicServiceLocationReply,
+  resumePublicServiceResearch
+} from "./public-service-research.js";
 
 import {
   isSimpleConversationMessage,
@@ -825,7 +831,10 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
       evidence: Object.freeze([]),
       ...(conversationContext === undefined ? {} : { conversationContext }),
       documentaryState: state,
-      budget: Object.freeze({ maximumOutputTokens, maximumCostMicrounits })
+      budget: Object.freeze({
+        maximumOutputTokens: webResearchQuestion === undefined ? maximumOutputTokens : 4_000,
+        maximumCostMicrounits
+      })
     };
     let feedback: AnswerGatewayInput["validationFeedback"];
     let missingCoverageKeys: readonly string[] = [];
@@ -951,7 +960,11 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
     let webResearchQuestion: string | undefined;
     if (webResearchGateway !== undefined) {
       if (publicWebResearchPlan(question)) webResearchQuestion = question;
-      else if (memoryEnabled && input.chatId && isBareWebResearchRequest(question)) {
+      else if (
+        memoryEnabled &&
+        input.chatId &&
+        (isBareWebResearchRequest(question) || isPublicServiceLocationReply(question))
+      ) {
         await input.revalidateConversation?.();
         try {
           const normal = await options.persistence.listConversationHistory(context, 1, {
@@ -966,8 +979,12 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
           // Valida tenant, usuário e chat antes de interpretar o último pedido localmente.
           buildConversationContext(context, input.chatId, history);
           const previousQuestion = history.at(-1)?.question;
-          if (previousQuestion && publicWebResearchPlan(previousQuestion))
-            webResearchQuestion = previousQuestion;
+          if (previousQuestion) {
+            const resumed = resumePublicServiceResearch(question, previousQuestion);
+            if (resumed) webResearchQuestion = resumed;
+            else if (isBareWebResearchRequest(question) && publicWebResearchPlan(previousQuestion))
+              webResearchQuestion = previousQuestion;
+          }
         } catch {
           throw new ConversationMemoryError();
         }
@@ -1029,7 +1046,10 @@ export function createAnswerUseCase(options: AnswerUseCaseOptions): AnswerUseCas
         ? contextualAssessment
         : currentAssessment;
     const protectedContextRequest = isProtectedContextRequest(question);
-    const simpleConversation = webRequest || isSimpleConversationMessage(question);
+    const simpleConversation =
+      webRequest ||
+      publicServiceResearchNeedsLocation(question) ||
+      isSimpleConversationMessage(question);
     let retrievalResult: ScopedRetrievalResult | undefined;
     let blockedDocumentInstructions = false;
     let protectedDocumentLiterals: readonly string[] = [];
