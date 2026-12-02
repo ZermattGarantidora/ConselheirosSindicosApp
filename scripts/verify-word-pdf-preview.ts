@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { syntheticWordPreview } from "../tests/fixtures/word-preview.js";
+import { syntheticDocx } from "../tests/fixtures/synthetic-authoring.js";
 import { createLibreOfficeWordRenderer } from "../apps/api/documents/libreoffice-word-pdf.js";
 import { createWordPdfPreview } from "../apps/api/documents/word-pdf-preview.js";
 
@@ -50,6 +51,26 @@ assert.match(texts[1]!, /Fim do documento fictício/u);
 for (const text of texts) assert.match(text, /Rodapé fictício/u);
 const output = resolve(".local/document-preview-verification");
 await mkdir(output, { recursive: true });
+const legacySource = syntheticDocx();
+const legacyPdf = await preview({
+  condominiumId: "synthetic-preview",
+  documentVersionId: "synthetic-legacy-text",
+  content: legacySource
+});
+const legacy = await getDocument({
+  data: new Uint8Array(legacyPdf),
+  useSystemFonts: true,
+  isEvalSupported: false
+}).promise;
+try {
+  const page = await legacy.getPage(1);
+  const text = await page.getTextContent();
+  assert.match(text.items.map((item) => ("str" in item ? item.str : "")).join(" "), /Artigo 1/u);
+} finally {
+  await legacy.destroy();
+}
+await writeFile(resolve(output, "FICTICIO-textual.docx"), legacySource, { mode: 0o600 });
+await writeFile(resolve(output, "FICTICIO-textual.pdf"), legacyPdf, { mode: 0o600 });
 await writeFile(resolve(output, "FICTICIO-duas-paginas.docx"), source, { mode: 0o600 });
 await writeFile(resolve(output, "FICTICIO-duas-paginas.pdf"), pdf, { mode: 0o600 });
 await writeFile(
@@ -59,6 +80,7 @@ await writeFile(
       syntheticOnly: true,
       pages: texts.length,
       originalUnchanged: true,
+      legacyTextWord: true,
       originalSha256: originalHash,
       pdfSha256: hash(pdf),
       pdfBytes: pdf.length

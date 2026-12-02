@@ -1067,6 +1067,13 @@ de lines. O build web, o gate de visão para 24 specs e a conferência visual lo
 | RQ-2001 e RQ-2002 — envio posterior e pedido contextual           | AC-2001 e AC-2002      | `apps/api/answers/prompt-catalog.ts`; `tests/unit/prompt-catalog.test.ts`; testes de abstenção existentes |
 | RQ-2003 — memória autorizada                                      | AC-2003                | `apps/web/document-upload-request.ts`; testes de upload, vetorização, autorização e RLS existentes        |
 
+### Prévia de Word em PDF - 02/12/2026
+
+| Requisito | Aceitação | Implementação e evidência |
+|---|---|---|
+| RQ-2008 - Word em PDF ao clicar | AC-2012 | `DocumentViewer`, rota privada `/preview`, `word-pdf-preview.ts`, `libreoffice-word-pdf.ts`; testes de API e navegador, fixture Word com duas páginas/tabela/imagem/cabeçalho/rodapé. Original preservado e bloco de citação não tratado como página. |
+| RQ-2008 - isolamento e recursos | AC-2013 | Reautorização após conversão e no cache; cookie revogado/condomínio/versão removida negados; validação OPC/XML/campos, concorrência/timeout/cache limitados e limpeza de temporários. Workflow Debian confere conversor real; depende de CI/revisão/publicação para entrega no destino. |
+
 ## Spec 023 — base para níveis da conta, Bloco 8
 
 | Requisito                 | Critérios de aceitação | Evidência de verificação                                                                                                             |
@@ -2558,6 +2565,7 @@ explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacio
 | RQ-8406 | AC-8408/8409 | `public-service-research.test.ts`, `openai-web-research.e2e.test.ts`: 20 serviços/casos, canários, localização ausente/ambígua, retomada no chat e negativa de acesso. |
 | RQ-8407 | AC-8410/8412 | `openai-web-research.test.ts`: orçamento web próprio, truncamento explícito, 4/13 fontes, identidade restrita de URL e fonte não observada recusada. |
 | RQ-8501/8502/8503 | AC-8501/8502/8503/8504 | `web-service-comparison.test.ts`, `evals:web-services`: duas rodadas reais de 60 respostas; correção em 2640c226 com 57 fontes/3 falhas, US$1,91987449. Resultados e conferência amostral em `docs/reviews/2026-12-01-web-services-correction.md`; achado W20/Luna, revisão independente e ensaio publicado pendentes. |
+| RQ-8406/8407 | AC-8413/8414/8415 | Regressões de municípios compostos/UF, recusa e exclusão, limpeza mista, retorno documental, pedido natural de limpeza de caixa e contrato public-web-v3; 187 testes focados aprovados em 02/12. Nova CI, revisão independente e prova no destino em `docs/reviews/2026-12-02-web-research-integration.md`. |
 <!-- end-research-services-20261201 -->
 
 
@@ -2573,9 +2581,9 @@ explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacio
 pesquisa, relatos e suporte para seis administradores, sem IA no startup e com falha de
 manifesto filho antes dos pools/listener.
 
-## Spec 020 - prévia integral de Word em PDF (02/12/2026)
+## Preparação de cópias cifradas —02/12/2026
 
-| Requisito | Aceitação | Implementação e evidência |
+| Requisito | Aceitação | Validação |
 |---|---|---|
-| RQ-2008 - Word em PDF ao clicar | AC-2012 | `DocumentViewer`, rota privada `/preview`, `word-pdf-preview.ts`, `libreoffice-word-pdf.ts`; testes de API e navegador, fixture Word com duas páginas/tabela/imagem/cabeçalho/rodapé. Original preservado e bloco de citação não tratado como página. |
-| RQ-2008 - isolamento e recursos | AC-2013 | Reautorização após conversão e no cache; cookie revogado/condomínio/versão removida negados; validação OPC/XML/campos, concorrência/timeout/cache limitados e limpeza de temporários. Workflow Debian confere conversor real; depende de CI/revisão/publicação para entrega no destino. |
+| RQ-7006 | AC-7013/7014/7016 | backup-archive.test.ts; somente arquivos fictícios temporários |
+| RQ-7007 | AC-7015/7016 | backup-freshness.test.ts; restauração operacional ainda pendente |

@@ -1,5 +1,15 @@
 name: Document preview
 on:
+  push:
+    branches: [main, "codex/**"]
+    paths:
+      - "apps/api/documents/*word*"
+      - "apps/api/documents/extract-docx-text.ts"
+      - "apps/web/DocumentViewer.tsx"
+      - "scripts/*document-preview*"
+      - "scripts/verify-word-pdf-preview.ts"
+      - "tests/fixtures/word-preview.ts"
+      - ".github/workflows/document-preview.yml"
   pull_request:
     paths:
       - "apps/api/documents/*word*"
@@ -12,6 +22,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: document-preview-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   conversion:
     runs-on: ubuntu-latest
@@ -37,16 +50,19 @@ jobs:
           apt-get update
           apt-get install --yes --no-install-recommends poppler-utils
           pdftoppm -png -r 120 .local/document-preview-verification/FICTICIO-duas-paginas.pdf .local/document-preview-verification/page
+          pdftoppm -png -r 120 .local/document-preview-verification/FICTICIO-textual.pdf .local/document-preview-verification/textual-page
       - name: Export only the generated synthetic PDF for diagnostic review
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const result = JSON.parse(readFileSync('.local/document-preview-verification/result.json', 'utf8'));
           if (result.syntheticOnly !== true || result.originalUnchanged !== true) throw new Error('Synthetic verification missing');
-          const encoded = readFileSync('.local/document-preview-verification/FICTICIO-duas-paginas.pdf').toString('base64');
-          console.log('SYNTHETIC_PREVIEW_PDF_BEGIN');
-          for (let offset = 0; offset < encoded.length; offset += 4000) console.log('SYNTHETIC_PREVIEW_PDF_PART ' + encoded.slice(offset, offset + 4000));
-          console.log('SYNTHETIC_PREVIEW_PDF_END');
+          for (const name of ['FICTICIO-duas-paginas', 'FICTICIO-textual']) {
+            const encoded = readFileSync('.local/document-preview-verification/' + name + '.pdf').toString('base64');
+            console.log('SYNTHETIC_PREVIEW_PDF_BEGIN ' + name);
+            for (let offset = 0; offset < encoded.length; offset += 4000) console.log('SYNTHETIC_PREVIEW_PDF_PART ' + encoded.slice(offset, offset + 4000));
+            console.log('SYNTHETIC_PREVIEW_PDF_END');
+          }
           NODE
       - name: Install isolated browser test tools
         run: |

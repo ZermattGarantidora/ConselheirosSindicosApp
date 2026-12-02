@@ -1,4 +1,4 @@
-# ADR 0057 - PDF local para visualização de Word
+# ADR 0058 - PDF local para visualização de Word
 
 **Status:** aceito para implementação; validação no destino pendente
 **Data:** 2026-12-02
@@ -17,6 +17,8 @@ a serviços de visualização públicos.
   nativo Debian do Render, em diretório da aplicação, sem root, serviço ou plano adicional.
   APT verifica os índices assinados; pacotes são apenas baixados e extraídos. Não se alteram
   bibliotecas do sistema. Um wrapper limita a configuração ao subprocesso de conversão.
+  Links absolutos e URIs dos arquivos de bootstrap são relocados para a árvore extraída;
+  a verificação de inicialização usa ambiente mínimo e core dumps ficam desativados.
 - O processo usa perfil e diretório privados por conversão, sem macros, atualização de links
   ou variáveis secretas da aplicação. Validação OPC/XML antecede o conversor; recursos externos,
   conteúdo ativo e campos que carregam arquivos são recusados. Não se promete sandbox de kernel.

@@ -94,3 +94,8 @@
   Resultado exige Vitest aprovado e prova agregada do teste com zero transporte externo;
   erro/relatório ausente ou divergente falha. Outros perfis worker/RLS/recovery conservam seus
   contratos. Configuração não disponível é pendência de integração, nunca aprovação da prova.
+
+- **AC-7013/RQ-7006:** dump sintético cifrado em fluxo recupera bytes/hash idênticos, com chave privada fora do executor; novas cifras usam chave/nonce próprios e não expõem chave de conteúdo.
+- **AC-7014/RQ-7006:** corrupção do cabeçalho/conteúdo/tag, digest divergente, chave/passphrase errados, chave RSA fraca, excesso e destino existente falham sem saída decifrada definitiva, sem sobrescrever ou remover arquivo anterior.
+- **AC-7015/RQ-7007:** frescor usa snapshotAt; upload tardio, horário futuro/inválido ou idade≥60min não atendem RPO. Idade45min sinaliza atraso; ausência não vira cópia saudável.
+- **AC-7016/RQ-7006/7007:** preparação não lê env secreto, acessa serviço, agenda, concede papel ou remove guardas de recuperação. Primeiro restore no destino exige acervo sintético, isolamento, recibos e RTO≤120min observados.

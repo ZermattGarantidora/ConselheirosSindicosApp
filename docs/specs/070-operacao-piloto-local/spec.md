@@ -94,6 +94,37 @@ ambiente sintético para diagnóstico. O wrapper exige confirmação antes de qu
 
 ## 7. Requisitos funcionais
 
+### RQ-7006 — Cópias cifradas frequentes e metas explícitas
+
+Em02/12o usuário escolheu perda máxima60min e retorno120min, com rotina própria em vez de PITR.
+Preparar execução a cada15min em executor permanente, cópia consistente e cifra antes de upload
+para o destino restrito aprovado. Esta continuação implementa o empacotamento local e o verificador
+de frescor, sem iniciar conexão/job, criar credencial ou alterar os guardas do ensaio local.
+
+Usar AES-256-GCM com chave/nonce aleatórios por arquivo, chave de conteúdo embrulhada com
+RSA-OAEP/SHA-256 e chave pública RSA de pelo menos3072bits. Chave privada cifrada fica na
+custódia do responsável, separada do executor, banco e Drive; não é criada ou exibida implicitamente.
+Cabeçalho e conteúdo são autenticados; manifesto guarda hashes/tamanho, sem credenciais.
+Decifrar somente com chave privada explícita e hash do arquivo conferido; saída definitiva
+não existe antes de autenticação e hash do dump válidos. Falha preserva entradas/saídas anteriores
+e elimina somente o temporário próprio. Processamento em fluxo, sem carregar o dump inteiro.
+
+### RQ-7007 — Frescor e ensaio antes de ativar
+
+Idade da cópia é calculada pelo instante do snapshot consistente, não pelo final do upload.
+Cópia inexistente/inválida/futura ou com idade60min falha; a partir de45min sinaliza atraso.
+Conclusão tardia não rejuvenesce os dados. Sem cópia íntegra e observação do agendador, não
+considerar RPO atendido. Hash/cifra não comprovam autenticidade de um arquivo de origem não
+confiável nem RLS; conservar origem restrita e prova de restauração integral.
+
+Adaptador remoto/credencial permanente, papel de backup, retenção e custódia precisam de revisão
+e autorização específicas antes do rollout. Não conceder BYPASSRLS, importar Blueprint ou enviar
+arquivos ao Drive nesta preparação. Não reabrir automaticamente após restore: reaplicar exclusões/
+revogações e reconciliar recibos/chamadas incertas fora do ponto recuperado. O gate competitivo
+protege a memória exigida no briefing§8, sem tela nova ou serviço de produto. Round-trip, corrupção,
+chaves erradas, saídas existentes, limites e relógio são comprovados com sintéticos; RTO operacional
+continua pendente até restauração cronometrada no destino.
+
 ### RQ-7001 — Preparação sem ativação
 
 O verificador lê apenas Blueprint e decisões sem segredos, aponta pendências e sempre informa que

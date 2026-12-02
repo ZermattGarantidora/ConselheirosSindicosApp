@@ -804,6 +804,34 @@ uma falha de atendimento permanecem. Não é aprovação especializada, mediçã
 longas ou validação das alterações posteriores. Veja o
 [relatório e os artefatos](docs/specs/046-correcoes-evidencias-e-busca/observed-results-2026-10-27.md).
 
+## Prévia de Word em PDF
+
+Ao abrir um Word recebido, o visualizador solicita uma prévia em PDF à própria API.
+O original continua disponível para baixar e as citações mantêm seus blocos de leitura;
+bloco não equivale à página do PDF convertido. Erro preserva o original e oferece nova tentativa.
+
+O build nativo Debian executa `bash scripts/install-document-preview.sh`. Não requer root,
+serviço adicional ou IA. Instala Writer/fontes em `.local/document-preview-runtime`; o servidor
+pode apontar para um binário provisionado com `ALVITRA_LIBREOFFICE_PATH`. Não usar instalação
+interativa ou conversores públicos com documentos privados. O processo de conversão recebe
+ambiente mínimo, temporários próprios e limite de 45 segundos; cache de cinco minutos/32 MiB.
+Fontes ausentes podem alterar paginação. Macros, relações externas e conteúdo ativo são recusados.
+
+Verificação sintética:
+
+```sh
+pnpm run test:document-preview
+pnpm run test:document-preview:conversion
+pnpm run test:document-preview:browser
+```
+
+O segundo comando requer o renderizador provisionado. O terceiro recebe o módulo Playwright
+já instalado em `ALVITRA_TEST_PLAYWRIGHT_MODULE` e, opcionalmente, o executável Chromium de teste
+em `ALVITRA_TEST_CHROMIUM_EXECUTABLE`; não usa perfil pessoal. `-- --converted` confere a prévia
+real gerada pelo segundo comando. O workflow `Document preview` valida a instalação/conversão
+como usuário sem privilégios no Debian, renderiza todas as páginas e verifica desktop/celular.
+Ele não ativa dados reais nem comprova publicação no Render; revisar os artefatos visuais.
+
 ## Entrada por código fornecido — Spec 068
 
 A equipe fornece o código; não existe cadastro público. O navegador conserva um cookie HttpOnly
@@ -1250,30 +1278,4 @@ ensaio no aplicativo publicado continuam gates próprios. Spec 085 registra a ba
 
 Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
 
-## Prévia de Word em PDF
-
-Ao abrir um Word recebido, o visualizador solicita uma prévia em PDF à própria API.
-O original continua disponível para baixar e as citações mantêm seus blocos de leitura;
-bloco não equivale à página do PDF convertido. Erro preserva o original e oferece nova tentativa.
-
-O build nativo Debian executa `bash scripts/install-document-preview.sh`. Não requer root,
-serviço adicional ou IA. Instala Writer/fontes em `.local/document-preview-runtime`; o servidor
-pode apontar para um binário provisionado com `ALVITRA_LIBREOFFICE_PATH`. Não usar instalação
-interativa ou conversores públicos com documentos privados. O processo de conversão recebe
-ambiente mínimo, temporários próprios e limite de 45 segundos; cache de cinco minutos/32 MiB.
-Fontes ausentes podem alterar paginação. Macros, relações externas e conteúdo ativo são recusados.
-
-Verificação sintética:
-
-```sh
-pnpm run test:document-preview
-pnpm run test:document-preview:conversion
-pnpm run test:document-preview:browser
-```
-
-O segundo comando requer o renderizador provisionado. O terceiro recebe o módulo Playwright
-já instalado em `ALVITRA_TEST_PLAYWRIGHT_MODULE` e, opcionalmente, o executável Chromium de teste
-em `ALVITRA_TEST_CHROMIUM_EXECUTABLE`; não usa perfil pessoal. `-- --converted` confere a prévia
-real gerada pelo segundo comando. O workflow `Document preview` valida a instalação/conversão
-como usuário sem privilégios no Debian, renderiza todas as páginas e verifica desktop/celular.
-Ele não ativa dados reais nem comprova publicação no Render; revisar os artefatos visuais.
+Preparação local das cópias cifradas (Spec 070/ADR 0057): `pnpm run test:pilot:backup:archive` e `pnpm run pilot:backup:archive:local -- encrypt|decrypt ... --confirm-synthetic-local`. Todos os caminhos devem ser absolutos e explícitos; chaves/passphrase são lidas de arquivos próprios e nunca exibidas. Esse ensaio não conecta, agenda, envia ao Drive ou autoriza dados reais.

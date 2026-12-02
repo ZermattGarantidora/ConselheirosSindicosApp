@@ -1,6 +1,6 @@
 # Pesquisa de serviços — correção e segunda bateria real
 
-**Status:** enviada ao GitHub público na [PR 31](https://github.com/ZermattGarantidora/ConselheirosSindicosApp/pull/31); CI aprovada; revisão independente e ensaio publicado pendentes.
+**Status:** enviada ao GitHub público na [PR 31](https://github.com/ZermattGarantidora/ConselheirosSindicosApp/pull/31); CI da rodada aprovada. Continuação/revisão de 02/12 em [registro de integração](2026-12-02-web-research-integration.md); ensaio publicado pendente.
 **Base:** `20129ae06818b171e9cbe39a149b697aab0c29ac`.
 **Código avaliado:** `2640c226a4f7be33186fbf8b1f92d622fe196868`.
 **Escopo:** Specs 084/085, ADR 0055; autorização explícita de 01/12, inclusive envio ao GitHub público.
@@ -159,8 +159,8 @@ credencial ou mudança de configuração remota. Trabalho de outras frentes pres
 Envio público explicitamente autorizado; bloqueio anterior resolvido.
 
 Esta é revisão autoral. `docs/quality/merge-policy.md` exige revisão independente do diff
-completo mais recente, sem P0/P1, antes do merge. Autorização para segundo agente solicitada
-e ainda pendente; alternativa é revisão humana. GitHub público não autorizou delegação.
+completo mais recente, sem P0/P1, antes do merge. Em 02/12 o usuário autorizou revisões por
+segundo agente sem repetir a confirmação. A continuação e os ajustes têm registro separado.
 **Sem merge nesta etapa.**
 
 Faltam revisão independente, tratamento/verificação do achado semântico, integração e ensaio

@@ -72,6 +72,9 @@
     "test:demo-web": "vitest run tests/unit/demo-web-research.test.ts tests/unit/public-service-research.test.ts tests/unit/question-response.test.ts tests/e2e/demo-web-research.e2e.test.ts",
     "test:documents:full-pages": "vitest run tests/e2e/full-page-document-ingestion.e2e.test.ts",
     "test:documents:long": "vitest run tests/e2e/long-pdf-ingestion.e2e.test.ts",
+    "test:document-preview": "vitest run --config tests/vitest.document-preview.config.ts --coverage",
+    "test:document-preview:conversion": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview.ts",
+    "test:document-preview:browser": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview-browser.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:production": "node scripts/verify-production-runtime.mjs",
     "evals:synthetic": "vitest run tests/e2e/synthetic-evals.e2e.test.ts",
@@ -114,9 +117,8 @@
     "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
     "evals:web-services": "node scripts/run-tsx.mjs evals/web-service-comparison/run.ts",
     "test:authoring:hosted": "vitest run --config tests/vitest.hosted-authoring.config.ts",
-    "test:document-preview": "vitest run --config tests/vitest.document-preview.config.ts --coverage",
-    "test:document-preview:conversion": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview.ts",
-    "test:document-preview:browser": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview-browser.ts"
+    "test:pilot:backup:archive": "vitest run --config tests/vitest.backup-archive.config.ts --coverage",
+    "pilot:backup:archive:local": "node scripts/run-tsx.mjs scripts/pilot-backup-archive.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
