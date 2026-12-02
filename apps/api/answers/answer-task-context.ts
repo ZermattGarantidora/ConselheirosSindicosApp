@@ -7,6 +7,10 @@ import { containsHostileInstruction } from "../security/document-instructions/do
 import { InvalidAnswerValidationError } from "./citation-validator.js";
 import type { AnswerValidationCode } from "./citation-validator.js";
 import { specialistTypes } from "./answer-contract.js";
+import {
+  publicServiceResearchNeedsLocation,
+  isPublicServiceLocationQuestion
+} from "./public-service-research.js";
 import { coversRecordNoteConflict } from "./record-note-conflict.js";
 import { coversDocumentedConflict, findDocumentedConflicts } from "./documented-conflict.js";
 import { queryEntities } from "../retrieval/retrieval-query.js";
@@ -493,6 +497,14 @@ export function withAnswerTaskFocus(
 
 /** Detecta somente omissão lexical de tópicos explícitos; não certifica completude ou verdade. */
 export function validateTaskCoverage(input: AnswerGatewayInput, generated: GeneratedAnswer): void {
+  if (input.evidence.length === 0 && publicServiceResearchNeedsLocation(input.question)) {
+    if (!isPublicServiceLocationQuestion(generated.answer))
+      throw new InvalidAnswerValidationError(
+        "Falta esclarecer cidade e estado para a pesquisa.",
+        "task_coverage_missing"
+      );
+    return;
+  }
   const focus = input.conversationContext?.taskFocus;
   const requirements = focus?.requirements ?? taskRequirements(input.question, [input.question]);
   // Atenções podem ser removidas na apresentação; a resposta principal deve cobrir os tópicos.

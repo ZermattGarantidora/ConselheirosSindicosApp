@@ -11,11 +11,76 @@ import { createRetrievalResult } from "../unit/answer-fixtures.js";
 import { publicWebUrl, webResearchResponse } from "../fixtures/web-research.js";
 
 describe("Spec 084 — conversa com pesquisa hospedada", () => {
+  it("AC-8409: esclarece localidade sem retrieval e retoma só o chat autorizado", async () => {
+    const persistence = createInMemoryAnswerPersistence();
+    const search = vi.fn(async () => createRetrievalResult([]));
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
+      const body = String(request!.body);
+      expect(body).toContain("Curitiba - PR");
+      expect(body).toContain("jardinagem");
+      expect(body).not.toContain("CANARIO_PRIVADO");
+      return new Response(
+        JSON.stringify(webResearchResponse("https://jardim-ficticio.example.com/servicos"))
+      );
+    });
+    const normal = vi.fn(async () => ({
+      output: generalAnswer("Em qual cidade e estado você precisa do serviço?"),
+      telemetry: createAnswerTelemetry()
+    }));
+    const app = createApi({
+      membershipRepository: createDevelopmentIdentityRepository(),
+      answerUseCase: createAnswerUseCase({
+        retriever: { search },
+        gateway: { generate: normal },
+        webResearchGateway: createOpenAiWebResearchGateway({ apiKey: "synthetic", fetch }),
+        persistence
+      })
+    });
+    const route = "/v1/condominiums/alameda";
+    const headers = { "x-development-user-id": "sindico-demo", "x-alvitra-progress": "web" };
+    const chatId = randomUUID(),
+      otherChat = randomUUID();
+    try {
+      for (const id of [chatId, otherChat])
+        expect(
+          (
+            await app.inject({
+              method: "POST",
+              url: route + "/chats",
+              headers,
+              payload: { id, title: "Pesquisa sintética" }
+            })
+          ).statusCode
+        ).toBe(201);
+      const ask = (id: string, question: string, user = "sindico-demo") =>
+        app.inject({
+          method: "POST",
+          url: route + "/questions",
+          headers: { ...headers, "x-development-user-id": user },
+          payload: { chatId: id, question }
+        });
+      const missing = await ask(chatId, "Pesquise empresas de jardinagem CANARIO_PRIVADO");
+      expect(missing.json().answer).toContain("cidade e estado");
+      expect(missing.headers["x-alvitra-progress"]).toBeUndefined();
+      expect(search).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+      expect((await ask(chatId, "Curitiba PR", "sem-associacao")).statusCode).toBe(403);
+      await ask(otherChat, "Curitiba PR");
+      expect(fetch).not.toHaveBeenCalled();
+      const resumed = await ask(chatId, "Curitiba PR");
+      expect(resumed.headers["x-alvitra-progress"]).toBe("internet");
+      expect(resumed.json().body.answer).toContain("jardim-ficticio");
+      expect(fetch).toHaveBeenCalledOnce();
+    } finally {
+      await app.close();
+    }
+  });
   it("AC-8402/8405/8406: progresso, journal, isolamento, retomada e recibo sem contexto privado", async () => {
     const persistence = createInMemoryAnswerPersistence();
     const search = vi.fn(async () => createRetrievalResult([]));
     const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
       expect(request!.body).not.toContain("CANARIO_PRIVADO");
+      expect(JSON.parse(String(request!.body)).max_output_tokens).toBe(4000);
       return new Response(JSON.stringify(webResearchResponse()));
     });
     const normal = vi.fn(async () => ({
