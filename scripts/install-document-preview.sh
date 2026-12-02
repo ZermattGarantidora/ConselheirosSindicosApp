@@ -55,7 +55,7 @@ const root = resolve(process.argv[2]);
 for (const relative of [
   'usr/lib/libreoffice/program/fundamentalrc', 'usr/lib/libreoffice/program/bootstraprc',
   'usr/lib/libreoffice/program/sofficerc', 'usr/lib/libreoffice/program/redirectrc',
-  'usr/lib/ure/share/misc/unorc'
+  'usr/lib/libreoffice/program/unorc', 'usr/lib/libreoffice/program/lounorc'
 ]) {
   const file = resolve(root, relative);
   if (!existsSync(file)) continue;
@@ -92,7 +92,12 @@ cat > "$preview_root/soffice" <<'EOF'
 set -euo pipefail
 preview_root=$(cd "$(dirname "$0")" && pwd -P)
 ulimit -c 0
-export LD_LIBRARY_PATH="$preview_root/root/usr/lib/x86_64-linux-gnu:$preview_root/root/lib/x86_64-linux-gnu:$preview_root/root/usr/lib/libreoffice/program"
+# UNO finds unorc relative to the loaded cppuhelper library. Load its canonical
+# program path before Debian's compatibility symlink in the multiarch directory.
+export LD_LIBRARY_PATH="$preview_root/root/usr/lib/libreoffice/program:$preview_root/root/usr/lib/x86_64-linux-gnu:$preview_root/root/lib/x86_64-linux-gnu"
+ulimit -v 1048576
+ulimit -f 65536
+export MALLOC_ARENA_MAX=2
 export FONTCONFIG_FILE="$preview_root/fonts.conf"
 export URE_BOOTSTRAP="vnd.sun.star.pathname:$preview_root/root/usr/lib/libreoffice/program/fundamentalrc"
 exec "$preview_root/root/usr/lib/libreoffice/program/soffice" "$@"
