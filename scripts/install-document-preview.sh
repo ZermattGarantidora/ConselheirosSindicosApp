@@ -31,6 +31,47 @@ for package in "$preview_root"/apt/archives/*.deb; do
   dpkg-deb --extract "$package" "$preview_root/root"
 done
 
+# Debian points configuration/registries at /etc and /usr/share. Keep those links inside
+# the extracted package tree instead of resolving them against the host filesystem.
+while IFS= read -r -d '' link; do
+  target=$(readlink "$link")
+  case "$target" in
+    /*)
+      case "$target" in */../*|*/..|*/./*) echo 'Unsafe runtime symlink.' >&2; exit 1 ;; esac
+      relocated="$preview_root/root$target"
+      if [ -e "$relocated" ] || [ -L "$relocated" ]; then
+        ln -sfn "$relocated" "$link"
+      fi
+      ;;
+  esac
+done < <(find "$preview_root/root" -type l -print0)
+
+node --input-type=module - "$preview_root/root" <<'NODE'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const root = resolve(process.argv[2]);
+for (const relative of [
+  'usr/lib/libreoffice/program/fundamentalrc', 'usr/lib/libreoffice/program/bootstraprc',
+  'usr/lib/libreoffice/program/sofficerc', 'usr/lib/libreoffice/program/redirectrc',
+  'usr/lib/ure/share/misc/unorc'
+]) {
+  const file = resolve(root, relative);
+  if (!existsSync(file)) continue;
+  const actual = realpathSync(file);
+  if (!actual.startsWith(root + sep)) throw new Error('Runtime configuration escaped its directory');
+  let text = readFileSync(actual, 'utf8');
+  for (const location of ['/etc/libreoffice', '/usr/lib/libreoffice', '/usr/share/libreoffice', '/usr/lib/ure', '/usr/share/ure'])
+    text = text.split('file://' + location).join(pathToFileURL(root + location).href);
+  writeFileSync(actual, text);
+}
+NODE
+
+if [ -d "$preview_root/root/etc/libreoffice/registry" ] && [ ! -e "$preview_root/root/usr/lib/libreoffice/share/registry" ]; then
+  mkdir -p "$preview_root/root/usr/lib/libreoffice/share"
+  ln -sfn "$preview_root/root/etc/libreoffice/registry" "$preview_root/root/usr/lib/libreoffice/share/registry"
+fi
+
 cat > "$preview_root/fonts.conf" <<EOF
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
@@ -51,6 +92,7 @@ set -euo pipefail
 preview_root=$(cd "$(dirname "$0")" && pwd -P)
 export LD_LIBRARY_PATH="$preview_root/root/usr/lib/x86_64-linux-gnu:$preview_root/root/lib/x86_64-linux-gnu:$preview_root/root/usr/lib/libreoffice/program"
 export FONTCONFIG_FILE="$preview_root/fonts.conf"
+export URE_BOOTSTRAP="vnd.sun.star.pathname:$preview_root/root/usr/lib/libreoffice/program/fundamentalrc"
 exec "$preview_root/root/usr/lib/libreoffice/program/soffice" "$@"
 EOF
 chmod 700 "$preview_root/soffice"
