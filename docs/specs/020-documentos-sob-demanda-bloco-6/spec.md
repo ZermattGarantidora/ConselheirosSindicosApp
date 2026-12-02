@@ -118,7 +118,9 @@ inclusive em falha; cache privado é limitado, expira e inclui condomínio, vers
 Uma conversão por processo, espera máxima de 45 segundos e PDF de até 32 MiB limitam recursos.
 No Linux, o subprocesso também tem limite de espaço virtual de 1 GiB e de 64 MiB por arquivo.
 Word conserva seus limites atuais; ZIP inseguro, macros, relações externas, campos que carregam
-arquivos e conteúdo ativo são recusados antes de executar o conversor. O processo filho recebe
+arquivos/links e referências diretas de recursos fora do pacote são recusados antes do conversor.
+O bloqueio de links não depende de uma opção de exportação de versões recentes do Writer.
+O processo filho recebe
 somente o ambiente necessário ao renderizador, sem credenciais da aplicação.
 
 Erro de conversão mostra mensagem, nova tentativa e download do original, sem painel vazio.

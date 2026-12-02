@@ -24,6 +24,9 @@ a serviços de visualização públicos.
 - O processo usa perfil e diretório privados por conversão, sem macros, atualização de links
   ou variáveis secretas da aplicação. Validação OPC/XML antecede o conversor; recursos externos,
   conteúdo ativo e campos que carregam arquivos são recusados. Não se promete sandbox de kernel.
+  Campos HYPERLINK e atributos diretos src/href/url que não sejam fragmentos internos também
+  são recusados: o Writer 7.4 do Debian não implementa o valor 3 de PDFViewSelection. A validação
+  de entrada independe dessa opção, mantida como defesa adicional para runtimes mais novos.
 - Limitar concorrência, duração, saída e cache; revalidar autorização em todas as consultas,
   inclusive quando o resultado vem do cache e depois de conversão demorada.
   No Linux, o wrapper limita o espaço virtual do conversor a 1 GiB e cada arquivo a 64 MiB;

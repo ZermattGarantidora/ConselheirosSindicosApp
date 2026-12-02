@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalAccessCodeService } from "../../apps/api/identity/local-access-code-store.js";
 import type { AccessCodeService } from "../../apps/api/identity/access-code.js";
+import type { AccountAuthService } from "../../apps/api/identity/account-auth.js";
+import { createUserId } from "../../apps/api/identity/authorized-condominium-context.js";
 import { createApi } from "../../apps/api/app/create-api.js";
 import { createDevelopmentIdentityRepository } from "../../apps/api/identity/development-identity-repository.js";
 import { docxMediaType } from "../../apps/api/documents/extract-docx-text.js";
@@ -22,6 +24,7 @@ const headers = { "x-development-user-id": "sindico-demo" };
 function setup(
   options: {
     accessCodeAuth?: AccessCodeService;
+    accountAuth?: AccountAuthService;
     onRender?: () => Promise<void>;
     fail?: WordPdfPreviewError;
     revokeDuring?: boolean;
@@ -65,6 +68,7 @@ function setup(
   );
   const app = createApi({
     ...(options.accessCodeAuth ? { accessCodeAuth: options.accessCodeAuth } : {}),
+    ...(options.accountAuth ? { accountAuth: options.accountAuth } : {}),
     membershipRepository: {
       findMembership: async (input) => (revoked ? undefined : memberships.findMembership(input))
     },
@@ -84,6 +88,48 @@ function setup(
 const url = "/v1/condominiums/alameda/documents/version-a/preview";
 
 describe("AC-2012/2013: abrir documento completo em PDF", () => {
+  it.each([false, true])(
+    "revalida a sessão de conta após converter (revogada: %s)",
+    async (revoke) => {
+      let active = true;
+      const auth: AccountAuthService = {
+        register: vi.fn(),
+        login: vi.fn(),
+        loginWithGoogle: vi.fn(),
+        authenticate: vi.fn(async (token) =>
+          active && token === "synthetic-session"
+            ? {
+                userId: createUserId("sindico-demo"),
+                email: "teste@example.invalid",
+                displayName: "FICTICIO"
+              }
+            : undefined
+        ),
+        logout: vi.fn(async () => {
+          active = false;
+        })
+      };
+      const { app, render } = setup({
+        accountAuth: auth,
+        onRender: async () => {
+          if (revoke) await auth.logout("synthetic-session");
+        }
+      });
+      try {
+        expect((await app.inject({ url, headers })).statusCode).toBe(401);
+        const result = await app.inject({
+          url,
+          headers: { cookie: "conselheiro_session=synthetic-session" }
+        });
+        expect(result.statusCode).toBe(revoke ? 401 : 200);
+        if (revoke) expect(result.rawPayload).not.toEqual(pdf);
+        else expect(result.rawPayload).toEqual(pdf);
+        expect(render).toHaveBeenCalledTimes(1);
+      } finally {
+        await app.close();
+      }
+    }
+  );
   it("nega cookie revogado durante a conversão e ignora cabeçalho forjado", async () => {
     const directory = await mkdtemp(join(tmpdir(), "alvitra-preview-auth-"));
     const auth = await createLocalAccessCodeService(directory);

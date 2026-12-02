@@ -207,7 +207,8 @@ export function assertDocxPreviewSafe(content: Buffer): void {
     let instruction = "";
     let inInstruction = false;
     const check = (text: string) => {
-      if (/\b(?:INCLUDETEXT|INCLUDEPICTURE|DDEAUTO|DDE|DATABASE|LINK)\b/iu.test(text)) invalid();
+      if (/\b(?:INCLUDETEXT|INCLUDEPICTURE|DDEAUTO|DDE|DATABASE|LINK|HYPERLINK)\b/iu.test(text))
+        invalid();
     };
     parseXml(value, (event) => {
       if ("text" in event) {
@@ -220,6 +221,18 @@ export function assertDocxPreviewSafe(content: Buffer): void {
           /macroEnabled|vbaProject/iu.test(Object.values(event.attributes).join(" ")))
       )
         invalid();
+      if (!event.closing)
+        for (const [attribute, target] of Object.entries(event.attributes)) {
+          if (attribute === "xmlns" || attribute.startsWith("xmlns:")) continue;
+          // Legacy VML can reference resources directly, without an OPC relationship.
+          const local = attribute.split(":").at(-1)?.toLowerCase();
+          if (
+            ["src", "href", "url"].includes(local ?? "") &&
+            target.trim() &&
+            !target.startsWith("#")
+          )
+            invalid();
+        }
       if (!event.closing && /\.rels$/iu.test(name) && event.attributes.Target) {
         let target: string;
         try {
