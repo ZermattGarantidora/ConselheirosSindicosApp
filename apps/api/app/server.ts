@@ -1,3 +1,10 @@
+import { createHostedAuthoringModel } from "../authoring/hosted-authoring-model.js";
+import { hostedAuthoringConfiguration } from "../authoring/hosted-authoring-policy.js";
+import {
+  resolveAuthorizedCondominiumContext,
+  AccessDeniedError
+} from "../identity/authorized-condominium-context.js";
+import { createCondominiumId } from "../core/condominium-scope.js";
 import { createPostgresSupportChatStore } from "../support/postgres-support-chat.js";
 import {
   supportRecipientFromEnvironment,
@@ -323,6 +330,7 @@ export async function startServer(
   const supportRecipient = supportRecipientFromEnvironment(environment);
   if (supportRecipient !== undefined && persistentExecution === undefined)
     throw new Error("O suporte exige o manifesto sintético vigente.");
+  hostedAuthoringConfiguration(environment, persistentExecution);
   const pool = new Pool(databaseConfiguration);
   const chatSessionPool = new Pool({
     ...databaseConfiguration,
@@ -383,7 +391,24 @@ export async function startServer(
       });
     }
   };
+  const authoringMemberships = createPostgresMembershipRepository(pool);
+  const authoringChats = createPostgresChatRepository(pool);
+  const documentAuthoringModel = createHostedAuthoringModel({
+    environment,
+    parent: persistentExecution,
+    pool,
+    resolveScope: async (scope) => {
+      const current = await resolveAuthorizedCondominiumContext(authoringMemberships, {
+        userId: scope.userId,
+        condominiumId: createCondominiumId(scope.condominiumId),
+        now: new Date()
+      });
+      if (!(await authoringChats.find(current, scope.chatId))) throw new AccessDeniedError();
+      return current;
+    }
+  });
   const app = createApi({
+    ...(documentAuthoringModel === undefined ? {} : { documentAuthoringModel }),
     operationControl: createPersistentApiOperationControl({
       pool,
       ...(persistentExecution === undefined ? {} : { configuration: persistentExecution })

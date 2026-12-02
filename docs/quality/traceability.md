@@ -2534,3 +2534,11 @@ e recepção privada, conservando o destinatário configurado e o adaptador dur�
 Suporte continua desativado, sem aplicação remota da migration 048, destinatário ou ampliação
 da autorização sintética. Revisão completa/CI da candidata e liberação do destino pendentes.
 <!-- end-support-20261201 -->
+
+## Autoria hospedada — 02/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7330 | AC-7362/7364 | hosted-authoring-model.test.ts; fluxo de propostas/PDF; observação publicada separada |
+| RQ-7331 | AC-7361/7363 | hosted-authoring-policy.test.ts; controles de consumo compartilhados |
+| RQ-7332 | AC-7362/7363/7364 | retomada/revogação e limites; ensaios de autoria existentes |

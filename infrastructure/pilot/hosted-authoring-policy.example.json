@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "approvalReference": "example-not-approved",
+  "dataPolicyRevision": "synthetic-only",
+  "operationPolicyRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+  "expiresAt": "2026-12-02T23:59:59.000Z",
+  "currency": "BRL",
+  "model": "gpt-6.1-sol",
+  "scopes": [
+    {
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "condominiumId": "10000000-0000-4000-8000-000000000001",
+      "chatId": "20000000-0000-4000-8000-000000000001",
+      "sourceHash": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

@@ -1231,3 +1231,5 @@ O CI executa esse comando em serviço efêmero dedicado. Não executá-lo implic
 A caixa Relatos recebidos aparece somente à identidade configurada em
 `FEEDBACK_REVIEWER_USER_ID` (ou único `ADMIN_USER_IDS`); não concede acesso a documentos/chats.
 Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.
+
+Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
