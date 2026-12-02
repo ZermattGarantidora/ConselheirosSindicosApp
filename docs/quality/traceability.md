@@ -2551,3 +2551,10 @@ Estado da revisão local de 02/12: 124 testes focados e navegador desktop/celula
 gates locais amplos com timeouts/bloqueio HTTP. A candidata foi enviada à PR 30 com autorização
 explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacional. Evidência:
 `docs/reviews/2026-12-02-administrator-support.md`.
+
+## Spec 020 - prévia integral de Word em PDF (02/12/2026)
+
+| Requisito | Aceitação | Implementação e evidência |
+|---|---|---|
+| RQ-2008 - Word em PDF ao clicar | AC-2012 | `DocumentViewer`, rota privada `/preview`, `word-pdf-preview.ts`, `libreoffice-word-pdf.ts`; testes de API e navegador, fixture Word com duas páginas/tabela/imagem/cabeçalho/rodapé. Original preservado e bloco de citação não tratado como página. |
+| RQ-2008 - isolamento e recursos | AC-2013 | Reautorização após conversão e no cache; cookie revogado/condomínio/versão removida negados; validação OPC/XML/campos, concorrência/timeout/cache limitados e limpeza de temporários. Workflow Debian confere conversor real; depende de CI/revisão/publicação para entrega no destino. |

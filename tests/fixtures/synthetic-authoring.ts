@@ -1,7 +1,7 @@
 import { crc32, deflateRawSync } from "node:zlib";
 export function syntheticDocx(
   xml = "<w:p><w:r><w:t>FICTÍCIO. Convenção do condomínio sintético. Artigo 1: revisar em assembleia.</w:t></w:r></w:p>",
-  extra: Readonly<Record<string, string>> = {}
+  extra: Readonly<Record<string, string | Buffer>> = {}
 ): Buffer {
   const files = {
     "[Content_Types].xml":
@@ -11,11 +11,14 @@ export function syntheticDocx(
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${xml}</w:body></w:document>`,
     ...extra
   };
+  return syntheticDocxPackage(files);
+}
+export function syntheticDocxPackage(files: Readonly<Record<string, string | Buffer>>): Buffer {
   const local: Buffer[] = [],
     central: Buffer[] = [];
   let offset = 0;
   for (const [name, text] of Object.entries(files)) {
-    const data = Buffer.from(text),
+    const data = Buffer.isBuffer(text) ? text : Buffer.from(text),
       packed = deflateRawSync(data),
       filename = Buffer.from(name),
       checksum = crc32(data);

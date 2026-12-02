@@ -35,7 +35,7 @@
     "start": "node dist/api/app/main.js",
     "dev:web": "vite --config vite.config.ts",
     "build:web": "vite build --config vite.config.ts",
-    "build:api": "tsc --project tsconfig.api.json",
+    "build:api": "node scripts/build-api.mjs",
     "worker": "tsx -e \"import('./apps/api/worker/worker.ts').then(({ startPersistentWorkerFromEnvironment }) => startPersistentWorkerFromEnvironment())\"",
     "worker:continuous": "node --env-file-if-exists=.env.local scripts/run-tsx.mjs apps/api/worker/main.ts",
     "worker:start": "node dist/api/worker/main.js",
@@ -111,7 +111,10 @@
     "test:web-research": "vitest run --config tests/vitest.web-research.config.ts --coverage",
     "test:support": "vitest run --config tests/vitest.support-chat.config.ts --coverage",
     "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
-    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts"
+    "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
+    "test:document-preview": "vitest run --config tests/vitest.document-preview.config.ts --coverage",
+    "test:document-preview:conversion": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview.ts",
+    "test:document-preview:browser": "node scripts/run-tsx.mjs scripts/verify-word-pdf-preview-browser.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

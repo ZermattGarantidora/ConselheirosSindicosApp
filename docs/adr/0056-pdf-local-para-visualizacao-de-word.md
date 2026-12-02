@@ -1,0 +1,42 @@
+# ADR 0056 - PDF local para visualização de Word
+
+**Status:** aceito para implementação; validação no destino pendente
+**Data:** 2026-12-02
+
+## Contexto
+
+O visualizador baixava o Word e mostrava apenas um aviso. O usuário pediu explicitamente que
+o documento fosse exibido ao clicar. RQ-2006 exige conferência visual completa; texto extraído
+não reproduz tabelas, imagens, cabeçalhos e formatação. Não podemos entregar arquivos privados
+a serviços de visualização públicos.
+
+## Decisão
+
+- Converter DOCX para PDF com LibreOffice Writer headless no próprio servidor, sob demanda.
+- Instalar Writer e fontes métricas Carlito, Caladea, Liberation e DejaVu no build do runtime
+  nativo Debian do Render, em diretório da aplicação, sem root, serviço ou plano adicional.
+  APT verifica os índices assinados; pacotes são apenas baixados e extraídos. Não se alteram
+  bibliotecas do sistema. Um wrapper limita a configuração ao subprocesso de conversão.
+- O processo usa perfil e diretório privados por conversão, sem macros, atualização de links
+  ou variáveis secretas da aplicação. Validação OPC/XML antecede o conversor; recursos externos,
+  conteúdo ativo e campos que carregam arquivos são recusados. Não se promete sandbox de kernel.
+- Limitar concorrência, duração, saída e cache; revalidar autorização em todas as consultas,
+  inclusive quando o resultado vem do cache e depois de conversão demorada.
+- Preservar o original e as regras atuais de leitura/citação. A prévia não muda o status
+  documental nem transforma blocos de extração em páginas do PDF convertido.
+- Identificar a prévia como PDF do Word e manter download do original em caso de erro.
+
+## Consequências
+
+O build fica maior e o conversor exige atualizações de segurança pelos pacotes Debian.
+Documentos com fontes ausentes podem variar em relação ao Microsoft Word. A instalação e
+os casos visuais devem ser verificados em Linux e no destino antes de declarar entrega.
+Sem conversor disponível, a API devolve erro explícito; não fabrica um PDF de texto parcial.
+Não há dependência de IA, novo custo por chamada, integração externa ou mudança de banco.
+
+## Fontes primárias
+
+- https://render.com/docs/native-runtimes
+- https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html
+- https://help.libreoffice.org/latest/en-US/text/shared/guide/pdf_params.html
+- https://manpages.debian.org/bookworm/apt/apt-get.8.en.html

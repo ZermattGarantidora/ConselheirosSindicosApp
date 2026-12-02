@@ -1,0 +1,66 @@
+name: Document preview
+on:
+  pull_request:
+    paths:
+      - "apps/api/documents/*word*"
+      - "apps/api/documents/extract-docx-text.ts"
+      - "apps/web/DocumentViewer.tsx"
+      - "scripts/*document-preview*"
+      - "scripts/verify-word-pdf-preview.ts"
+      - "tests/fixtures/word-preview.ts"
+      - ".github/workflows/document-preview.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conversion:
+    runs-on: ubuntu-latest
+    container: node:24-bookworm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare private runtime without installing system packages
+        run: |
+          mkdir -p .local
+          chown node:node .local
+          runuser -u node -- bash scripts/install-document-preview.sh
+      - name: Convert a complete synthetic Word as an unprivileged user
+        run: runuser -u node -- node scripts/run-tsx.mjs scripts/verify-word-pdf-preview.ts
+      - name: Render every converted page for visual review
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends poppler-utils
+          pdftoppm -png -r 120 .local/document-preview-verification/FICTICIO-duas-paginas.pdf .local/document-preview-verification/page
+      - name: Export only the generated synthetic PDF for diagnostic review
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const result = JSON.parse(readFileSync('.local/document-preview-verification/result.json', 'utf8'));
+          if (result.syntheticOnly !== true || result.originalUnchanged !== true) throw new Error('Synthetic verification missing');
+          const encoded = readFileSync('.local/document-preview-verification/FICTICIO-duas-paginas.pdf').toString('base64');
+          console.log('SYNTHETIC_PREVIEW_PDF_BEGIN');
+          for (let offset = 0; offset < encoded.length; offset += 4000) console.log('SYNTHETIC_PREVIEW_PDF_PART ' + encoded.slice(offset, offset + 4000));
+          console.log('SYNTHETIC_PREVIEW_PDF_END');
+          NODE
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix .local/preview-browser-tools --no-save playwright@1.62.1
+          node .local/preview-browser-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify complete viewer in desktop and mobile
+        env:
+          ALVITRA_TEST_PLAYWRIGHT_MODULE: .local/preview-browser-tools/node_modules/playwright/index.mjs
+        run: pnpm run test:document-preview:browser -- --converted
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-word-preview
+          path: |
+            .local/document-preview-verification/
+            .local/document-preview-browser/**/word-*.png
+            .local/document-preview-browser/**/result.json
+          if-no-files-found: error

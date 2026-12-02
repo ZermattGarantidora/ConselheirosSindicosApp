@@ -188,6 +188,12 @@ import {
 } from "../authoring/financial-report.js";
 import { registerFinancialReportRoutes } from "../authoring/financial-report-routes.js";
 import { docxMediaType } from "../documents/extract-docx-text.js";
+import {
+  createWordPdfPreview,
+  WordPdfPreviewError,
+  type WordPdfPreview
+} from "../documents/word-pdf-preview.js";
+import { createLibreOfficeWordRenderer } from "../documents/libreoffice-word-pdf.js";
 import { registerAudioInputRoutes } from "../authoring/audio-input-routes.js";
 import { createAudioInputService } from "../authoring/audio-inputs.js";
 import { createAudioMinutesService } from "../authoring/audio-minutes.js";
@@ -209,6 +215,7 @@ import type { AuthoringOperations } from "../authoring/authoring-operations.js";
 import type { AuthoringScope } from "../authoring/authoring-artifacts.js";
 
 export type CreateApiOptions = Readonly<{
+  wordPdfPreview?: WordPdfPreview;
   audioTranscriber?: AudioTranscriber;
   audioMinutesModel?: SemanticMinutesModel;
   syntheticDurableAudio?: DurableAudioStorage;
@@ -548,6 +555,8 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
   const aiProvider = options.aiProvider ?? "local";
   const documentStorage =
     options.documentStorage ?? createLocalPrivateDocumentStorage(".local/synthetic-documents");
+  const wordPdfPreview =
+    options.wordPdfPreview ?? createWordPdfPreview(createLibreOfficeWordRenderer());
   const developmentDocumentRepository = createDevelopmentDocumentUploadRepository();
   const documentUploadRepository =
     options.documentUploadRepository ?? developmentDocumentRepository;
@@ -2570,51 +2579,107 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     }
   });
 
-  app.get<{
-    Params: { condominiumId: string; documentVersionId: string };
-    Headers: { "x-development-user-id"?: string };
-  }>(
-    "/v1/condominiums/:condominiumId/documents/:documentVersionId/file",
-    async (request, reply) => {
-      const userId = requestUserId(request);
-      if (userId === undefined) return reply.code(401).send({ message: unauthenticatedMessage });
-      try {
-        const context = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
-          userId,
-          condominiumId: createCondominiumId(request.params.condominiumId),
-          now: now()
-        });
-        const document = (await listRegisteredDocuments(documentCatalogRepository, context)).find(
-          (item) => item.documentVersionId === request.params.documentVersionId
-        );
-        const reader = documentStorage as Partial<PrivateDocumentReader>;
-        if (document?.storageObjectId === undefined || reader.readOriginal === undefined) {
+  for (const representation of ["file", "preview"] as const) {
+    app.get<{
+      Params: { condominiumId: string; documentVersionId: string };
+      Headers: { "x-development-user-id"?: string };
+    }>(
+      `/v1/condominiums/:condominiumId/documents/:documentVersionId/${representation}`,
+      async (request, reply) => {
+        reply.header("cache-control", "private, no-store");
+        const userId = requestUserId(request);
+        if (userId === undefined) return reply.code(401).send({ message: unauthenticatedMessage });
+        try {
+          const context = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
+            userId,
+            condominiumId: createCondominiumId(request.params.condominiumId),
+            now: now()
+          });
+          const document = (await listRegisteredDocuments(documentCatalogRepository, context)).find(
+            (item) => item.documentVersionId === request.params.documentVersionId
+          );
+          const reader = documentStorage as Partial<PrivateDocumentReader>;
+          if (document?.storageObjectId === undefined || reader.readOriginal === undefined) {
+            return reply
+              .code(404)
+              .send({ message: "Arquivo não está disponível para visualização." });
+          }
+          const content = await reader.readOriginal({
+            condominiumId: context.condominiumId,
+            objectId: document.storageObjectId,
+            userId: context.userId
+          });
+          let displayed = content;
+          if (representation === "preview") {
+            if (document.mediaType === docxMediaType) {
+              displayed = await wordPdfPreview({
+                condominiumId: context.condominiumId,
+                documentVersionId: document.documentVersionId,
+                content
+              });
+            } else if (document.mediaType !== "application/pdf") {
+              return reply.code(415).send({ message: "Este formato não usa prévia em PDF." });
+            }
+            if (options.accessCodeAuth) {
+              const credential = await options.accessCodeAuth.authenticate(
+                readAccessCookie(request.headers.cookie)
+              );
+              if (credential?.userId !== userId)
+                return reply.code(401).send({ message: unauthenticatedMessage });
+            } else if (options.accountAuth) {
+              const token = getAccountSessionCookie(request.headers.cookie);
+              const current = token
+                ? await options.accountAuth.authenticate(token, now())
+                : undefined;
+              if (current?.userId !== userId)
+                return reply.code(401).send({ message: unauthenticatedMessage });
+            }
+            const currentContext = await resolveAuthorizedCondominiumContext(
+              options.membershipRepository,
+              {
+                userId,
+                condominiumId: context.condominiumId,
+                now: now()
+              }
+            );
+            const current = (
+              await listRegisteredDocuments(documentCatalogRepository, currentContext)
+            ).find((item) => item.documentVersionId === document.documentVersionId);
+            if (current?.storageObjectId !== document.storageObjectId)
+              return reply.code(404).send({ message: "Documento não está mais disponível." });
+          }
           return reply
-            .code(404)
-            .send({ message: "Arquivo não está disponível para visualização." });
+            .type(
+              representation === "preview"
+                ? "application/pdf"
+                : (document.mediaType ?? "application/pdf")
+            )
+            .header("content-disposition", "inline")
+            .header("x-content-type-options", "nosniff")
+            .header("cache-control", "private, no-store")
+            .send(displayed);
+        } catch (error) {
+          if (error instanceof WordPdfPreviewError) {
+            const status = { busy: 429, invalid: 422, unavailable: 503, timeout: 504 } as const;
+            if (error.reason === "busy") reply.header("retry-after", "3");
+            return reply.code(status[error.reason]).send({ message: error.message });
+          }
+          if (
+            error instanceof AccessDeniedError ||
+            error instanceof DocumentCatalogForbiddenError
+          ) {
+            return reply.code(403).send({ message: "Acesso não autorizado." });
+          }
+          if (error instanceof DocumentOriginalNotFoundError) {
+            return reply.code(404).send({ message: error.message });
+          }
+          return reply
+            .code(500)
+            .send({ message: "Não foi possível abrir o arquivo com segurança." });
         }
-        const content = await reader.readOriginal({
-          condominiumId: context.condominiumId,
-          objectId: document.storageObjectId,
-          userId: context.userId
-        });
-        return reply
-          .type(document.mediaType ?? "application/pdf")
-          .header("content-disposition", "inline")
-          .header("x-content-type-options", "nosniff")
-          .header("cache-control", "private, no-store")
-          .send(content);
-      } catch (error) {
-        if (error instanceof AccessDeniedError || error instanceof DocumentCatalogForbiddenError) {
-          return reply.code(403).send({ message: "Acesso não autorizado." });
-        }
-        if (error instanceof DocumentOriginalNotFoundError) {
-          return reply.code(404).send({ message: error.message });
-        }
-        return reply.code(500).send({ message: "Não foi possível abrir o arquivo com segurança." });
       }
-    }
-  );
+    );
+  }
 
   app.post<{
     Params: { condominiumId: string; documentVersionId: string };
