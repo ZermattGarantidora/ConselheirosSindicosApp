@@ -18,11 +18,12 @@ const pdf = await preview({
   content: source
 });
 assert.equal(hash(source), originalHash);
-const document = await getDocument({
+const loading = getDocument({
   data: new Uint8Array(pdf),
   useSystemFonts: true,
   isEvalSupported: false
-}).promise;
+});
+const document = await loading.promise;
 const texts: string[] = [];
 try {
   assert.equal(document.numPages, 2, "A prévia precisa conter as duas páginas.");
@@ -41,7 +42,7 @@ try {
     }
   }
 } finally {
-  await document.destroy();
+  await loading.destroy();
 }
 assert.match(texts[0]!, /Primeira página/u);
 assert.match(texts[0]!, /manutenção/u);
@@ -60,17 +61,18 @@ const legacyPdf = await preview({
   documentVersionId: "synthetic-legacy-text",
   content: legacySource
 });
-const legacy = await getDocument({
+const legacyLoading = getDocument({
   data: new Uint8Array(legacyPdf),
   useSystemFonts: true,
   isEvalSupported: false
-}).promise;
+});
+const legacy = await legacyLoading.promise;
 try {
   const page = await legacy.getPage(1);
   const text = await page.getTextContent();
   assert.match(text.items.map((item) => ("str" in item ? item.str : "")).join(" "), /Artigo 1/u);
 } finally {
-  await legacy.destroy();
+  await legacyLoading.destroy();
 }
 await writeFile(resolve(output, "FICTICIO-textual.docx"), legacySource, { mode: 0o600 });
 await writeFile(resolve(output, "FICTICIO-textual.pdf"), legacyPdf, { mode: 0o600 });
