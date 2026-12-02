@@ -1247,3 +1247,5 @@ sem banco, documentos privados ou contato com empresas. Salva checkpoint por res
 separa ferramenta observada, fontes, falhas, revisão semântica, modelos, tempo e estimativas.
 O híbrido usa o modelo Sol configurado na pesquisa; não é um terceiro modelo. Semântica e
 ensaio no aplicativo publicado continuam gates próprios. Spec 085 registra a baseline.
+
+Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
