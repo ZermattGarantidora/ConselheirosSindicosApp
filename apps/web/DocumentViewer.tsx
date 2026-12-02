@@ -196,7 +196,14 @@ export async function loadWordPdfPreview(
         ? "Outra prévia está sendo preparada. Aguarde alguns instantes e tente novamente."
         : "Não foi possível preparar a prévia em PDF. Tente novamente ou baixe o Word original."
     );
-  const blob = await response.blob();
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+  } catch {
+    throw new Error(
+      "Não foi possível carregar a prévia em PDF. Tente novamente ou baixe o Word original."
+    );
+  }
   if (blob.type !== "application/pdf" || !blob.size)
     throw new Error("A prévia em PDF não está disponível. Você pode baixar o Word original.");
   return blob;

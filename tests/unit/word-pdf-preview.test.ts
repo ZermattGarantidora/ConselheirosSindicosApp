@@ -107,6 +107,18 @@ describe("AC-2012/2013: prévia privada de Word em PDF", () => {
       "<w:p><w:r><w:t>FICTICIO.</w:t></w:r><w:fldSimple w:instr='INCLUDETEXT file:///private'/></w:p>"
     ),
     syntheticDocx(
+      "<w:p><w:r><w:t>FICTICIO.</w:t></w:r><w:fldSimple w:instr='HYPERLINK \"https://preview.invalid/outside\"'/></w:p>"
+    ),
+    syntheticDocx(
+      '<w:p><w:r><w:t>FICTICIO.</w:t><w:instrText>HYPER</w:instrText><w:instrText>LINK "https://preview.invalid/outside"</w:instrText></w:r></w:p>'
+    ),
+    syntheticDocx(
+      '<w:p xmlns:v="urn:schemas-microsoft-com:vml"><w:r><w:t>FICTICIO.</w:t></w:r><w:pict><v:shape><v:imagedata src="file:///private"/></v:shape></w:pict></w:p>'
+    ),
+    syntheticDocx(
+      '<w:p xmlns:v="urn:schemas-microsoft-com:vml"><w:r><w:t>FICTICIO.</w:t></w:r><w:pict><v:shape href="https://preview.invalid/outside"/></w:pict></w:p>'
+    ),
+    syntheticDocx(
       "<w:p><w:r><w:t>FICTICIO.</w:t><w:instrText>INCLUDE</w:instrText><w:instrText>TEXT private</w:instrText></w:r></w:p>"
     ),
     syntheticDocx("<w:p><w:r><w:t>FICTICIO.</w:t></w:r><w:altChunk/></w:p>"),
@@ -154,6 +166,21 @@ describe("AC-2012/2013: prévia privada de Word em PDF", () => {
       await expect(
         loadWordPdfPreview(fetch, { ...input, title: "FICTICIO.docx" }, {}, signal)
       ).rejects.toThrow();
+    }
+  });
+  it("explica falha de conexão antes ou durante a transferência do PDF", async () => {
+    const signal = new AbortController().signal;
+    const response = new Response(pdf, { headers: { "content-type": "application/pdf" } });
+    vi.spyOn(response, "blob").mockRejectedValue(new Error("synthetic transport failure"));
+    for (const fetch of [
+      vi.fn<typeof globalThis.fetch>().mockRejectedValue(new Error("synthetic connection failure")),
+      vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+    ]) {
+      await expect(
+        loadWordPdfPreview(fetch, { ...input, title: "FICTICIO.docx" }, {}, signal)
+      ).rejects.toThrow(
+        "Não foi possível carregar a prévia em PDF. Tente novamente ou baixe o Word original."
+      );
     }
   });
 });
