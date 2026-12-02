@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ulimit -c 0
 
 # Rootless package extraction for Render's native Debian runtime. No system packages are installed.
 workspace=$(pwd -P)
@@ -90,11 +91,17 @@ cat > "$preview_root/soffice" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 preview_root=$(cd "$(dirname "$0")" && pwd -P)
+ulimit -c 0
 export LD_LIBRARY_PATH="$preview_root/root/usr/lib/x86_64-linux-gnu:$preview_root/root/lib/x86_64-linux-gnu:$preview_root/root/usr/lib/libreoffice/program"
 export FONTCONFIG_FILE="$preview_root/fonts.conf"
 export URE_BOOTSTRAP="vnd.sun.star.pathname:$preview_root/root/usr/lib/libreoffice/program/fundamentalrc"
 exec "$preview_root/root/usr/lib/libreoffice/program/soffice" "$@"
 EOF
 chmod 700 "$preview_root/soffice"
-"$preview_root/soffice" --headless --version
+mkdir -p "$preview_root/version-home"
+if ! env -i PATH="$PATH" HOME="$preview_root/version-home" LANG=C.UTF-8 "$preview_root/soffice" --headless --version; then
+  echo 'The extracted Writer runtime could not start. Public package bootstrap configuration:' >&2
+  cat "$preview_root/root/usr/lib/libreoffice/program/fundamentalrc" >&2 || true
+  exit 1
+fi
 echo 'Local Word-to-PDF runtime prepared.'
