@@ -2573,3 +2573,10 @@ explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacio
 `persistent-startup.test.ts` cobre AC-7361/7364 na composição simultânea de autoria,
 pesquisa, relatos e suporte para seis administradores, sem IA no startup e com falha de
 manifesto filho antes dos pools/listener.
+
+## Preparação de cópias cifradas —02/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7006 | AC-7013/7014/7016 | backup-archive.test.ts; somente arquivos fictícios temporários |
+| RQ-7007 | AC-7015/7016 | backup-freshness.test.ts; restauração operacional ainda pendente |

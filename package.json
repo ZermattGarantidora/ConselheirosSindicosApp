@@ -113,7 +113,9 @@
     "test:support:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite support",
     "test:support:browser": "node scripts/run-tsx.mjs scripts/verify-support-chat-browser.ts",
     "evals:web-services": "node scripts/run-tsx.mjs evals/web-service-comparison/run.ts",
-    "test:authoring:hosted": "vitest run --config tests/vitest.hosted-authoring.config.ts"
+    "test:authoring:hosted": "vitest run --config tests/vitest.hosted-authoring.config.ts",
+    "test:pilot:backup:archive": "vitest run --config tests/vitest.backup-archive.config.ts --coverage",
+    "pilot:backup:archive:local": "node scripts/run-tsx.mjs scripts/pilot-backup-archive.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
