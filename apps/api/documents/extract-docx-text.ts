@@ -1,4 +1,5 @@
 import { crc32, inflateRawSync } from "node:zlib";
+import { posix } from "node:path";
 
 export const docxMediaType =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document" as const;
@@ -179,6 +180,77 @@ export type DocxExtraction = Readonly<{
   complete: boolean;
   limitations: readonly string[];
 }>;
+/** Conversion never resolves external content, fields that read files, macros or active objects. */
+export function assertDocxPreviewSafe(content: Buffer): void {
+  extractDocxText(content);
+  const files = entries(content);
+  for (const [name, value] of files) {
+    if (name.endsWith("/")) {
+      if (value.length) invalid();
+      continue;
+    }
+    if (/\.(?:svgz?|html?|mht|js)$/iu.test(name) || /(?:activeX|customUI|scripts)\//iu.test(name))
+      invalid();
+    if (/^(?:word\/media\/|docProps\/thumbnail\.)/iu.test(name)) {
+      const image = value.subarray(0, 12);
+      const recognized =
+        image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
+        image.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ||
+        /^GIF8[79]a/u.test(image.toString("ascii")) ||
+        image.subarray(0, 2).toString("ascii") === "BM" ||
+        image.subarray(0, 4).equals(Buffer.from([73, 73, 42, 0])) ||
+        image.subarray(0, 4).equals(Buffer.from([77, 77, 0, 42]));
+      if (!recognized) invalid();
+      continue;
+    }
+    if (!/\.xml$|\.rels$/iu.test(name)) invalid();
+    let instruction = "";
+    let inInstruction = false;
+    const check = (text: string) => {
+      if (/\b(?:INCLUDETEXT|INCLUDEPICTURE|DDEAUTO|DDE|DATABASE|LINK)\b/iu.test(text)) invalid();
+    };
+    parseXml(value, (event) => {
+      if ("text" in event) {
+        if (inInstruction) instruction += event.text;
+        return;
+      }
+      if (
+        !event.closing &&
+        (event.attributes.TargetMode?.toLowerCase() === "external" ||
+          /macroEnabled|vbaProject/iu.test(Object.values(event.attributes).join(" ")))
+      )
+        invalid();
+      if (!event.closing && /\.rels$/iu.test(name) && event.attributes.Target) {
+        let target: string;
+        try {
+          target = decodeURIComponent(event.attributes.Target);
+        } catch {
+          return invalid();
+        }
+        if (target.includes("\\") || /^[a-z][a-z\d+.-]*:|^\/\//iu.test(target)) invalid();
+        if (!target.startsWith("#")) {
+          const base = name === "_rels/.rels" ? "" : name.slice(0, name.lastIndexOf("/_rels/") + 1);
+          const resolved = posix.normalize(
+            target.startsWith("/") ? target.slice(1) : base + target.split("#")[0]
+          );
+          if (resolved.startsWith("../") || !files.has(resolved)) invalid();
+        }
+      }
+      if (!event.closing && /(?:^|:)(?:altChunk|object|control|OLEObject)$/u.test(event.name))
+        invalid();
+      const localName = event.name.split(":").at(-1);
+      if (!event.closing && localName === "fldSimple")
+        for (const [attribute, text] of Object.entries(event.attributes))
+          if (attribute.split(":").at(-1) === "instr") check(text);
+      if (localName === "instrText") inInstruction = !event.closing;
+      if (localName === "fldChar" && !event.closing) {
+        check(instruction);
+        instruction = "";
+      }
+    });
+    check(instruction);
+  }
+}
 export function extractDocxText(content: Buffer): DocxExtraction {
   const files = entries(content);
   if (

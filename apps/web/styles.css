@@ -2671,6 +2671,11 @@ input:focus-visible {
   border: 0;
 }
 
+.document-preview-note {
+  margin: 8px 16px;
+  font-size: 0.875rem;
+}
+
 .document-viewer-image {
   overflow: auto;
   flex: 1;

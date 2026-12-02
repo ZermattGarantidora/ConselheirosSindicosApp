@@ -94,3 +94,20 @@ na conversa; falhas de transporte/provedor usam indicação técnica sem simular
 **E** se um upload falhar, apenas arquivos não recebidos reaparecem para nova tentativa\
 **E** falha de leitura ou confirmação pendente de arquivo recebido não o recoloca na caixa\
 **E** arquivos apenas selecionados continuam visíveis antes da confirmação, mesmo quando outro estado da interface desabilita temporariamente seus controles.
+
+## AC-2012 - Word com prévia integral em PDF
+
+**Dado** um Word sintético autorizado, com tabela, imagem e mais de uma página,
+**quando** a pessoa clica no anexo, catálogo ou citação,
+**então** vê o PDF convertido no visualizador e pode baixar o Word original, com o mesmo hash.
+**E** a citação por bloco não é usada como página do PDF; PDF enviado continua abrindo diretamente.
+**E** fechar/trocar documento revoga URLs; falha mostra nova tentativa e conserva o download.
+
+## AC-2013 - Conversão privada, limitada e reautorizada
+
+Acesso sem sessão, outra conta/condomínio, versão removida e revogação durante a conversão
+não entregam a prévia. Cache inclui escopo/versão/hash, expira e tem teto de bytes; requisições
+iguais são agrupadas sem misturar escopos. Busy, timeout, saída inválida e conversor ausente
+falham explicitamente. ZIP/XML inseguro, macros, relações externas, campos de leitura de arquivos
+e conteúdo ativo são recusados antes do processo. Temporários são removidos mesmo em falha;
+processo filho não recebe variáveis secretas. Não há chamada de IA nem serviço externo.

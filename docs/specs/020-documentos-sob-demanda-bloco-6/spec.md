@@ -104,6 +104,30 @@ não usa URL pública nem identidade na URL. URLs locais temporárias são revog
 trocar documento ou condomínio. Fonte removida conserva somente seu trecho histórico;
 fontes legais sem original no catálogo mantêm a referência existente.
 
+### RQ-2008 - Word abre em PDF no visualizador
+
+Decisão explícita de 02/12/2026: clicar em Word recebido ou em sua citação abre uma prévia
+integral em PDF no mesmo visualizador, com todas as páginas e acesso ao download do DOCX
+original inalterado. PDF recebido continua abrindo diretamente. A conversão é local no servidor,
+sem IA ou envio a visualizadores externos. Paginação convertida pode diferir da edição no Word;
+o número de bloco usado pelas citações não vira número de página da prévia.
+
+Cada consulta revalida conta, condomínio, versão e disponibilidade do original. A autorização
+é conferida novamente após a conversão. Arquivos e perfis temporários são privados e removidos
+inclusive em falha; cache privado é limitado, expira e inclui condomínio, versão e hash do original.
+Uma conversão por processo, espera máxima de 45 segundos e PDF de até 32 MiB limitam recursos.
+No Linux, o subprocesso também tem limite de espaço virtual de 1 GiB e de 64 MiB por arquivo.
+Word conserva seus limites atuais; ZIP inseguro, macros, relações externas, campos que carregam
+arquivos e conteúdo ativo são recusados antes de executar o conversor. O processo filho recebe
+somente o ambiente necessário ao renderizador, sem credenciais da aplicação.
+
+Erro de conversão mostra mensagem, nova tentativa e download do original, sem painel vazio.
+Fechar ou trocar documento cancela a leitura do cliente e revoga URLs temporárias. A dependência
+local e sua instalação no runtime nativo estão registradas no ADR 0058. A mudança atende ao
+briefing §§6, 7 (Blocos 4 e 6), 8-10: permite conferir documentos sem sair da conversa, sem
+novo módulo, provedor ou concessão de acesso. Testes sintéticos verificam conteúdo visível,
+original intacto, isolamento e falhas; entrega exige conversor e interface no destino publicado.
+
 ### Gate competitivo da correção
 
 1. Mantém conversa e visualização contextual, sem novo módulo.

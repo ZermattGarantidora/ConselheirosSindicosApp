@@ -132,6 +132,9 @@ pnpm run test:demo-web
 pnpm run test:web-research
 pnpm run test:documents:full-pages
 pnpm run test:documents:long
+pnpm run test:document-preview
+pnpm run test:document-preview:conversion
+pnpm run test:document-preview:browser
 pnpm run access:issue -- --user-id <identidade>
 pnpm run dev:api
 pnpm run dev:web
