@@ -2534,6 +2534,23 @@ e recepção privada, conservando o destinatário configurado e o adaptador dur�
 Suporte continua desativado, sem aplicação remota da migration 048, destinatário ou ampliação
 da autorização sintética. Revisão completa/CI da candidata e liberação do destino pendentes.
 <!-- end-support-20261201 -->
+# Seis administradores com códigos independentes — Spec 082 (01/12/2026)
+
+| Requisito | Aceitação | Evidência | Limite |
+|---|---|---|---|
+| RQ-8205 | AC-8210–8212 | `message-feedback.test.ts`, `postgres-message-feedback.test.ts`, `message-feedback.e2e.test.ts`, `persistent-startup.test.ts`, `rls-tenant-isolation.test.ts` | Seis identidades/sessões; um recibo; vínculos explícitos; rollback, replay e negação para sétima conta; sem acervo. |
+| RQ-6801/6804 e RQ-8205 | AC-8213 | `access-code.test.ts`, `access-code.e2e.test.ts` e operação privada do destino | Testes só sintéticos. Nenhuma credencial real é criada pelo CI; ativação no destino pendente. |
+
+## Equipe administrativa de suporte — 02/12/2026
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8305 | AC-8306/8307 | Testes unitários, E2E autenticado, startup real composto e PostgreSQL/RLS guardado: seis administradores, um atendimento, autoria, continuidade, revogação e negação de acervo. |
+
+Estado da revisão local de 02/12: 124 testes focados e navegador desktop/celular aprovados;
+gates locais amplos com timeouts/bloqueio HTTP. A candidata foi enviada à PR 30 com autorização
+explícita; conferir CI/SQL do head final nessa PR. Não é liberação operacional. Evidência:
+`docs/reviews/2026-12-02-administrator-support.md`.
 
 <!-- research-services-20261201 -->
 | Requisito | Aceitação | Evidência |

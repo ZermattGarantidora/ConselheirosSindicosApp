@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { normalizeFeedbackReviewers } from "../answers/message-feedback.js";
 import {
   supportMessageLimit,
   type SupportMessage,
@@ -22,6 +23,7 @@ export type StoredSupportMessage = SupportMessage &
   Readonly<{ senderId: string; requestId: string; inputHash: string }>;
 export interface SupportChatStore {
   readonly durable: boolean;
+  findParticipant(userId: string, condominiumId: string): Promise<SupportThread | undefined>;
   find(userId: string, id: string, condominiumId?: string): Promise<SupportThread | undefined>;
   inbox(userId: string, before?: string): Promise<readonly SupportThread[]>;
   messages(
@@ -64,22 +66,31 @@ function page<T extends { createdAt: string; id: string }>(items: readonly T[]):
   const visible = items.slice(0, 50);
   return { items: visible, nextCursor: items.length > 50 ? supportCursor(visible[49]!) : null };
 }
-function threadId(userId: string, condominiumId: string, recipientId: string) {
-  const h = hash(["support-v1", userId, condominiumId, recipientId]).slice(0, 32);
+function threadId(userId: string, condominiumId: string) {
+  const h = hash(["support-v2", userId, condominiumId]).slice(0, 32);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 export function createSupportChatService(options: {
   store: SupportChatStore;
   recipientId?: string;
+  recipientIds?: readonly string[];
   policy?: SupportChatPolicy;
   now(): Date;
   authorize(thread: SupportThread): Promise<void>;
 }) {
-  const recipientId = options.recipientId;
+  const recipients =
+    options.recipientIds === undefined
+      ? options.recipientId === undefined
+        ? []
+        : normalizeFeedbackReviewers([options.recipientId])
+      : normalizeFeedbackReviewers(options.recipientIds);
   const policy = options.policy === undefined ? undefined : structuredClone(options.policy);
-  if (recipientId !== undefined && !uuid.test(recipientId))
+  if (
+    (options.recipientIds !== undefined || options.recipientId !== undefined) &&
+    !recipients.length
+  )
     throw new Error("Destinatário de suporte inválido.");
-  const enabled = recipientId !== undefined;
+  const enabled = recipients.length > 0;
   if (
     enabled &&
     (!policy ||
@@ -89,22 +100,24 @@ export function createSupportChatService(options: {
       policy.allowedUserIds.some((id) => typeof id !== "string" || !id.trim()))
   )
     throw new Error("O suporte exige autorização sintética delimitada.");
-  const reviewer = (userId: string) => enabled && userId === recipientId;
-  function configured(): string {
-    if (!recipientId)
-      throw new SupportChatError(503, "O suporte humano ainda não está configurado.");
+  const reviewer = (userId: string) => recipients.includes(userId.toLowerCase());
+  function configured(): readonly string[] {
+    if (!enabled) throw new SupportChatError(503, "O suporte humano ainda não está configurado.");
     if (!policy || options.now().getTime() >= Date.parse(policy.expiresAt))
       throw new SupportChatError(503, "A autorização do suporte humano está expirada.");
-    return recipientId;
+    return recipients;
   }
-  function participant(context: AuthorizedCondominiumContext): SupportThread {
-    const recipient = configured();
+  async function participant(context: AuthorizedCondominiumContext): Promise<SupportThread> {
+    const recipients = configured();
     if (!policy!.allowedUserIds.includes(context.userId)) throw new SupportChatError(403);
+    const existing = await options.store.findParticipant(context.userId, context.condominiumId);
+    if (existing) return existing;
     return {
-      id: threadId(context.userId, context.condominiumId, recipient),
+      id: threadId(context.userId, context.condominiumId),
       participantId: context.userId,
       condominiumId: context.condominiumId,
-      recipientId: recipient,
+      recipientId: recipients[0]!,
+      ...(options.recipientIds === undefined ? {} : { recipientIds: recipients }),
       createdAt: options.now().toISOString()
     };
   }
@@ -114,7 +127,6 @@ export function createSupportChatService(options: {
     const thread = await options.store.find(userId, id);
     if (
       !thread ||
-      thread.recipientId !== recipientId ||
       !policy!.allowedUserIds.includes(thread.participantId) ||
       (thread.participantId !== userId && !reviewer(userId))
     )
@@ -161,7 +173,7 @@ export function createSupportChatService(options: {
     }),
     async history(context: AuthorizedCondominiumContext, after?: unknown) {
       const cursor = validateSupportCursor(after),
-        candidate = participant(context);
+        candidate = await participant(context);
       await options.authorize(candidate);
       const thread = await options.store.find(context.userId, candidate.id, context.condominiumId);
       return {
@@ -179,7 +191,7 @@ export function createSupportChatService(options: {
       };
     },
     async send(context: AuthorizedCondominiumContext, input: unknown) {
-      return write(context.userId, participant(context), input);
+      return write(context.userId, await participant(context), input);
     },
     async inbox(userId: string, before?: unknown) {
       configured();
@@ -187,7 +199,6 @@ export function createSupportChatService(options: {
       const items = await options.store.inbox(userId, validateSupportCursor(before));
       for (const item of items) {
         if (!policy!.allowedUserIds.includes(item.participantId)) throw new SupportChatError(503);
-        if (item.recipientId !== recipientId) throw new SupportChatError(503);
         try {
           await options.authorize(item);
         } catch (error) {
@@ -216,7 +227,9 @@ export function createInMemorySupportChatStore(): SupportChatStore {
   const threads = new Map<string, SupportThread>(),
     messages: StoredSupportMessage[] = [];
   const allowed = (userId: string, thread: SupportThread | undefined) =>
-    thread && (thread.participantId === userId || thread.recipientId === userId);
+    thread &&
+    (thread.participantId === userId ||
+      (thread.recipientIds ?? (thread.recipientId ? [thread.recipientId] : [])).includes(userId));
   const compare = (a: { createdAt: string; id: string }, b: { createdAt: string; id: string }) =>
     supportCursor(a).localeCompare(supportCursor(b));
   const publicMessage = ({
@@ -228,13 +241,22 @@ export function createInMemorySupportChatStore(): SupportChatStore {
   }: SupportMessage): SupportMessage => ({ id, threadId, sender, text, createdAt });
   return {
     durable: false,
+    async findParticipant(userId, condominiumId) {
+      return [...threads.values()].find(
+        (t) => t.participantId === userId && t.condominiumId === condominiumId
+      );
+    },
     async find(userId, id) {
       const thread = threads.get(id);
       return allowed(userId, thread) ? thread : undefined;
     },
     async inbox(userId, before) {
       return [...threads.values()]
-        .filter((t) => t.recipientId === userId && (!before || supportCursor(t) < before))
+        .filter(
+          (t) =>
+            (t.recipientIds ?? (t.recipientId ? [t.recipientId] : [])).includes(userId) &&
+            (!before || supportCursor(t) < before)
+        )
         .sort((a, b) => compare(b, a))
         .slice(0, 51);
     },

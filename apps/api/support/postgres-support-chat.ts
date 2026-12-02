@@ -6,7 +6,7 @@ type ThreadRow = {
   id: string;
   participant_id: string;
   condominium_id: string;
-  recipient_id: string;
+  recipient_id: string | null;
   created_at: Date | string;
 };
 type MessageRow = {
@@ -62,6 +62,16 @@ export function createPostgresSupportChatStore(pool: Pick<Pool, "connect">): Sup
   }
   return {
     durable: true,
+    findParticipant: (userId, condominiumId) =>
+      transaction(userId, condominiumId, async (client) => {
+        const row = (
+          await client.query<ThreadRow>(
+            "SELECT * FROM app.support_threads WHERE participant_id=app.current_user_id() AND condominium_id=$1",
+            [condominiumId]
+          )
+        ).rows[0];
+        return row ? threadValue(row) : undefined;
+      }),
     find: (userId, id, condominiumId) =>
       transaction(userId, condominiumId, async (client) => {
         const row = (
@@ -74,7 +84,7 @@ export function createPostgresSupportChatStore(pool: Pick<Pool, "connect">): Sup
         const [time, id] = before?.split("|") ?? [];
         return (
           await client.query<ThreadRow>(
-            "SELECT * FROM app.support_threads WHERE recipient_id=app.current_user_id() AND ($1::timestamptz IS NULL OR (created_at,id)<($1::timestamptz,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT 51",
+            "SELECT * FROM app.support_threads WHERE EXISTS (SELECT 1 FROM app.support_thread_recipients r WHERE r.thread_id=support_threads.id AND r.recipient_user_id=app.current_user_id()) AND ($1::timestamptz IS NULL OR (created_at,id)<($1::timestamptz,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT 51",
             [time ?? null, id ?? null]
           )
         ).rows.map(threadValue);
@@ -91,8 +101,8 @@ export function createPostgresSupportChatStore(pool: Pick<Pool, "connect">): Sup
       }),
     append: (userId, thread, message) =>
       transaction(userId, thread.condominiumId, async (client) => {
-        if (userId === thread.participantId)
-          await client.query(
+        if (userId === thread.participantId) {
+          const inserted = await client.query(
             "INSERT INTO app.support_threads(id,participant_id,condominium_id,recipient_id,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING",
             [
               thread.id,
@@ -102,9 +112,15 @@ export function createPostgresSupportChatStore(pool: Pick<Pool, "connect">): Sup
               thread.createdAt
             ]
           );
+          if (inserted.rowCount === 1)
+            await client.query(
+              "INSERT INTO app.support_thread_recipients(thread_id,recipient_user_id) SELECT $1,unnest($2::uuid[])",
+              [thread.id, thread.recipientIds ?? (thread.recipientId ? [thread.recipientId] : [])]
+            );
+        }
         const current = (
           await client.query<ThreadRow>(
-            "SELECT * FROM app.support_threads WHERE id=$1 AND participant_id=$2 AND condominium_id=$3 AND recipient_id=$4",
+            "SELECT * FROM app.support_threads WHERE id=$1 AND participant_id=$2 AND condominium_id=$3 AND recipient_id IS NOT DISTINCT FROM $4::uuid",
             [thread.id, thread.participantId, thread.condominiumId, thread.recipientId]
           )
         ).rows[0];
