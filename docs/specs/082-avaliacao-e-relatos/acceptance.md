@@ -1,5 +1,9 @@
 # Aceitação — Spec 082
 
+Remover uma conta administrativa, inclusive a referência singular legada, conserva o recibo e
+o comentário para os outros destinatários. A conta removida perde o vínculo; excluir a entrada
+original continua removendo seu relato e todos os vínculos em cascata (AC-8212 / RQ-8205).
+
 - **AC-8201 / RQ-8201:** saudações, cadastro, documentos, respostas gerais e histórico paginado
   exibem exatamente Correto/Incompleto/Incorreto; a escolha em mensagem antiga conserva seu ID.
 - **AC-8202 / RQ-8202:** abrir Incompleto/Incorreto e digitar não faz POST; Cancelar não salva;

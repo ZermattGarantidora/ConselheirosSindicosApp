@@ -298,6 +298,11 @@ describe("RLS de isolamento por condomínio", () => {
     );
     await expect(service.submit(scope, { ...input, requestId: randomUUID() })).rejects.toThrow();
     expect((await service.inbox(reviewer)).reports).toHaveLength(1);
+    const primary = [...reviewers].sort()[0]!;
+    await pool.query("DELETE FROM app.users WHERE id=$1", [primary]);
+    expect(await store.inbox(primary)).toEqual([]);
+    for (const id of reviewers.filter((id) => id !== primary))
+      expect((await service.inbox(id)).reports).toEqual([saved]);
     await pool.query("DELETE FROM app.conversation_entries WHERE id=$1", [id]);
     for (const id of reviewers) {
       expect((await service.inbox(id)).reports).toHaveLength(0);

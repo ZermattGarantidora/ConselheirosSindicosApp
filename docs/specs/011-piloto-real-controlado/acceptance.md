@@ -87,3 +87,17 @@ do piloto; restauração efetiva do histórico continua gate obrigatório.
 **Quando** a operação registra a fase 1 de preparação
 
 **Então** a definição distingue formatos desejados da disponibilidade validada, não atribui à equipe interna o tamanho da futura coorte externa e mantém dados exclusivamente sintéticos e teto global de R$100/dia em UTC. Datas a definir não renovam a autorização vigente até 02/12/2026 às 20h59min59s de Brasília nem autorizam ativar OCR/fotos, novos provedores ou dados reais. A agenda e a renovação ficam explicitamente pendentes, sem impedir o registro dessa definição.
+
+## AC-1116 — Tipos documentais, suporte e conservação (RQ-1109)
+
+**Dado** o pedido de incluir todos os documentos e de suporte humano no próprio site
+
+**Quando** a equipe prepara a abertura
+
+**Então** não limita categorias silenciosamente nem apresenta classificação por nome de
+arquivo como entendimento do conteúdo. Reconhece leitura/classificação incertas e preserva
+limites/autorização por condomínio. O participante compartilha somente mensagens enviadas
+ao suporte; a conta responsável não recebe o acervo/conversa da IA por essa função.
+Fim da janela de 45 dias não apaga documentos ou conversas: a conservação escolhida é até
+pedido de exclusão. Ausência de prazo de atendimento, tratamento de backups, política,
+revisão e prova no destino mantém esses gates pendentes; não se presume aprovação real.

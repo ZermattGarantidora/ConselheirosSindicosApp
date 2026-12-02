@@ -16,6 +16,19 @@
 O escopo vigente de dados continua exclusivamente sintético. A assinatura de serviços e a
 designação do responsável não aprovam o tratamento de dados reais nem documentos de terceiros.
 
+## Decisões posteriores em 01/12
+
+A rodada real pretendida passa a 20 síndicos, por 45 dias desde a abertura após validação,
+com apresentação em 04/12. Não há teto financeiro real definido; o teto BRL e a validade
+da rodada sintética acima continuam restritos ao respectivo manifesto, sem renovação.
+O usuário confirmou todos os tipos de documentos do condomínio, com identificação do
+conteúdo pela Alvitra, suporte humano no site atendido pela própria conta administradora
+e conservação de documentos/conversas até pedido de exclusão. A seleção de categorias
+não comprova poderes documentais ou aprovação de dados pessoais/fornecedores. Prazos de
+exclusão, retenção dos recibos e tratamento das cópias de backup continuam pendentes.
+Supabase pago apenas no início dos testes; não contratar agora. Usar RQ-1109 da Spec 011
+e a Spec 083 para a nova fatia, mantendo a matriz de aprovações separada de escolhas de produto.
+
 ## Quadro a preencher para uso real
 
 | Decisão | Registro necessário | Estado |

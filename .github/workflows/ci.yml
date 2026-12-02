@@ -148,6 +148,8 @@ jobs:
         env:
           PILOT_RECOVERY_CONFIRMATION: synthetic-local-only
           PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+      - name: Verify support persistence and isolation
+        run: pnpm run test:support:postgres
       - uses: actions/upload-artifact@v4
         if: always()
         with:

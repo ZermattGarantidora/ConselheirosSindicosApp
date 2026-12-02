@@ -20,6 +20,14 @@ import {
   type ConversationStore
 } from "../answers/conversation-store.js";
 import { registerConversationJournal } from "./conversation-journal.js";
+import { registerSupportChatRoutes } from "./support-chat-routes.js";
+import {
+  createSupportChatService,
+  createInMemorySupportChatStore,
+  type SupportChatStore,
+  type SupportChatPolicy
+} from "../support/support-chat.js";
+
 import { registerMessageFeedbackRoutes } from "./message-feedback-routes.js";
 import {
   createMessageFeedbackService,
@@ -211,6 +219,11 @@ export type CreateApiOptions = Readonly<{
   assertDocumentRecovery?: () => Promise<unknown>;
   operationControl?: ApiOperationControl;
   conversationStore?: ConversationStore;
+  supportChatStore?: SupportChatStore;
+  supportRecipientUserId?: string;
+  supportRecipientUserIds?: readonly string[];
+  supportPolicy?: SupportChatPolicy;
+  syntheticSupportReview?: boolean;
   messageFeedbackStore?: MessageFeedbackStore;
   feedbackReviewerUserId?: string;
   feedbackReviewerUserIds?: readonly string[];
@@ -935,6 +948,38 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
           : []
     };
   }
+  if (
+    (options.supportRecipientUserId || options.supportRecipientUserIds?.length) &&
+    !options.supportChatStore?.durable &&
+    !options.syntheticSupportReview
+  ) {
+    throw new Error("O suporte habilitado exige persistência durável.");
+  }
+  registerSupportChatRoutes(app, {
+    service: createSupportChatService({
+      store: options.supportChatStore ?? createInMemorySupportChatStore(),
+      ...(options.supportPolicy === undefined ? {} : { policy: options.supportPolicy }),
+      ...((accountAuth || accessCodeAuth || options.syntheticSupportReview) &&
+      options.supportRecipientUserIds !== undefined
+        ? { recipientIds: options.supportRecipientUserIds }
+        : {}),
+      ...((accountAuth || accessCodeAuth || options.syntheticSupportReview) &&
+      options.supportRecipientUserId
+        ? { recipientId: options.supportRecipientUserId }
+        : {}),
+      now,
+      authorize: async (thread) => {
+        await resolveAuthorizedCondominiumContext(options.membershipRepository, {
+          userId: createUserId(thread.participantId),
+          condominiumId: createCondominiumId(thread.condominiumId),
+          now: now()
+        });
+      }
+    }),
+    user: requestUserId,
+    memberships: options.membershipRepository,
+    now
+  });
   const messageFeedbackRoutes = registerMessageFeedbackRoutes(app, {
     service: createMessageFeedbackService({
       journal: conversationStore,

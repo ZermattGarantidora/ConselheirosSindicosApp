@@ -2,7 +2,7 @@
 
 **Status:** base individual implementada; ampliação para seis administradores em preparação, sem ativação no destino
 **Responsável:** produto, engenharia e segurança
-**Atualizado em:** 2026-12-01
+**Atualizado em:** 2026-12-02
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -131,6 +131,8 @@ ler journal/acervo e sem adotar a identidade de outro administrador. Repetir a m
 não altera seus destinatários originais. Retirar uma conta da configuração nega a caixa no
 servidor; bloquear a conta ou revogar sua sessão nega a autenticação. Acrescentar destinatários
 não redistribui relatos históricos silenciosamente. Correto não cria vínculos de recepção.
+Excluir um administrador não exclui o relato comum aos demais: a referência singular legada
+pode ficar nula e os vínculos dos outros destinatários continuam preservados.
 
 O provisionamento operacional entrega cada credencial somente após gravação confirmada. Códigos e UUIDs
 reais não entram no repositório, CI, logs, fixtures ou evals. Geração local sem conexão não
@@ -161,9 +163,9 @@ melhora a métrica de respostas aprovadas sem introduzir módulo paralelo.
 
 ## 11. Questões em aberto
 
-O titular confirmou que a conta administradora ainda será criada. A recepção está preparada;
-seu destinatário será configurado somente após a criação da conta, sem escolher outro usuário
-pela ordem ou papel manager. Não são necessários outros dados dessa conta agora. A validação SQL e
+O titular confirmou que as contas administradoras ainda serão criadas. A recepção está preparada;
+os seis destinatários serão configurados somente após criar contas e códigos individuais,
+sem escolher outro usuário pela ordem ou papel manager. Não são necessários outros dados dessas contas agora. A validação SQL e
 a publicação foram autorizadas na continuação de 01/12. Não há contratação nem
 mudança do piloto (20 síndicos, 45 dias desde abertura validada; apresentação em 04/12).
 

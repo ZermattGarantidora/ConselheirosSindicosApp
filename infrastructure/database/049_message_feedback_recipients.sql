@@ -1,5 +1,14 @@
 BEGIN;
 
+-- O destinatário singular permanece como compatibilidade, sem apagar o recibo da equipe.
+ALTER TABLE app.message_feedback DROP CONSTRAINT message_feedback_recipient_user_id_fkey,
+  ADD CONSTRAINT message_feedback_recipient_user_id_fkey FOREIGN KEY(recipient_user_id) REFERENCES app.users(id) ON DELETE SET NULL,
+  DROP CONSTRAINT message_feedback_check,
+  ADD CONSTRAINT message_feedback_payload_check CHECK (
+    (classification='correct' AND comment IS NULL AND recipient_user_id IS NULL) OR
+    (classification IN ('incomplete','incorrect') AND comment IS NOT NULL AND length(btrim(comment)) BETWEEN 1 AND 500)
+  );
+
 -- Um recibo e vários destinatários explícitos; não duplica o comentário.
 CREATE TABLE app.message_feedback_recipients (
   feedback_id uuid NOT NULL REFERENCES app.message_feedback(id) ON DELETE CASCADE,
@@ -10,7 +19,7 @@ CREATE INDEX message_feedback_recipients_inbox
   ON app.message_feedback_recipients(recipient_user_id,feedback_id);
 ALTER TABLE app.message_feedback_recipients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.message_feedback_recipients FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON app.message_feedback_recipients FROM PUBLIC;
+REVOKE ALL ON app.message_feedback_recipients FROM PUBLIC,app_worker;
 GRANT SELECT,INSERT ON app.message_feedback_recipients TO app_runtime;
 
 -- A leitura do vínculo não consulta o recibo: evita recursão nas políticas.

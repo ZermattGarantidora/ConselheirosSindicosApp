@@ -1,5 +1,12 @@
 # ADR 0054 — Feedback vinculado ao journal e recepção privada
 
+Continuação de 02/12: o suporte da Spec 083 reutiliza a mesma normalização de UUIDs, sessões
+individuais e vínculos explícitos da equipe. A migration 050 separa destinatários do atendimento:
+um histórico por participante/condomínio conserva o ID legado e é independente da ordenação
+dos administradores. Só a criação grava os vínculos; replay não redistribui histórico. Não há
+novo papel de domínio, dashboard ou permissão de acervo. Ativação exige conferir os vínculos
+legados e a igualdade de acesso dos seis responsáveis. Cadastro/códigos usam a Spec 068.
+
 **Status:** aceito; publicação autorizada em 01/12 após validação e revisão
 **Data:** 2026-12-01
 

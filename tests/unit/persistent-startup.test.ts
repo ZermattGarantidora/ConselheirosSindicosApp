@@ -125,16 +125,20 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
     );
     const app = await startServer(0, {
       ...environment,
-      FEEDBACK_REVIEWER_USER_IDS: reviewers.join(",")
+      FEEDBACK_REVIEWER_USER_IDS: reviewers.join(","),
+      ALVITRA_SUPPORT_ENABLED: "true",
+      SUPPORT_REVIEWER_USER_IDS: [...reviewers].reverse().join(",")
     });
     try {
       expect(captured.options.at(-1)!.feedbackReviewerUserIds).toEqual(reviewers);
+      expect(captured.options.at(-1)!.supportRecipientUserIds).toEqual(reviewers);
+      expect(captured.options.at(-1)!.supportChatStore?.durable).toBe(true);
       expect(captured.options.at(-1)!.messageFeedbackStore?.durable).toBe(true);
     } finally {
       await app.close();
     }
   });
-  it("AC-8401/8206: compõe pesquisa e relatos privados no servidor persistente sem chamadas no startup", async () => {
+  it("AC-8401/8206/8305: compõe pesquisa, relatos e suporte persistentes sem chamadas no startup", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(
       async () => new Response(JSON.stringify(webResearchResponse()))
     );
@@ -145,11 +149,16 @@ describe("AC-7807/7808 — composição real do startup persistente", () => {
       app = await startServer(0, {
         ...environment,
         APP_ENV: "production",
-        FEEDBACK_REVIEWER_USER_ID: recipient
+        FEEDBACK_REVIEWER_USER_ID: recipient,
+        ALVITRA_SUPPORT_ENABLED: "true",
+        SUPPORT_REVIEWER_USER_ID: recipient
       });
       expect(fetch).not.toHaveBeenCalled();
       expect(captured.options.at(-1)!.feedbackReviewerUserId).toBe(recipient);
       expect(captured.options.at(-1)!.messageFeedbackStore?.durable).toBe(true);
+      expect(captured.options.at(-1)!.supportRecipientUserIds).toEqual([recipient]);
+      expect(captured.options.at(-1)!.supportChatStore?.durable).toBe(true);
+      expect(captured.options.at(-1)!.supportPolicy?.allowedUserIds).toEqual(policy.allowedUserIds);
       const result = await captured.answerOptions.at(-1)!.webResearchGateway!.generate({
         question: "Como aplicar LGPD em condomínios? CANARIO_PRIVADO",
         task: "grounded_answer",

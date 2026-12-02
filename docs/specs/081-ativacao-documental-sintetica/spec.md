@@ -1,8 +1,8 @@
 # Spec 081 — Digitalizados e fotos documentais no piloto sintético
 
-**Status:** implementação e validação; ativação no destino pendente  
+**Status:** ativação sintética publicada e verificada; revisão humana representativa pendente  
 **Responsável:** engenharia e responsável pelo piloto  
-**Atualizado em:** 2026-11-30
+**Atualizado em:** 2026-12-01
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -19,7 +19,7 @@
 
 ### Limites respeitados
 
-- O usuário pediu em 30/11 seguir com as pendências, começando por digitalizados e fotos. A rodada continua interna e somente sintética; nenhuma data nova ou política de dados reais foi aprovada.
+- O usuário pediu em 30/11 seguir com as pendências, começando por digitalizados e fotos. Esta ativação continua interna e somente sintética, com a vigência existente. O planejamento do piloto real na Spec 011 não amplia este manifesto.
 - A fatia inicial cobre PDF digitalizado e foto JPEG/PNG de documento, até duas páginas, com bytes fictícios aprovados no manifesto privado. Não promete interpretar qualquer fotografia ou manuscrito.
 - Não muda o prompt da conversa nem adiciona síntese, áudio, criação documental, provedor, storage, tela ou dependência. Gemini permanece retirada.
 - O teto global continua R$100/dia UTC; a validade documental não ultrapassa o manifesto persistente atual. Nenhuma instalação, chave ou flag antiga libera transporte.
@@ -107,7 +107,11 @@ PDF digitalizado e foto documental aprovados chegam ao estado correto e podem fu
 
 ## 11. Questões em aberto
 
-Baseline visual do modelo, revisão humana, aprovação formal da candidata, configuração/chave no worker, acesso mínimo ao ledger e execução remota revisada da 045. A autorização expira em 02/12/2026 às 20h59min59s de Brasília; extensão depende de nova decisão. Fotografias gerais e dados reais seguem gates próprios.
+Revisão humana representativa e eventual ampliação de corpus/formatos. A candidata foi aprovada,
+a 045 e o acesso específico foram confirmados/aplicados, a chave e os manifestos foram salvos
+e a jornada sintética no destino passou em 01/12. A autorização expira em 02/12/2026 às
+20h59min59s de Brasília; extensão depende de nova decisão. Fotografias gerais e dados reais
+seguem gates próprios. Evidências em `docs/reviews/2026-12-01-hosted-document-reading.md`.
 
 ## Gate competitivo
 
