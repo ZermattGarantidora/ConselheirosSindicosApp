@@ -198,6 +198,7 @@ export function createHostedDocumentExecutor(
         signal.throwIfAborted();
         await callControl.ledger.dispatch(key, reservation.owner);
         dispatched = true;
+        await permit(request, revision);
         signal.throwIfAborted();
         const value = await operation(signal);
         signal.throwIfAborted();

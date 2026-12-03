@@ -1314,3 +1314,15 @@ ensaio no aplicativo publicado continuam gates próprios. Spec 085 registra a ba
 Autoria hospedada OpenAI (Spec 073/ADR 0056): `pnpm run test:authoring:hosted` verifica a admissão, o ledger BRL compartilhado e o transporte simulado. Ausência de `ALVITRA_HOSTED_AUTHORING_POLICY` mantém a geração desabilitada; não preencher a partir de um exemplo sem revisar pai, escopos/fontes, validade e gates. Não habilita áudio ou dados reais.
 
 Preparação local das cópias cifradas (Spec 070/ADR 0057): `pnpm run test:pilot:backup:archive` e `pnpm run pilot:backup:archive:local -- encrypt|decrypt ... --confirm-synthetic-local`. Todos os caminhos devem ser absolutos e explícitos; chaves/passphrase são lidas de arquivos próprios e nunca exibidas. Esse ensaio não conecta, agenda, envia ao Drive ou autoriza dados reais.
+
+Gate de renovação sintética v1 **preparado, não executado**: `pnpm run test:pilot:renewal:postgres --confirm-synthetic-ci`.
+Exige GitHub Actions, confirmação `synthetic-ci-only` e serviço pgvector efêmero fixo em
+loopback; não usa Docker local, `.env`, banco externo ou proposta/JSON privado. Usa CAS
+público `a→b`, com `c` nas negativas, e verifica revisão única sem mudar recibos, chamadas
+ou limites. Workflow limitado aos arquivos do gate, PR do próprio repositório e disparo
+manual confirmado. Publicar uma PR pode iniciar esse SQL efêmero e exige autorização
+específica prévia; preparar o gate não concede essa autorização nem renova operação.
+Roteiro, matriz e limites em `docs/reviews/2026-12-03-synthetic-renewal-ci-preparation.md`.
+`pnpm run test:pilot:renewal:local` testa a correção de autorização após dispatch do
+executor v1 e suas regressões, somente sintéticos e sem SQL/provedor. Revogação ou
+expiração nessa espera impede o callback e conserva uncertain/compromisso, sem refund.

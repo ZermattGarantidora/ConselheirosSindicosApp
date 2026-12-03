@@ -1,7 +1,7 @@
 # Aceitação — Spec 071
 
 **Status:** contratos para validação local sintética; não autoriza ativação  
-**Atualizado em:** 2026-11-11
+**Atualizado em:** 2026-12-03
 
 | Critério     | Requisito         | Cenário obrigatório                                                                                                                                                                                                                                                                                                                                           |
 | ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,6 +26,12 @@
 | AC-7118 (P0) | RQ-7110           | Executor + orçamento + ledger + journal são compostos localmente: teto antes do envio, replay sem outra reserva, duas instâncias, falha entre stores e falha no journal sem nova geração. Mudança de usuário/membership/condomínio/política e erro de autorização impedem execução/entrega. A composição é injetável, não conectada por flag ao startup real. |
 
 ## Extensão local do ciclo de dados e recuperação
+
+- **AC-7129 / RQ-7101/7108:** revogar autorização ou expirar a política durante o await
+  de `ledger.dispatch` impede o callback de transporte. O registro fica uncertain, com
+  compromisso preservado, sem cancelamento/refund ou reenvio ao recriar o executor.
+  Aborto do job nessa espera também impede o callback; caminho autorizado conserva
+  o sinal combinado e o contrato de resultado já existente.
 
 Exemplos adicionais da revisão de 11/11, ainda sob os mesmos requisitos:
 

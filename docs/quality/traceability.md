@@ -2616,6 +2616,14 @@ manifesto filho antes dos pools/listener.
 |---|---|---|
 | RQ-6807 | AC-6822 | `test:access:runtime` executa ajuda e negativas da CLI compilada com ambiente mínimo; `.github/workflows/ci.yml` agenda o gate após o build da API. Sem consulta operacional ou impressão de código real. |
 
+## Gate de renovação v1 em CI efêmera - preparado em 03/12/2026
+
+| Requisito | Aceitação | Preparação e evidência |
+|---|---|---|
+| RQ-7802/7804 e RQ-7201/7205 | AC-7804/7809 | `test:pilot:renewal:postgres`, fixture SQL pública e workflow guardado; compara hash anterior/enabled/BRL/cap existente, recusando divergência atomicamente. **Não executado/não publicado**; revisão e autorização específica de envio/CI pendentes. |
+| RQ-7202/7203 e RQ-7802 | AC-7805 | Snapshot integral de política/recibos/clock/agregados/chamadas; apenas revisão muda. Injeção de falha após UPDATE e confirmação perdida após COMMIT verificam rollback ou recusa de segundo efeito, sem reset/reabertura de unknown. São casos preparados, não prova de PostgreSQL. |
+| RQ-7101/7108 | AC-7129 | Revalidação após dispatch, antes do callback no executor v1; testes sintéticos de revogação/expiração reproduzidos vermelho→verde conservam uncertain/compromisso e negam cancel/refund/reenvio. `test:pilot:renewal:local` registra a prova focada; gates globais/CI e review continuam próprios. |
+
 ## Adaptadores operacionais inativos — 03/12/2026
 
 | Requisito | Aceitação | Validação |
