@@ -3,7 +3,7 @@
 **Status:** preparação local autorizada; transferência real e ativação hospedada bloqueadas  
 **Continuação:** a ativação por hashes fictícios da Spec 081 foi verificada em 01/12; os demais caminhos desta spec continuam sujeitos aos próprios gates.
 **Responsável:** frente Documentos e IA do piloto de 16/11/2026  
-**Atualizado em:** 2026-11-11
+**Atualizado em:** 2026-12-03
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -90,6 +90,10 @@ Cada hash identifica se cobre bytes do `original` ou um `evidence_bundle`; o fin
 trechos enviados à síntese não é apresentado como hash do PDF inteiro.
 Ausência, divergência, exceção ou revogação impedem chamada e publicação. A autorização é
 revalidada após espera, antes de cache e depois da execução; cache não concede permissão.
+Após o await de `ledger.dispatch`, revalidar a autorização vigente antes do callback
+de transporte, inclusive revogação/expiração durante essa espera. O envio já registrado
+conserva `dispatched=true`: negativa ou aborto mantém uncertain e compromisso, sem
+cancelamento/refund. Conferir o sinal após a revalidação e repassá-lo ao callback autorizado.
 
 ### RQ-7102 — OCR/fotos sem ampliação silenciosa
 
@@ -351,7 +355,7 @@ das outras frentes durante edição simultânea.
 
 ## 10. Critérios de sucesso
 
-AC-7101–AC-7128 demonstrados com mocks e arquivos integralmente sintéticos, sem reduzir
+AC-7101-AC-7129 demonstrados com mocks e arquivos integralmente sintéticos, sem reduzir
 assertivas de segurança/valores. Resultado distingue contrato local, qualidade de modelo e
 prontidão operacional. Nota de integração registra requisitos, alterações, comandos e lacunas.
 

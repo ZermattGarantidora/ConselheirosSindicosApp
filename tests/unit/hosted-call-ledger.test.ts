@@ -195,6 +195,56 @@ describe("Spec 071 — chamadas e compromissos duráveis", () => {
     expect(saved.daily[0].committed).toBe(0);
   });
 
+  it.each(["revoked", "expired"] as const)(
+    "AC-7129: %s durante dispatch impede callback e conserva uncertain/compromisso",
+    async (kind) => {
+      let time = Date.UTC(2026, 11, 3, 12);
+      const expiresAt = time + 60_000;
+      let allowed = true;
+      const ledger = store(() => time);
+      const cancel = vi.fn(ledger.cancel),
+        uncertain = vi.fn(ledger.uncertain);
+      const guarded = {
+        ...ledger,
+        cancel,
+        uncertain,
+        async dispatch(input: Parameters<HostedCallLedger["dispatch"]>[0], owner: string) {
+          await ledger.dispatch(input, owner);
+          if (kind === "revoked") allowed = false;
+          else time = expiresAt;
+        }
+      };
+      const authorize = async (input: HostedDocumentTransferRequest) =>
+        allowed && time < expiresAt ? allow(input) : { allowed: false as const };
+      const executor = createHostedDocumentExecutor({
+        authorize,
+        now: () => time,
+        callControl: { ledger: guarded, budget: () => budget }
+      });
+      const operation = vi.fn(async () => "must-not-run");
+      await expect(executor.execute(request, operation)).rejects.toMatchObject({
+        code: "transfer_denied"
+      });
+      expect(operation).not.toHaveBeenCalled();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(uncertain).toHaveBeenCalledOnce();
+      const saved = JSON.parse(await readFile(join(directory, "synthetic-calls.json"), "utf8"));
+      expect(saved.calls[0].status).toBe("uncertain");
+      expect(saved.daily[0].committed).toBe(budget.maximumCostMicrounits);
+      await expect(
+        store(() => time).reserve(
+          {
+            condominiumId: request.condominiumId,
+            requestHash: hostedDocumentRequestHash(request),
+            policyRevision: "synthetic-only"
+          },
+          budget
+        )
+      ).rejects.toMatchObject({ code: "call_uncertain" });
+      expect(operation).not.toHaveBeenCalled();
+    }
+  );
+
   it("AC-7111: duas instâncias respeitam limite por tenant e global", async () => {
     const a = store(),
       b = store();

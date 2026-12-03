@@ -107,6 +107,8 @@ pnpm run test:authoring:originals:browser
 pnpm run test:e2e
 pnpm run test:pilot:security
 pnpm run test:pilot:budget
+pnpm run test:pilot:renewal:postgres --confirm-synthetic-ci
+pnpm run test:pilot:renewal:local
 pnpm run test:pilot:integration:local
 pnpm run test:pilot:security:postgres
 pnpm run test:pilot:data:local

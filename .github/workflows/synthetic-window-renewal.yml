@@ -1,0 +1,67 @@
+name: Synthetic v1 renewal PostgreSQL gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/synthetic-window-renewal.yml
+      - scripts/verify-synthetic-window-renewal-postgres.ts
+      - tests/fixtures/synthetic-window-renewal.sql
+      - tests/vitest.synthetic-renewal.config.ts
+      - tests/unit/hosted-call-ledger.test.ts
+      - apps/api/documents/hosted-document-execution.ts
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Executar SQL apenas no serviço PostgreSQL sintético efêmero deste job
+        required: true
+        type: choice
+        options: [synthetic-ci-only]
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-window-renewal-postgres:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'synthetic-ci-only')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify post-dispatch authorization without provider or database
+        run: pnpm run test:pilot:renewal:local
+      - name: Verify guarded renewal with public fixtures only
+        run: pnpm run test:pilot:renewal:postgres --confirm-synthetic-ci
+        env:
+          SYNTHETIC_WINDOW_RENEWAL_CONFIRMATION: synthetic-ci-only
+          SYNTHETIC_WINDOW_RENEWAL_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-window-renewal-${{ github.sha }}
+          path: .local/synthetic-window-renewal/**/result.json
+          include-hidden-files: true
+          if-no-files-found: error

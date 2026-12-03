@@ -58,6 +58,8 @@
     "test:e2e": "vitest run tests/e2e",
     "test:pilot:security": "vitest run --config tests/vitest.pilot-security.config.ts",
     "test:pilot:budget": "vitest run --config tests/vitest.operation-budget.config.ts --coverage",
+    "test:pilot:renewal:postgres": "node scripts/run-tsx.mjs scripts/verify-synthetic-window-renewal-postgres.ts",
+    "test:pilot:renewal:local": "vitest run --config tests/vitest.synthetic-renewal.config.ts",
     "test:pilot:integration:local": "vitest run --config tests/vitest.pilot-integration.config.ts",
     "test:pilot:security:postgres": "vitest run --config tests/vitest.pilot-security-postgres.config.ts",
     "test:pilot:data:local": "vitest run --config tests/vitest.pilot-data-controls.config.ts",
