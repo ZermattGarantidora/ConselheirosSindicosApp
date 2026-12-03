@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createServer } from "vite";
-import react from "@vitejs/plugin-react";
+import {
+  serveSyntheticBrowser,
+  injectSyntheticRequest,
+  type SyntheticBrowserRequest
+} from "./synthetic-browser-fixture.js";
 import {
   originalDocumentFixture,
   originalChat
@@ -29,7 +32,7 @@ await writeFile(
   `
 import React,{useState}from'react';import{createRoot}from'react-dom/client';
 import{DocumentAuthoringComposer}from'/@fs/${workspace}/apps/web/DocumentAuthoringComposer.tsx';
-import{DocumentDraftComposer}from'/@fs/${workspace}/apps/web/DocumentDraftComposer.tsx';
+import{DocumentDraftComposer as DraftEditor}from'/@fs/${workspace}/apps/web/DocumentDraftComposer.tsx';const DocumentDraftComposer=(props)=>{const[openRequest,setOpenRequest]=React.useState();return <><button onClick={()=>setOpenRequest(crypto.randomUUID())}>Criar e revisar documentos</button><DraftEditor {...props} openRequest={openRequest}/></>};
 import{requestDocumentBatchSummary}from'/@fs/${workspace}/apps/web/document-condominium-confirmation.tsx';
 import'/@fs/${workspace}/apps/web/styles.css';
 const headers={'x-development-user-id':'sindico-demo'};
@@ -37,27 +40,9 @@ function Demo(){const[chat,setChat]=useState(${JSON.stringify(chat)}),[revision,
 async function analyze(){setBusy(true);setError('');try{const result=await requestDocumentBatchSummary(fetch,{condominiumId:'alameda',documentVersionIds:['synthetic-version'],headers:{...headers,'x-chat-id':chat},onOriginalImprovementStatus:setError});setAnswer(result.answer);setRevision(r=>r+1);}catch(e){setError(e.message);}finally{setBusy(false);}}
 return <main style={{maxWidth:'900px',margin:'0 auto',padding:'16px'}}><h1>Demonstração documental simulada</h1><p>Fontes fictícias e modelos simulados. Sem chamadas externas. O histórico desta demonstração fica em memória.</p><button disabled={busy} onClick={analyze}>Analisar original fictício</button><button onClick={()=>{setChat(${JSON.stringify(other)});setDraft(undefined);setAnswer('');setError('');}}>Mudar conversa</button>{answer?<article aria-label="Análise do original"><p>{answer}</p></article>:null}{error?<p role="alert">{error}</p>:null}<DocumentAuthoringComposer key={'original:'+chat} condominiumId="alameda" chatId={chat} headers={headers} originalsOnly refreshKey={revision} onDraft={setDraft}/><DocumentDraftComposer key={'draft:'+chat} condominiumId="alameda" chatId={chat} headers={headers} draftSelection={draft}/></main>;}createRoot(document.getElementById('root')).render(<Demo/>);`
 );
-let vite: Awaited<ReturnType<typeof createServer>> | undefined,
-  browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
-  const address = await api.listen({ host: "127.0.0.1", port: 0 });
-  vite = await createServer({
-    configFile: false,
-    envDir: false,
-    root: output,
-    plugins: [react()],
-    cacheDir: resolve(output, "vite-cache"),
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      fs: { allow: [process.cwd()] },
-      watch: { ignored: ["**/*.pdf", "**/*.png", "**/result.json", "**/failure.html"] },
-      proxy: { "/v1": address }
-    }
-  });
-  await vite.listen();
-  const target = vite.resolvedUrls?.local[0];
-  assert(target);
+  const target = "http://127.0.0.1:65500/";
   browser = await chromium.launch({
     headless: true,
     ...(process.env.ALVITRA_TEST_CHROMIUM_EXECUTABLE
@@ -70,23 +55,7 @@ try {
     }),
     external: string[] = [],
     errors: string[] = [];
-  await context.route(
-    "**/*",
-    async (route: {
-      request(): { url(): string };
-      abort(): Promise<void>;
-      continue(): Promise<void>;
-    }) => {
-      const url = new URL(route.request().url());
-      if (
-        !["127.0.0.1", "localhost"].includes(url.hostname) &&
-        !["blob:", "data:"].includes(url.protocol)
-      ) {
-        external.push(url.origin);
-        await route.abort();
-      } else await route.continue();
-    }
-  );
+  await serveSyntheticBrowser(context, api, output, external);
   const page = await context.newPage();
   page.on("pageerror", (e: Error) => errors.push(e.message));
   try {
@@ -96,15 +65,15 @@ try {
     await page.route(
       "**/documents/conversation",
       async (route: {
-        fetch(): Promise<unknown>;
+        request(): SyntheticBrowserRequest;
         abort(): Promise<void>;
-        continue(): Promise<void>;
+        fallback(): Promise<void>;
       }) => {
         if (drop) {
           drop = false;
-          await route.fetch();
+          await injectSyntheticRequest(api, route.request());
           await route.abort();
-        } else await route.continue();
+        } else await route.fallback();
       }
     );
     await page.getByRole("button", { name: "Analisar original fictício", exact: true }).click();
@@ -151,7 +120,7 @@ try {
     assert(pdf.includes("Origem: proposta documental"));
     assert.equal(fixture.source(), fixture.original);
     await page.reload();
-    await page.getByRole("button", { name: "Documentos em preparação", exact: true }).click();
+    await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
     await page.getByText("Propostas desta conversa", { exact: true }).click();
     await page.getByRole("button", { name: "FICTÍCIO. Regimento · aceita", exact: true }).click();
     await page.getByRole("button", { name: "Reabrir rascunho aceito", exact: true }).click();
@@ -208,6 +177,5 @@ try {
   }
 } finally {
   await browser?.close();
-  await vite?.close();
   await api.close();
 }

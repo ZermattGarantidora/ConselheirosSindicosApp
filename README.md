@@ -1,5 +1,15 @@
 # Alvitra
 
+Preparação do ciclo de backup (Spec 070/RQ-7008): `pnpm run pilot:backup:prepare --
+--preparation=<caminho-absoluto-do-JSON>` valida somente o arquivo de preparação e mostra as
+pendências. Não carrega `.env`, conecta, agenda, envia arquivo ou ativa o piloto. Mesmo com
+referências de revisão preenchidas, retorna `activationAuthorized=false`.
+`pnpm run test:backup:execution` verifica a sequência por adaptadores sintéticos isolados,
+lock, erros, entrega incerta, integridade do recibo e frescor; inclui cifra/recuperação real
+de bytes inventados em temporário local. Não é prova de pg_dump, Drive, RPO/RTO ou restore
+operacional. O adaptador remoto, as credenciais, a custódia/retenção e o ensaio no destino
+continuam pendentes; a composição de produção não usa este executor sintético.
+
 Suporte humano em preparação (Spec 083): `test:support`, `test:support:postgres` e
 `test:support:browser` verificam envio explícito, respostas humanas, replay, RLS e interface.
 O gate PostgreSQL cria somente container/banco local descartável e usa sintéticos; o de
@@ -859,6 +869,22 @@ Para uma identidade escolhida pela equipe:
 pnpm run access:issue -- --user-id <identidade>
 ```
 
+Para apenas consultar códigos existentes no Shell privado do servidor, sem emitir novos:
+
+```sh
+npm run access:show
+```
+
+O atalho consulta as contas permitidas pelo manifesto sintético. Fora desse ambiente, use
+`npm run access:show -- --user-id <UUID>`. Requer `pnpm run build:api` da versão que contém
+o atalho e as variáveis do próprio servidor (`DATABASE_URL`, `ACCESS_CODE_SECRET` e,
+se exigido pelo certificado do banco, `DATABASE_SSL_CA`). Não carrega `.env.local`, não usa
+o cofre local e não altera contas, códigos ou sessões. Conta sem código é indicada sem criar
+credencial. A saída deve ser entregue privadamente ao titular, sem logs ou encaminhamento a CI.
+Depois de entrar, o próprio titular pode consultar e copiar em Perfil → Conectar outro aparelho.
+
+Após `pnpm run build:api`, `pnpm run test:access:runtime` verifica a ajuda e as recusas da consulta compilada com ambiente mínimo e sem banco, rede ou códigos reais. A CI executa esse gate depois da compilação da API.
+
 A CLI é operacional e imprime a credencial para entrega privada ao titular: não encaminhar sua
 saída para logs, CI ou documentação. Não há endpoint público de emissão. Guardar a pasta
 `ACCESS_CODE_DIRECTORY` (padrão `.local/access-codes`) e seu segredo em armazenamento privado
@@ -1251,6 +1277,7 @@ em `.local/authoring/semantic-pdf/`.
 `pnpm run test:feedback` verifica o serviço, API, journal e compatibilidade sem banco/IA.
 `pnpm run test:feedback:browser` exercita o aplicativo compilado em desktop/celular com
 API injetada e recursos locais; não abre rede nem lê `.env`.
+`pnpm run test:buttons:browser` confere estilos de botões, Perfil e temas em desktop/celular.
 `pnpm run test:feedback:postgres` reutiliza a suíte RLS guardada: requer
 `PILOT_RECOVERY_CONFIRMATION=synthetic-local-only` e `PILOT_RECOVERY_ADMIN_URL` apontando
 para `/postgres` de um PostgreSQL local descartável com pgvector. Cria um banco novo

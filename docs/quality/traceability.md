@@ -2587,3 +2587,31 @@ manifesto filho antes dos pools/listener.
 |---|---|---|
 | RQ-7006 | AC-7013/7014/7016 | backup-archive.test.ts; somente arquivos fictícios temporários |
 | RQ-7007 | AC-7015/7016 | backup-freshness.test.ts; restauração operacional ainda pendente |
+
+## Acabamento e controles contextuais — 03/12/2026
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| Spec 044/RQ-4406 | AC-4409 | `styles.css` e `verify-button-styles-browser.ts`: botões, Perfil, temas, hover/foco e telas estreitas. |
+| Spec 082/RQ-8201 | AC-8201/8208 | `feedbackTargetFor`, timeline e navegador: somente respostas/comentários vinculados recebem controles; erro/retry não faz POST. |
+| Spec 073/RQ-7301 | AC-7365 | Editor pelo menu/seleção, foco/Fechar, mudança de chat e confirmação/PDF preservados nos navegadores de autoria. |
+
+## Consulta operacional de códigos existentes — 03/12/2026
+
+| Requisito | Aceitação | Implementação e evidência |
+|---|---|---|
+| RQ-6807 — consultar sem rotacionar | AC-6822 | `access-code-inspection.ts`, `scripts/show-access-code.mjs` e `npm run access:show`. `access-code-inspection.test.ts` valida seleção, conta sem credencial, consulta somente leitura, preservação de sessões e falha fechada sem resultado parcial. Candidata isolada da main; estado dos gates em `docs/reviews/2026-12-03-access-code-consultation.md`. Sem ativação operacional. |
+
+## Preparação do executor — 03/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7008 | AC-7017 | backup-execution.test.ts; preparação estrita e CLI sem efeitos |
+| RQ-7008 | AC-7018/7019 | backup-execution.test.ts; lock, ordem, limites, falhas e recibos sem retry |
+| RQ-7008 | AC-7020 | backup-execution.test.ts; snapshot de 45/60min, cifra local real com fixture |
+
+## Verificação do comando de consulta compilado - 03/12/2026
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-6807 | AC-6822 | `test:access:runtime` executa ajuda e negativas da CLI compilada com ambiente mínimo; `.github/workflows/ci.yml` agenda o gate após o build da API. Sem consulta operacional ou impressão de código real. |

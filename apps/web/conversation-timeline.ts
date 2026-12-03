@@ -1,6 +1,6 @@
 import type { ConversationMessage } from "../api/answers/conversation-store.js";
 import type { DocumentToView } from "./DocumentViewer.js";
-import type { FeedbackScope } from "../shared/message-feedback.js";
+import type { FeedbackScope, FeedbackTarget } from "../shared/message-feedback.js";
 
 export type TimelineEntry = Readonly<{
   id: string;
@@ -20,6 +20,31 @@ export type TimelinePage = Readonly<{
   setupSessionId?: string | null;
   durable: boolean;
 }>;
+
+/** Avaliação pertence à resposta registrada, nunca à saudação ou a uma bolha provisória. */
+export function feedbackTargetFor(
+  entries: readonly TimelineEntry[],
+  messageId: string
+): FeedbackTarget | undefined {
+  for (const entry of entries) {
+    const message = entry.messages.find((item) => item.id === messageId);
+    if (!message) continue;
+    if (
+      !entry.feedbackScope ||
+      message.role !== "assistant" ||
+      !["question_answer", "document_summary", "document_status"].includes(message.kind) ||
+      !message.text.trim()
+    )
+      return undefined;
+    return {
+      entryId: entry.id,
+      messageId,
+      scope: entry.feedbackScope,
+      ...(message.kind === "question_answer" ? { answerId: messageId } : {})
+    };
+  }
+  return undefined;
+}
 
 /** Somente uploads confirmados no histórico do escopo atual substituem as bolhas temporárias. */
 export function recordedDocumentUploads(

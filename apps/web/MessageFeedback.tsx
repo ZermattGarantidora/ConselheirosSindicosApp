@@ -123,6 +123,7 @@ export function MessageFeedback({
       if (!controller.signal.aborted) setPending(false);
     }
   }
+  if (!target) return null;
   return (
     <section className="message-feedback" aria-label="Avaliar mensagem">
       <div className="feedback">
@@ -145,6 +146,20 @@ export function MessageFeedback({
               }
             }}
           >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              {classification === "correct" ? (
+                <path d="m5 10 3 3 7-7" />
+              ) : classification === "incomplete" ? (
+                <>
+                  <circle cx="10" cy="10" r="6" />
+                  <path d="M10 6v4l3 2" />
+                </>
+              ) : (
+                <>
+                  <path d="m6 6 8 8M14 6l-8 8" />
+                </>
+              )}
+            </svg>
             {
               { correct: "Correto", incomplete: "Incompleto", incorrect: "Incorreto" }[
                 classification
@@ -153,7 +168,6 @@ export function MessageFeedback({
           </button>
         ))}
       </div>
-      {!target ? <small>Aguardando o registro da mensagem para avaliar.</small> : null}
       {editing ? (
         <form
           className="feedback-report"
@@ -172,6 +186,7 @@ export function MessageFeedback({
             value={comment}
             maxLength={maximumReportLength}
             rows={3}
+            placeholder="Conte em poucas palavras o que faltou ou estava errado."
             disabled={pending}
             onChange={(event) => setComment(event.target.value)}
             required
@@ -202,11 +217,11 @@ export function MessageFeedback({
         </form>
       ) : null}
       {error ? (
-        <div role="alert">
+        <div role="alert" className="feedback-error">
           <p>{error}</p>
           {!editing && !pending ? (
             <button type="button" onClick={() => setRevision((value) => value + 1)}>
-              Recarregar avaliação
+              Tentar novamente
             </button>
           ) : null}
         </div>

@@ -104,6 +104,9 @@ jobs:
       - name: Build production API
         run: pnpm run build:api
 
+      - name: Verify access-code inspection CLI without credentials or network
+        run: node scripts/verify-access-code-inspection-cli.mjs
+
       - name: Verify compiled production runtime
         run: pnpm run test:production
 

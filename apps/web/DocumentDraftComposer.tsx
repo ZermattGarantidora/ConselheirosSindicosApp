@@ -24,13 +24,15 @@ export function DocumentDraftComposer({
   chatId,
   headers,
   selection,
-  draftSelection
+  draftSelection,
+  openRequest
 }: Readonly<{
   condominiumId: string;
   chatId: string;
   headers: Readonly<Record<string, string>>;
   selection?: Pick<AnswerPayload, "answer" | "citations">;
   draftSelection?: DocumentDraft;
+  openRequest?: string;
 }>) {
   const base = `/v1/condominiums/${encodeURIComponent(condominiumId)}/chats/${encodeURIComponent(chatId)}/document-drafts`;
   const [open, setOpen] = useState(false);
@@ -45,6 +47,7 @@ export function DocumentDraftComposer({
   const [error, setError] = useState("");
   const [durable, setDurable] = useState<boolean>();
   const [offer, setOffer] = useState<DocumentImprovement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -52,6 +55,16 @@ export function DocumentDraftComposer({
       active.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!openRequest) return;
+    setOpen(true);
+    void load();
+  }, [openRequest]);
+  useEffect(() => {
+    if (!open) return;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [open]);
   const dirty =
     !draft ||
     ["title", "documentKind", "operation", "text", "changes", "pending"].some(
@@ -229,47 +242,38 @@ export function DocumentDraftComposer({
       setBusy(false);
     }
   }
+  if (!open) return null;
   return (
     <section className="document-draft-composer" aria-label="Revisar documento e gerar PDF">
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((value) => !value);
-          if (!open) void load();
-        }}
-      >
-        Documentos em preparação
-      </button>
-      {!open ? null : (
+      <header className="draft-heading">
         <div>
+          <h2 ref={heading} tabIndex={-1}>
+            Criar e revisar documentos
+          </h2>
+          <p>Prepare o texto, revise e confirme antes de gerar o PDF.</p>
+        </div>
+        <button type="button" onClick={() => setOpen(false)}>
+          Fechar
+        </button>
+      </header>
+      <div>
+        <p className="interface-status">
+          Revisão do documento · saída em PDF · original preservado
+        </p>
+        {durable === false ? (
           <p className="interface-status">
-            Revisão do documento · saída em PDF · original preservado
+            Ambiente em memória: os rascunhos podem desaparecer ao reiniciar a API.
           </p>
-          {durable === false ? (
-            <p className="interface-status">
-              Ambiente em memória: os rascunhos podem desaparecer ao reiniciar a API.
-            </p>
-          ) : null}
-          <button
-            type="button"
-            aria-expanded={financialOpen}
-            onClick={() => setFinancialOpen((v) => !v)}
-          >
-            Relatório financeiro
-          </button>
-          {financialOpen ? (
-            <FinancialReportComposer
-              condominiumId={condominiumId}
-              chatId={chatId}
-              headers={headers}
-              onDraft={(value) => {
-                adopt(value);
-                setDrafts((previous) => [value, ...previous.filter((d) => d.id !== value.id)]);
-              }}
-            />
-          ) : null}
-          <DocumentAuthoringComposer
-            key={`${condominiumId}:${chatId}`}
+        ) : null}
+        <button
+          type="button"
+          aria-expanded={financialOpen}
+          onClick={() => setFinancialOpen((v) => !v)}
+        >
+          Relatório financeiro
+        </button>
+        {financialOpen ? (
+          <FinancialReportComposer
             condominiumId={condominiumId}
             chatId={chatId}
             headers={headers}
@@ -278,178 +282,188 @@ export function DocumentDraftComposer({
               setDrafts((previous) => [value, ...previous.filter((d) => d.id !== value.id)]);
             }}
           />
-          <div className="draft-actions">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setDraft(undefined);
-                setDraftId(crypto.randomUUID());
-                setContent(emptyContent());
+        ) : null}
+        <DocumentAuthoringComposer
+          key={`${condominiumId}:${chatId}`}
+          condominiumId={condominiumId}
+          chatId={chatId}
+          headers={headers}
+          onDraft={(value) => {
+            adopt(value);
+            setDrafts((previous) => [value, ...previous.filter((d) => d.id !== value.id)]);
+          }}
+        />
+        <div className="draft-actions">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setDraft(undefined);
+              setDraftId(crypto.randomUUID());
+              setContent(emptyContent());
+              setReviewed(false);
+            }}
+          >
+            Novo rascunho
+          </button>
+          <button type="button" disabled={busy} onClick={() => void load()}>
+            Atualizar rascunhos
+          </button>
+        </div>
+        {drafts.map((item) => (
+          <button type="button" key={item.id} disabled={busy} onClick={() => adopt(item)}>
+            {item.title} · revisão {item.revision} ·{" "}
+            {item.status === "confirmed"
+              ? "confirmada"
+              : item.status === "declined"
+                ? "recusada"
+                : "aguarda confirmação"}
+          </button>
+        ))}
+        {!cursor ? null : (
+          <button type="button" disabled={busy} onClick={() => void load(cursor)}>
+            Carregar anteriores
+          </button>
+        )}
+        <fieldset disabled={busy}>
+          <label>
+            Título
+            <input
+              maxLength={200}
+              value={content.title}
+              onChange={(e) => {
+                setContent({ ...content, title: e.target.value });
                 setReviewed(false);
               }}
+            />
+          </label>
+          <label>
+            Tipo do documento
+            <input
+              maxLength={80}
+              value={content.documentKind}
+              onChange={(e) => {
+                setContent({ ...content, documentKind: e.target.value });
+                setReviewed(false);
+              }}
+            />
+          </label>
+          <label>
+            Pedido
+            <select
+              value={content.operation}
+              onChange={(e) =>
+                setContent({
+                  ...content,
+                  operation: e.target.value as DocumentDraftContent["operation"]
+                })
+              }
             >
-              Novo rascunho
-            </button>
-            <button type="button" disabled={busy} onClick={() => void load()}>
-              Atualizar rascunhos
-            </button>
-          </div>
-          {drafts.map((item) => (
-            <button type="button" key={item.id} disabled={busy} onClick={() => adopt(item)}>
-              {item.title} · revisão {item.revision} ·{" "}
-              {item.status === "confirmed"
-                ? "confirmada"
-                : item.status === "declined"
-                  ? "recusada"
-                  : "aguarda confirmação"}
-            </button>
-          ))}
-          {!cursor ? null : (
-            <button type="button" disabled={busy} onClick={() => void load(cursor)}>
-              Carregar anteriores
-            </button>
-          )}
-          <fieldset disabled={busy}>
-            <label>
-              Título
-              <input
-                maxLength={200}
-                value={content.title}
-                onChange={(e) => {
-                  setContent({ ...content, title: e.target.value });
-                  setReviewed(false);
-                }}
-              />
-            </label>
-            <label>
-              Tipo do documento
-              <input
-                maxLength={80}
-                value={content.documentKind}
-                onChange={(e) => {
-                  setContent({ ...content, documentKind: e.target.value });
-                  setReviewed(false);
-                }}
-              />
-            </label>
-            <label>
-              Pedido
-              <select
-                value={content.operation}
-                onChange={(e) =>
-                  setContent({
-                    ...content,
-                    operation: e.target.value as DocumentDraftContent["operation"]
-                  })
+              <option value="create">Criar documento</option>
+              <option value="revise">Alterar documento</option>
+              <option value="improve">Melhoria oferecida</option>
+            </select>
+          </label>
+          <label>
+            Texto do documento
+            <textarea
+              rows={14}
+              maxLength={maximumDraftTextCharacters}
+              value={content.text}
+              onChange={(e) => {
+                setContent({ ...content, text: e.target.value });
+                setReviewed(false);
+              }}
+            />
+          </label>
+          <label>
+            Alterações propostas
+            <textarea
+              rows={2}
+              maxLength={2_000}
+              value={content.changes}
+              onChange={(e) => setContent({ ...content, changes: e.target.value })}
+            />
+          </label>
+          <label>
+            Pendências e pontos para revisão humana
+            <textarea
+              rows={2}
+              maxLength={2_000}
+              value={content.pending}
+              onChange={(e) => setContent({ ...content, pending: e.target.value })}
+            />
+          </label>
+        </fieldset>
+        {!offer || offer.status !== "offered" || dirty ? null : (
+          <div aria-label="Melhoria proposta">
+            <article className="assistant-message">
+              <p>{offer.message}</p>
+              <MessageFeedback
+                headers={headers}
+                target={
+                  offer.feedbackEntryId && offer.feedbackMessageId
+                    ? {
+                        entryId: offer.feedbackEntryId,
+                        messageId: offer.feedbackMessageId,
+                        scope: { kind: "chat", condominiumId, chatId }
+                      }
+                    : undefined
                 }
-              >
-                <option value="create">Criar documento</option>
-                <option value="revise">Alterar documento</option>
-                <option value="improve">Melhoria oferecida</option>
-              </select>
-            </label>
-            <label>
-              Texto do documento
-              <textarea
-                rows={14}
-                maxLength={maximumDraftTextCharacters}
-                value={content.text}
-                onChange={(e) => {
-                  setContent({ ...content, text: e.target.value });
-                  setReviewed(false);
-                }}
               />
-            </label>
-            <label>
-              Alterações propostas
-              <textarea
-                rows={2}
-                maxLength={2_000}
-                value={content.changes}
-                onChange={(e) => setContent({ ...content, changes: e.target.value })}
-              />
-            </label>
-            <label>
-              Pendências e pontos para revisão humana
-              <textarea
-                rows={2}
-                maxLength={2_000}
-                value={content.pending}
-                onChange={(e) => setContent({ ...content, pending: e.target.value })}
-              />
-            </label>
-          </fieldset>
-          {!offer || offer.status !== "offered" || dirty ? null : (
-            <div aria-label="Melhoria proposta">
-              <article className="assistant-message">
-                <p>{offer.message}</p>
-                <MessageFeedback
-                  headers={headers}
-                  target={
-                    offer.feedbackEntryId && offer.feedbackMessageId
-                      ? {
-                          entryId: offer.feedbackEntryId,
-                          messageId: offer.feedbackMessageId,
-                          scope: { kind: "chat", condominiumId, chatId }
-                        }
-                      : undefined
-                  }
-                />
-              </article>
-              <p className="interface-status">Alterações propostas: {offer.changes}</p>
-              <details>
-                <summary>Conferir o texto proposto</summary>
-                <pre className="draft-preview">{offer.text}</pre>
-              </details>
-              <button type="button" disabled={busy} onClick={() => void decideImprovement(true)}>
-                Aplicar ao rascunho para revisar
-              </button>
-              <button type="button" disabled={busy} onClick={() => void decideImprovement(false)}>
-                Manter texto atual
-              </button>
-            </div>
-          )}
-          <p className="interface-status">
-            Mantenha no texto apenas o que deve constar no PDF. Confira dados, decisões e
-            pendências. Convenções, contratos e alterações jurídicas ou financeiras precisam de
-            revisão especializada.
-          </p>
-          <div className="draft-actions">
-            <button type="button" disabled={busy || !dirty} onClick={() => void write()}>
-              Salvar texto para revisão
+            </article>
+            <p className="interface-status">Alterações propostas: {offer.changes}</p>
+            <details>
+              <summary>Conferir o texto proposto</summary>
+              <pre className="draft-preview">{offer.text}</pre>
+            </details>
+            <button type="button" disabled={busy} onClick={() => void decideImprovement(true)}>
+              Aplicar ao rascunho para revisar
             </button>
-            {draft?.status !== "awaiting_confirmation" || dirty ? null : (
-              <>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={reviewed}
-                    onChange={(e) => setReviewed(e.target.checked)}
-                  />
-                  Revisei esta versão e suas pendências.
-                </label>
-                <button type="button" disabled={busy || !reviewed} onClick={() => void write(true)}>
-                  Confirmar esta versão para PDF
-                </button>
-                <button type="button" disabled={busy} onClick={() => void write(false)}>
-                  Recusar proposta
-                </button>
-              </>
-            )}
-            {draft?.status !== "confirmed" || dirty ? null : (
-              <button type="button" disabled={busy} onClick={() => void download()}>
-                Baixar PDF confirmado
-              </button>
-            )}
+            <button type="button" disabled={busy} onClick={() => void decideImprovement(false)}>
+              Manter texto atual
+            </button>
           </div>
-          {!error ? null : (
-            <p className="interface-status" role="alert">
-              {error}
-            </p>
+        )}
+        <p className="interface-status">
+          Mantenha no texto apenas o que deve constar no PDF. Confira dados, decisões e pendências.
+          Convenções, contratos e alterações jurídicas ou financeiras precisam de revisão
+          especializada.
+        </p>
+        <div className="draft-actions">
+          <button type="button" disabled={busy || !dirty} onClick={() => void write()}>
+            Salvar texto para revisão
+          </button>
+          {draft?.status !== "awaiting_confirmation" || dirty ? null : (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={reviewed}
+                  onChange={(e) => setReviewed(e.target.checked)}
+                />
+                Revisei esta versão e suas pendências.
+              </label>
+              <button type="button" disabled={busy || !reviewed} onClick={() => void write(true)}>
+                Confirmar esta versão para PDF
+              </button>
+              <button type="button" disabled={busy} onClick={() => void write(false)}>
+                Recusar proposta
+              </button>
+            </>
+          )}
+          {draft?.status !== "confirmed" || dirty ? null : (
+            <button type="button" disabled={busy} onClick={() => void download()}>
+              Baixar PDF confirmado
+            </button>
           )}
         </div>
-      )}
+        {!error ? null : (
+          <p className="interface-status" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

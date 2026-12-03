@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  feedbackTargetFor,
   loadTimeline,
   mergeTimeline,
   recoverSetup,
@@ -15,6 +16,47 @@ const entry = (sequence: number, setup: Record<string, unknown> = {}): TimelineE
   metadata: { setup }
 });
 describe("Spec 058 — recuperação da conversa na interface", () => {
+  it("AC-8201: só respostas registradas e autorizadas oferecem avaliação, sem saudações", () => {
+    const scope = { kind: "chat" as const, condominiumId: "alameda", chatId: "chat-1" };
+    const response: TimelineEntry = {
+      ...entry(1),
+      feedbackScope: scope,
+      messages: [
+        {
+          id: "answer",
+          role: "assistant",
+          kind: "question_answer",
+          text: "Olá. Resposta com orientação."
+        }
+      ]
+    };
+    expect(feedbackTargetFor([response], "answer")).toEqual({
+      entryId: "1",
+      messageId: "answer",
+      answerId: "answer",
+      scope
+    });
+    for (const kind of ["document_summary", "document_status"] as const) {
+      const message = { ...response.messages[0]!, kind };
+      expect(feedbackTargetFor([{ ...response, messages: [message] }], "answer")).toEqual({
+        entryId: "1",
+        messageId: "answer",
+        scope
+      });
+    }
+    for (const message of [
+      { ...response.messages[0]!, kind: "setup" as const },
+      { ...response.messages[0]!, kind: "upload" as const },
+      { ...response.messages[0]!, role: "user" as const },
+      { ...response.messages[0]!, text: "  " }
+    ])
+      expect(feedbackTargetFor([{ ...response, messages: [message] }], "answer")).toBeUndefined();
+    const unlinked = { ...response };
+    delete unlinked.feedbackScope;
+    expect(feedbackTargetFor([unlinked], "answer")).toBeUndefined();
+    expect(feedbackTargetFor([response], "other")).toBeUndefined();
+    expect(feedbackTargetFor([], "answer")).toBeUndefined();
+  });
   it("AC-5814: identifica uploads pelo ID da mensagem e versão, sem fundir nomes iguais", () => {
     const first: TimelineEntry = {
       ...entry(1),

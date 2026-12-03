@@ -70,3 +70,15 @@ condomínio. Os controles e documentos funcionam em 320 px e desktop, nos temas 
 **Quando** fecha e reabre a lateral, inclusive após visitar a carteira\
 **Então** volta diretamente às conversas do condomínio que estiver ativo nesse momento\
 **E** sem condomínio ativo, abre a carteira sem presumir ou selecionar um condomínio.
+
+## AC-4409 — Botões sem aparência nativa residual
+
+Em todos os pontos de declaração de botões do cliente, inclusive sem classe e dentro de erros,
+biblioteca, visualizador e editores contextuais, o navegador aplica acabamento da Alvitra.
+Uma ação sem regra própria tem borda, fundo e espaçamento explícitos, hover e foco visível;
+quando desabilitada, apresenta cursor e opacidade de indisponibilidade e não responde ao clique.
+A verificação roda nos temas claro/escuro em 320 px e desktop, sem overflow na amostra de ações
+contextuais com textos longos. Botões especializados conservam suas dimensões e apresentação:
+ícones, enviar/entrar, avaliação discreta, títulos de documentos e saída da conta.
+No menu de documentos, Perfil tem o mesmo estilo e alinhamento de Criar e revisar documentos,
+Melhor visualização e Balancetes, inclusive ao passar o ponteiro e no tema escuro.

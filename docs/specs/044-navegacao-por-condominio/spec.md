@@ -2,7 +2,7 @@
 
 **Status:** implementada localmente; validação global e inspeção visual pendentes  
 **Responsável:** produto e engenharia  
-**Atualizado em:** 2026-11-12
+**Atualizado em:** 2026-12-02
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -30,6 +30,12 @@ documentos. O usuário confirmou essa apresentação, sem mudar a métrica para 
 completude. A categoria exclusiva reutiliza texto já extraído no contexto autorizado (§§8–10),
 sem nova análise de IA, OCR, serviço, migração ou módulo paralelo. Regressões verificam uma
 convenção isolada, classificação pelo conteúdo e exclusão de documentos gerais da área financeira.
+
+A revisão visual solicitada em 02/12/2026 atende aos §§1, 6 e 7 do briefing: controles existentes
+devem ser reconhecíveis e coerentes com o chat, inclusive em erros e ações contextuais. Um estilo
+base compartilhado cobre botões sem regra específica, sem criar fluxo, capacidade, dependência
+ou custo de IA. A regressão verifica todos os pontos de declaração de botões e preserva os
+estilos próprios, temas e foco; detalha o gate competitivo existente, sem antecipar blocos.
 
 ### Limites respeitados
 
@@ -148,6 +154,17 @@ OCR. Busca, filtro, contagens e estado vazio da área usam somente seus balancet
 de processamento, vigência e confirmação continuam visíveis e não se tornam disponibilidade.
 Balancetes saem de “Outros documentos”; os demais arquivos continuam acessíveis nas suas categorias.
 Trocar condomínio fecha a área e descarta o contexto anterior conforme RQ-4402/4403.
+
+### RQ-4406 — Estilo dos botões existentes
+
+Todos os botões do cliente recebem acabamento explícito de borda, fundo, espaçamento, tipografia
+e cursor, mesmo sem classe própria. A base respeita os controles especializados, inclusive ícones,
+fontes documentais, envio, avaliação e saída. Hover, foco por teclado e indisponibilidade são
+distinguíveis; temas claro/escuro e quebra de textos longos funcionam em 320 px e desktop.
+Inclui ações de nova tentativa, biblioteca, visualizador, autoria documental e suporte já existentes.
+Permissões, confirmações, eventos e disponibilidade das capacidades permanecem os mesmos.
+No painel direito, Perfil e as alternativas abaixo usam o mesmo acabamento de cartão:
+fonte, cor, fundo, borda, espaçamento, altura e alinhamento, nos dois temas.
 
 ## 8. Contratos
 

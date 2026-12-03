@@ -19,6 +19,7 @@ import { signOut } from "./profile-session.js";
 import { requestAccessSession } from "./access-session.js";
 import { AccessCodeConnection } from "./AccessCodeConnection.js";
 import {
+  feedbackTargetFor,
   loadTimeline,
   mergeTimeline,
   recordedDocumentUploads,
@@ -541,6 +542,8 @@ export function App() {
   const [audioComposerScope, setAudioComposerScope] = useState<string>();
   const [audioDraftSelection, setAudioDraftSelection] =
     useState<Readonly<{ scope: string; draft: DocumentDraft }>>();
+  const [documentComposerRequest, setDocumentComposerRequest] =
+    useState<Readonly<{ scope: string; id: string }>>();
   const [attachmentPickerKind, setAttachmentPickerKind] = useState<AttachmentKind>("document");
   const composerInput = useRef<HTMLTextAreaElement>(null);
   const chatDocumentInput = useRef<HTMLInputElement>(null);
@@ -573,25 +576,13 @@ export function App() {
   const currentTimeline = timeline?.scope === timelineScope ? timeline : undefined;
   const canonicalMessages = currentTimeline?.entries.flatMap((entry) => entry.messages) ?? [];
   function feedbackFor(messageId: string) {
-    const entry = currentTimeline?.entries.find((entry) =>
-      entry.messages.some((message) => message.id === messageId && message.role === "assistant")
-    );
-    const message = entry?.messages.find((message) => message.id === messageId);
-    const scope = entry?.feedbackScope;
+    const target = feedbackTargetFor(currentTimeline?.entries ?? [], messageId);
+    if (!target) return null;
     return (
       <MessageFeedback
         key={`${timelineScope}:${messageId}`}
         headers={requestHeaders(authMode, developmentIdentity)}
-        target={
-          entry && scope
-            ? {
-                entryId: entry.id,
-                messageId,
-                scope,
-                ...(message?.kind === "question_answer" ? { answerId: messageId } : {})
-              }
-            : undefined
-        }
+        target={target}
       />
     );
   }
@@ -998,6 +989,9 @@ export function App() {
 
   useEffect(() => {
     setViewedDocument(undefined);
+    setDocumentSelection(undefined);
+    setAudioDraftSelection(undefined);
+    setDocumentComposerRequest(undefined);
     setDocumentUploadProgress([]);
     setPendingCondominiumConfirmations([]);
     setDocumentConversationMessages([]);
@@ -1249,6 +1243,19 @@ export function App() {
     setSidebarOpen(false);
     setAccountMenuOpen(true);
     setAccountMenuView("home");
+  }
+
+  async function openDocumentComposer(): Promise<void> {
+    try {
+      await ensureActiveChatSaved("Criação de documento");
+      setDocumentComposerRequest({ scope: timelineScope, id: crypto.randomUUID() });
+      setAccountMenuOpen(false);
+    } catch (error: unknown) {
+      setAccountMenuOpen(false);
+      setConversationError(
+        error instanceof Error ? error.message : "Não foi possível abrir a criação de documentos."
+      );
+    }
   }
 
   function changeAppearance(next: Appearance): void {
@@ -2663,6 +2670,18 @@ export function App() {
                 </p>
               ) : (
                 <>
+                  {!activeChatId ? null : (
+                    <button
+                      className="library-expand-button"
+                      type="button"
+                      disabled={
+                        setupStage !== "complete" || entryPending || busy || chatDocumentUploading
+                      }
+                      onClick={() => void openDocumentComposer()}
+                    >
+                      Criar e revisar documentos <span aria-hidden="true">›</span>
+                    </button>
+                  )}
                   <button
                     className="library-expand-button"
                     type="button"
@@ -2930,9 +2949,10 @@ export function App() {
                   question=""
                   compact
                   onSelectCitation={openCitation}
-                  onPrepareDocument={(value) =>
-                    setDocumentSelection({ scope: timelineScope, answer: value })
-                  }
+                  onPrepareDocument={(value) => {
+                    setDocumentSelection({ scope: timelineScope, answer: value });
+                    setDocumentComposerRequest({ scope: timelineScope, id: crypto.randomUUID() });
+                  }}
                 />
               ) : (
                 <article className="assistant-message" key={message.id}>
@@ -3128,9 +3148,10 @@ export function App() {
                 feedback={feedbackFor(answer.answerId)}
                 question={submittedQuestion}
                 onSelectCitation={openCitation}
-                onPrepareDocument={(value) =>
-                  setDocumentSelection({ scope: timelineScope, answer: value })
-                }
+                onPrepareDocument={(value) => {
+                  setDocumentSelection({ scope: timelineScope, answer: value });
+                  setDocumentComposerRequest({ scope: timelineScope, id: crypto.randomUUID() });
+                }}
               />
             </div>
           )}
@@ -3206,6 +3227,9 @@ export function App() {
               condominiumId={context.condominiumId}
               chatId={activeChatId}
               headers={requestHeaders(authMode, developmentIdentity)}
+              {...(documentComposerRequest?.scope === timelineScope
+                ? { openRequest: documentComposerRequest.id }
+                : {})}
               {...(audioDraftSelection?.scope === timelineScope
                 ? { draftSelection: audioDraftSelection.draft }
                 : {})}

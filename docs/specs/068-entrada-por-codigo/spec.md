@@ -192,3 +192,19 @@ da implementação; nenhum serviço foi selecionado ou ativado por esta definiç
 
 Aceitação, rastreabilidade, testes de credenciais, sessões, isolamento e UI, cobertura e revisão
 do diff da tarefa; nenhuma alteração de autorização ou prompt implícita.
+
+## Consulta operacional simplificada - 02/12/2026
+
+### RQ-6807 - Consultar sem rotacionar
+
+No Shell privado do servidor, `npm run access:show` consulta os códigos já existentes das
+contas explicitamente permitidas pelo manifesto sintético. Fora desse ambiente, o operador
+informa `--user-id <UUID>` para escolher uma única conta. A ferramenta não cria contas,
+credenciais ou sessões, não altera o segredo e não rotaciona códigos. Nenhum endpoint novo
+de recuperação é exposto. DEMO_MODE é recusado para evitar confusão com o cofre local.
+
+A leitura usa PostgreSQL com TLS remoto verificado, transação READ ONLY, papel app_runtime,
+parâmetros e timeout. Ausência de conta, código ou configuração não provoca provisionamento.
+A saída privada não deve ser encaminhada a logs, CI ou documentação. O comando requer a
+versão compilada da API que contém esta capacidade; testes locais não certificam sua presença
+no Render. O manifesto não é renovado nem autoriza testes por esta leitura.

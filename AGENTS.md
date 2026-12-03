@@ -115,6 +115,8 @@ pnpm run test:pilot:visual
 pnpm run test:pilot:visual:activation
 pnpm run test:pilot:visual:postgres
 pnpm run pilot:preparation
+pnpm run pilot:backup:prepare -- --preparation=<JSON-absoluto-de-preparacao>
+pnpm run test:backup:execution
 pnpm run test:pilot:backup:archive
 pnpm run pilot:backup:archive:local
 pnpm run test:pilot:operations
@@ -136,6 +138,8 @@ pnpm run test:document-preview
 pnpm run test:document-preview:conversion
 pnpm run test:document-preview:browser
 pnpm run access:issue -- --user-id <identidade>
+npm run access:show
+pnpm run test:access:runtime
 pnpm run dev:api
 pnpm run dev:web
 pnpm run build:web
@@ -245,6 +249,7 @@ Uma tarefa termina somente quando os requisitos e critérios correspondentes est
 `pnpm run test:feedback` verifica o serviço, API, journal e compatibilidade sem banco/IA.
 `pnpm run test:feedback:browser` exercita o aplicativo compilado em desktop/celular com
 API injetada e recursos locais; não abre rede nem lê `.env`.
+`pnpm run test:buttons:browser` confere estilos de botões, Perfil e temas em desktop/celular.
 `pnpm run test:feedback:postgres` reutiliza a suíte RLS guardada: requer
 `PILOT_RECOVERY_CONFIRMATION=synthetic-local-only` e `PILOT_RECOVERY_ADMIN_URL` apontando
 para `/postgres` de um PostgreSQL local descartável com pgvector. Cria um banco novo
