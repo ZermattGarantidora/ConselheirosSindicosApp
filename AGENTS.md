@@ -117,6 +117,7 @@ pnpm run test:pilot:visual:postgres
 pnpm run pilot:preparation
 pnpm run pilot:backup:prepare -- --preparation=<JSON-absoluto-de-preparacao>
 pnpm run test:backup:execution
+pnpm run test:backup:adapters
 pnpm run test:pilot:backup:archive
 pnpm run pilot:backup:archive:local
 pnpm run test:pilot:operations

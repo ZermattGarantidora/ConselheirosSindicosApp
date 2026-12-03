@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "enabled": false,
+  "activationAuthorized": false,
+  "sourceRef": "alvitra-app",
+  "firstRun": "one-synthetic-copy-and-isolated-restore",
+  "executorProposal": {
+    "firstRunHost": "manual-existing-host",
+    "provider": null,
+    "kind": null,
+    "recurrenceEnabled": false,
+    "scheduleUtc": null,
+    "newServiceCreationAuthorized": false,
+    "apiOrDocumentWorkerReceivesBackupCredential": false
+  },
+  "recoveryTargets": {
+    "rpoMinutes": 60,
+    "rtoMinutes": 120,
+    "warningAfterMinutes": 45,
+    "desiredIntervalMinutes": 15,
+    "measured": false
+  },
+  "firstSyntheticRunLimits": {
+    "copies": 1,
+    "maximumDumpBytes": 1073741824,
+    "maximumRunMilliseconds": 600000,
+    "maximumConcurrentRuns": 1,
+    "aiCalls": 0,
+    "realClientData": false
+  },
+  "source": {
+    "connectionMode": "session",
+    "port": 5432,
+    "sslmode": "verify-full",
+    "hostname": null,
+    "backupUsername": null,
+    "passfileReference": null,
+    "caCertificateReference": null,
+    "fullApplicationReadReview": null,
+    "externalInheritedPrivilegesReview": null
+  },
+  "destination": {
+    "folderLabel": "TI/Backup/Alvitra - backups cifrados",
+    "folderId": null,
+    "credentialReference": null,
+    "proposedOAuthScope": "drive.file",
+    "permissionsReview": null,
+    "privateSessionCheckpointReference": null
+  },
+  "custody": {
+    "responsible": null,
+    "privateKeyLocationReference": null,
+    "publicKeyFingerprint": null,
+    "privateKeyOutsideExecutorAndDrive": true
+  },
+  "retentionProposal": {
+    "days": 7,
+    "approved": false,
+    "automaticDeletion": false
+  },
+  "measurements": {
+    "encryptedArchiveBytes": null,
+    "copyMilliseconds": null,
+    "restoreMilliseconds": null,
+    "destinationFreeBytes": null
+  },
+  "activationApprovalReference": null
+}

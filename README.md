@@ -1,5 +1,13 @@
 # Alvitra
 
+Adaptadores operacionais de backup em preparação (Spec070/RQ-7009, ADR0060):
+`pnpm run test:backup:adapters` usa somente arquivos fictícios e transporte HTTP simulado,
+sem conexão PostgreSQL/Drive. O descritor pg_dump fixa passfile, CA/TLS e snapshot; o
+uploader exige authorizer e transporte injetados e não é usado no startup/worker/CLI.
+Os exemplos `operational-backup-proposal.2026-12-03.json` e
+`synthetic-online-window-proposal.2026-12-03.json` são propostas negativas, sem aprovação.
+Nenhuma referência preenchida ativa serviço, renova datas ou autoriza dados reais.
+
 Preparação do ciclo de backup (Spec 070/RQ-7008): `pnpm run pilot:backup:prepare --
 --preparation=<caminho-absoluto-do-JSON>` valida somente o arquivo de preparação e mostra as
 pendências. Não carrega `.env`, conecta, agenda, envia arquivo ou ativa o piloto. Mesmo com

@@ -1,5 +1,27 @@
 # Aceitação — Spec 070
 
+- **AC-7021/RQ-7009:** descritor pg_dump aceita somente origem/papéis/caminhos explícitos,
+  porta5432, CA/TLS verify-full, passfile e snapshot válidos. Host divergente, runtime/worker,
+  papel administrativo comum, porta de transação, caminho relativo/fora do staging ou flag
+  arbitrária falham. Nenhuma senha, `.env`, serviço ou subprocesso é lido/executado no dry-run.
+- **AC-7022/RQ-7009:** autorização ausente/negada/expirada, hash/tamanho/magic divergentes,
+  arquivo não regular ou permissão de destino não revisada impedem primeiro pedido. Sessão
+  fora do origin/path permitido e falha de checkpoint não enviam bytes. Header bearer e
+  sessão não aparecem em resultado/erro público. Revalidar autorização antes de cada pedido.
+- **AC-7023/RQ-7009:** transporte simulado recebe metadados opacos, blocos alinhados e ranges
+  exatos; 308 só avança com Range confirmado exato. 200/201 final exige bytes completos.
+  Falha/ACK perdido não provoca retry, novo POST ou limpeza remota. SHA256/size/id/name/parent,
+  MIME, appProperties e trashed divergentes/ausentes impedem confirmação de entrega.
+  Claim durável ausente, incerto ou já existente nega POST, inclusive sob outra revisão;
+  teste usa store simulado e não se apresenta como prova durável entre processos reais.
+  Alteração local do mesmo tamanho entre POST e primeiro PUT produz zero PUT; o SHA por
+  bloco é conferido antes do envio. Revogação na resposta GET e relógio anterior ao snapshot
+  não retornam entrega confirmada, conservam unknown e não provocam retry/novo POST.
+- **AC-7024/RQ-7009:** testes de contrato usam exclusivamente fixtures locais, nunca token,
+  passfile, chave ou serviço real. A proposta de janela online contém prazo/capacidades/contas,
+  limites de tarefa e orçamento sintético separado; aprovação continua pendente e nenhuma
+  data/política/recibo/flag operacional é alterada por preparar os arquivos.
+
 - **AC-7017/RQ-7008:** o arquivo de preparação vigente gera plano negativo e pendências por
   nome, sem chamar adaptadores. Campos estranhos, flag ativa, limites diferentes e referências
   de revisão inválidas são recusados sem eco. Mesmo todas as revisões preenchidas não ativam.

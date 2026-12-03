@@ -65,6 +65,7 @@
     "pilot:preparation": "node scripts/run-tsx.mjs scripts/verify-pilot-preparation.ts",
     "pilot:backup:prepare": "node scripts/run-tsx.mjs scripts/pilot-backup-preparation.ts",
     "test:backup:execution": "vitest run --config tests/vitest.backup-execution.config.ts --coverage",
+    "test:backup:adapters": "vitest run --config tests/vitest.backup-adapters.config.ts --coverage",
     "test:pilot:operations": "vitest run --config infrastructure/pilot/vitest.operations.config.ts --coverage",
     "test:render": "vitest run --config tests/vitest.render.config.ts --coverage",
     "test:pilot:recovery:local": "node scripts/run-tsx.mjs scripts/verify-pilot-recovery.ts",
