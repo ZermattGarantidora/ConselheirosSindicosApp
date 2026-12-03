@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "approved": false,
+  "activationAuthorized": false,
+  "dataPolicyRevision": "synthetic-only",
+  "startsAt": null,
+  "proposedEndsAt": "2026-12-04T21:00:00.000Z",
+  "timeZone": "America/Sao_Paulo",
+  "participants": { "syndics": 2, "administrators": 6, "condominiums": 2 },
+  "allowedUserIds": [],
+  "allowedDocumentHashes": [],
+  "maximumHostedAiCalls": {
+    "setup": 4,
+    "documentQuestions": 4,
+    "publicWebResearch": 2,
+    "ocrSinglePageDocuments": 2,
+    "authoringDraftAndReview": 4,
+    "total": 16
+  },
+  "syntheticBudget": {
+    "currency": "BRL",
+    "existingDailyCeiling": 100,
+    "existingReceiptsPreserved": true,
+    "existingReservationsPreserved": true,
+    "illustrativeReservationPerCall": 5,
+    "illustrativeMaximumNewReservations": 80,
+    "actualProviderInvoiceIsDifferent": true,
+    "realPilotBudgetDefinedByThisProposal": false
+  },
+  "documents": {
+    "maximumNormalUploadBytes": 26214400,
+    "maximumHostedVisualDocumentBytes": 4194304,
+    "maximumHostedVisualPagesPerDocument": 1,
+    "maximumHostedVisualDocuments": 2,
+    "wordPreview": true,
+    "textualPdfPreview": true,
+    "large399PageOriginalOnlyLocalUntilItsPathIsValidated": true
+  },
+  "noAiFlows": ["support", "message-feedback", "login-and-isolation", "pdf-word-preview"],
+  "stopConditions": [
+    "isolation-failure",
+    "unsupported-citation",
+    "unexpected-ai-call",
+    "budget-reservation-denied",
+    "authorization-expired",
+    "uncertain-result"
+  ],
+  "doesNotAuthorize": [
+    "real-client-data",
+    "new-subscriptions",
+    "new-roles",
+    "unreviewed-sql",
+    "backup-schedule",
+    "automatic-data-deletion"
+  ],
+  "approvalReference": null
+}

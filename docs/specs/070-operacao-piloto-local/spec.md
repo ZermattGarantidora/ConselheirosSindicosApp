@@ -94,6 +94,50 @@ ambiente sintético para diagnóstico. O wrapper exige confirmação antes de qu
 
 ## 7. Requisitos funcionais
 
+### RQ-7009 — Adaptadores operacionais inativos e decisão concreta
+
+Preparar separadamente do runner local guardado o comando de snapshot PostgreSQL e o
+transporte do arquivo já cifrado para a pasta Drive aprovada. Esta fatia não chama esses
+adaptadores na aplicação, não concede papéis e não cria executor/job. A CLI oferece somente
+dry-run; não há fallback para conexão local/ambiente nem opção de execução nessa CLI.
+
+O descritor de pg_dump usa executável/caminhos absolutos explícitos, host Supabase exato
+revisado, conexão de sessão na porta5432, TLS verify-full com CA, PGPASSFILE e ambiente mínimo.
+Não expõe senha na URI, argv ou retorno público. Preserva ACLs e snapshot externo, declara
+inventário no mesmo snapshot e exige staging exclusivo; não oferece restore, clean ou flags
+arbitrárias. Não reutilizar login runtime/worker nem conceder leitura integral implicitamente.
+
+O adaptador Drive exige authorizer e transporte injetados, sem fetch padrão, credencial
+persistente ou ativação ao importar. Antes de cada pedido, revalidar autorização/prazo para
+sourceRef, pasta, hash, chave pública e limite. Ler somente arquivo regular cifrado cujo hash
+e tamanho coincidam com recibo; upload retomável em blocos de8MiB, origin HTTPS Google fixa,
+redirect manual e sessão validada. Não enviar conteúdo documental em metadados. Persistir
+checkpoint privado da sessão antes dos blocos, sem devolver/logar URL da sessão ou token.
+Exigir claim durável novo por sourceRef+backupId+archiveSha256 antes do primeiro POST.
+Revisão de política não renova a identidade nem apaga um claim anterior/incerto. A interface
+não traz store padrão: persistência/uniqueness reais são gate da composição operacional.
+O protocolo é retomável, mas esta fatia não faz retomada automática entre processos;
+reinvocação com claim existente nega novo POST e exige conciliação privada do checkpoint.
+Na primeira leitura, registrar SHA256 de cada bloco e conferi-lo na cópia Uint8Array
+imediatamente antes de cada PUT. Mudança do arquivo após o prehash nunca autoriza transmitir
+o bloco diferente e só depois detectar a divergência no hash final. Após GET/metadados,
+revalidar autorização e capturar verifiedAt finito, maior ou igual ao snapshot, anterior
+à expiração e com idade menor que60min antes de confirmar o resultado.
+
+Só reconhecer entrega depois de conferir tamanho, SHA256, ID, tipo binário, pasta única,
+nome opaco e appProperties do backup na resposta/get atuais. SHA256 ausente é inconclusivo.
+Não repetir criação, bloco ou pedido automaticamente após erro/resultado incerto. Recusa,
+falha de checkpoint, relógio inválido, expiração ou divergência impedem recibo saudável.
+Nenhuma alteração de permissão, conversão, exclusão ou envio de chave privada existe na fatia.
+
+A proposta de ativação separa aprovação de código/CI, configuração secreta e decisão do
+usuário. Primeiro preparar uma cópia sintética manual em host existente e restore completo,
+com aviso45min e metas RPO60/RTO120. Recorrência/estratégia/executor não têm default ativo;
+o intervalo desejado15min exige medida de capacidade e eventual deduplicação antes da agenda.
+Credencial de backup não entra no processo API/worker documental nem cria serviço novo.
+Custódia/retencão, executor/custo e autorização integral da origem são campos mínimos da
+decisão final. Teste com mocks não aprova transferência, pg_dump ou recuperação reais.
+
 ### RQ-7008 — Preparação do executor e ensaio do ciclo sem destino remoto
 
 Na continuação autorizada de 03/12, validar estritamente o arquivo de preparação das cópias

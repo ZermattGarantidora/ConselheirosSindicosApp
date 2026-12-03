@@ -2615,3 +2615,11 @@ manifesto filho antes dos pools/listener.
 | Requisito | Aceitação | Evidência |
 |---|---|---|
 | RQ-6807 | AC-6822 | `test:access:runtime` executa ajuda e negativas da CLI compilada com ambiente mínimo; `.github/workflows/ci.yml` agenda o gate após o build da API. Sem consulta operacional ou impressão de código real. |
+
+## Adaptadores operacionais inativos — 03/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7009 | AC-7021 | operational-backup-adapters.test.ts; descritor pg_dump sem execução |
+| RQ-7009 | AC-7022/7023 | operational-backup-adapters.test.ts; authorizer, upload/ACK/metadata simulados; regressões P2 para mutação entre POST/PUT e autorização/relógio finais |
+| RQ-7009 | AC-7024 | operational-backup-adapters.test.ts; capacidade e propostas sem ativação |
