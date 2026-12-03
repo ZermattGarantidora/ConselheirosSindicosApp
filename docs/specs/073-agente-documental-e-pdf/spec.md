@@ -2,7 +2,7 @@
 
 **Status:** implementação local validada; homologação técnica real local e homologação humana do caso financeiro de 300 páginas; demais homologações/liberação operacional pendentes  
 **Responsável:** produto e engenharia  
-**Atualizado em:** 2026-11-18
+**Atualizado em:** 2026-12-02
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -234,6 +234,14 @@ de histórico não representa aprovação da política.
 O mesmo fluxo aceita criar, revisar ou oferecer melhorias para tipos documentais informados.
 A proposta contém texto, origem, pendências e alterações. A oferta não gera arquivo nem atribui
 uma fala pronta à Alvitra. Recusa encerra a proposta sem alterar a origem.
+
+Por ajuste solicitado em 02/12/2026, o acesso manual fica no menu de documentos sob
+“Criar e revisar documentos”. Não há botão permanente de preparação no fim da conversa.
+O editor contextual aparece somente após esse pedido ou seleção explícita de resposta/rascunho,
+com título claro e ação de fechar. Abrir/fechar não salva nem gera documento; trocar de conversa
+não transporta a abertura ou conteúdo. Mantém o chat como experiência principal (briefing §§1,
+6 e 7/Blocos 4 e 7), reduz atrito e reutiliza editor, autorização e confirmação existentes,
+sem módulo ou dependência nova. Navegador desktop/móvel verifica a organização e a retomada.
 
 ### RQ-7302 — Versão e confirmação
 

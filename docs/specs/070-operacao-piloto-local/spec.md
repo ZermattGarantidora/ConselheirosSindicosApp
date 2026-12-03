@@ -94,6 +94,29 @@ ambiente sintético para diagnóstico. O wrapper exige confirmação antes de qu
 
 ## 7. Requisitos funcionais
 
+### RQ-7008 — Preparação do executor e ensaio do ciclo sem destino remoto
+
+Na continuação autorizada de 03/12, validar estritamente o arquivo de preparação das cópias
+cifradas e produzir um plano sem conexão, leitura de ambiente secreto ou efeitos externos.
+Preservar `enabled=false` e `activationAuthorized=false`, cron proposto de quinze minutos,
+RPO60/RTO120 e aviso45; campos desconhecidos, tipos ou valores divergentes são recusados.
+Referências de revisão preenchidas são insumos de preparação, nunca autorização executável.
+
+Preparar a sequência snapshot consistente → cifra → entrega cifrada → conferência → recibo
+por adaptadores explícitos, habilitada nesta fatia somente como ensaio sintético local.
+Antes de chamar qualquer adaptador, exigir a confirmação e o marcador de fixture local.
+Exigir lock exclusivo e conservá-lo até a tentativa de liberação. Recusa de lock não é sucesso
+de backup. Uma falha de entrega é incerta e não provoca retry automático. Conferir backupId,
+hash, tamanho e relógio da entrega contra a cifra e o snapshot antes de gravar recibo.
+O frescor usa o snapshot e o verificador de RQ-7007; entrega tardia não atende RPO por si só.
+Erros retornam somente etapa/código genérico, sem propagar texto do adaptador.
+
+Este ensaio não implementa pg_dump remoto, transporte Drive, agendamento ou restauração.
+Não expõe o ciclo no startup, HTTP ou worker. As implementações operacionais e suas
+credenciais mantêm os gates próprios; nenhum teste com adaptador simulado é prova de RPO/RTO,
+backup íntegro no destino ou entrega publicada. Alinha-se ao briefing §§8–10 e 12–14 e ao
+gate competitivo: protege a continuidade da conversa, sem nova tela ou fornecedor.
+
 ### RQ-7006 — Cópias cifradas frequentes e metas explícitas
 
 Em02/12o usuário escolheu perda máxima60min e retorno120min, com rotina própria em vez de PITR.

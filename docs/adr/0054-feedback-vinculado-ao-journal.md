@@ -10,6 +10,11 @@ legados e a igualdade de acesso dos seis responsáveis. Cadastro/códigos usam a
 **Status:** aceito; publicação autorizada em 01/12 após validação e revisão
 **Data:** 2026-12-01
 
+**Ajuste de apresentação em 02/12/2026:** por pedido explícito do usuário, saudações e cadastro
+(mensagens `setup`) deixam de mostrar avaliação ou consultar seu estado. Apenas respostas e
+comentários documentais registrados mostram os controles compactos. O contrato do servidor e
+avaliações antigas continuam preservados. Spec 082/AC-8201 registra a decisão mais recente.
+
 O pedido de 01/12 cobre toda mensagem da assistente. As tabelas de feedback antigas exigem
 answerId e não cobrem cadastro/comentários do journal. Reutilizar classificações e endpoint de
 answers mediante referência explícita de journal; acrescentar extensão para mensagens auxiliares.

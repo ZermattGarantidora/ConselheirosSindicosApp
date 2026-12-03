@@ -73,3 +73,13 @@ Não são evidência de entrega nem alteram a aceitação implementada do códig
   dos condomínios nem permite escolher outra identidade pelo cliente.
 - **FUT-6812:** compartilhar IP não autentica B sem confirmação; mudar de Wi-Fi para rede móvel
   não invalida por si só o código correto de B nem encerra a sessão de A.
+
+## Consulta operacional simplificada - 02/12/2026
+
+- **AC-6822 / RQ-6807:** `npm run access:show` consulta apenas contas do manifesto sintético;
+  fora desse ambiente exige UUID explícito. Consulta devolve o código já existente e conserva
+  a credencial e as sessões. Ausência de conta/código é indicada sem provisionamento. Falha
+  de segredo/revisão não imprime resultados parciais. Seleção inválida, DEMO_MODE e flags de
+  mutação são recusados. A conexão remota verifica TLS; consultas são parametrizadas em
+  transação READ ONLY, com app_runtime, timeout e ROLLBACK. Ajuda e falhas não imprimem
+  variáveis de ambiente nem detalhes do banco. O comando só aparece no destino após deploy.

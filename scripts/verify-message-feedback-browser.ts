@@ -36,10 +36,16 @@ type BrowserRoute = {
   continue(): Promise<void>;
   fulfill(value: unknown): Promise<void>;
 };
+const feedbackReads: string[] = [];
+const documentWrites: string[] = [];
 async function injectRoute(route: BrowserRoute) {
   const request = route.request(),
     url = new URL(request.url()),
     body = request.postDataBuffer();
+  if (request.method() === "GET" && url.pathname.endsWith("/feedback"))
+    feedbackReads.push(url.pathname);
+  if (request.method() === "POST" && url.pathname.includes("/document-drafts"))
+    documentWrites.push(url.pathname);
   const response = await h.app.inject({
     method: request.method() as "GET" | "POST",
     url: url.pathname + url.search,
@@ -142,13 +148,113 @@ try {
     await oldChat.click();
     await page.getByRole("button", { name: "Incompleto", exact: true }).first().waitFor();
     await page.waitForFunction(
-      () => document.querySelectorAll(".message-feedback button:not(:disabled)").length >= 12
+      () => document.querySelectorAll(".message-feedback button:not(:disabled)").length >= 9
     );
   }
   await page.goto(target);
+  await page.getByRole("textbox", { name: "Mensagem para a Alvitra", exact: true }).waitFor();
+  assert.equal(await page.locator(".message-feedback").count(), 0);
+  assert.equal(await page.locator(".document-draft-composer").count(), 0);
+  assert.equal(await page.getByText("Documentos em preparação", { exact: true }).count(), 0);
+  await page.screenshot({ path: resolve(output, "abertura-desktop.png"), fullPage: true });
+  await page.getByRole("button", { name: "Abrir menu da conta", exact: true }).click();
+  const draftsLoaded = page.waitForResponse(
+    (response: { url(): string; request(): { method(): string } }) =>
+      response.url().includes("/document-drafts") && response.request().method() === "GET"
+  );
+  await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
+  assert.equal((await draftsLoaded).status(), 200);
+  const editor = page.getByRole("region", { name: "Revisar documento e gerar PDF", exact: true });
+  await editor.getByRole("heading", { name: "Criar e revisar documentos" }).waitFor();
+  await editor.getByRole("button", { name: "Fechar", exact: true }).click();
+  assert.equal(await editor.count(), 0);
+  assert.deepEqual(documentWrites, []);
+  let failFeedbackReads = true;
+  await page.route(/\/feedback\?/u, async (route: BrowserRoute) => {
+    if (failFeedbackReads && route.request().method() === "GET")
+      return route.fulfill({ status: 503, json: { error: "FICTÍCIO. Leitura indisponível." } });
+    return injectRoute(route);
+  });
   await openHistory();
   const ratings = page.getByRole("region", { name: "Avaliar mensagem", exact: true });
-  assert.equal(await ratings.count(), 4);
+  assert.equal(await ratings.count(), 3);
+  const retryAlert = ratings.first().getByRole("alert");
+  await retryAlert
+    .getByText("Não foi possível recuperar a avaliação anterior.", { exact: true })
+    .waitFor();
+  const retry = retryAlert.getByRole("button", { name: "Tentar novamente", exact: true });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value: string) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const retryStyle = () =>
+        retry.evaluate((button: HTMLButtonElement) => {
+          const style = getComputedStyle(button);
+          return {
+            border: style.borderTopStyle,
+            radius: style.borderTopLeftRadius,
+            background: style.backgroundColor,
+            decoration: style.textDecorationLine,
+            padding: style.paddingLeft,
+            outline: style.outlineStyle,
+            outlineWidth: style.outlineWidth
+          };
+        });
+      const initial = await retryStyle();
+      assert.equal(initial.border, "solid");
+      assert.notEqual(initial.radius, "0px");
+      assert.notEqual(initial.background, "rgba(0, 0, 0, 0)");
+      assert.notEqual(initial.padding, "0px");
+      assert.equal(initial.decoration, "none");
+      await retry.hover();
+      assert.notEqual((await retryStyle()).background, initial.background);
+      await retry.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      assert.equal((await retryStyle()).outline, "solid");
+      assert.notEqual((await retryStyle()).outlineWidth, "0px");
+      const box = await retry.boundingBox();
+      assert(
+        box && box.x >= 0 && box.x + box.width <= width && box.height >= (width === 320 ? 44 : 36)
+      );
+      await retryAlert.screenshot({
+        path: resolve(output, `feedback-retry-${theme}-${width}.png`)
+      });
+      await page.mouse.move(0, 0);
+    }
+  }
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  failFeedbackReads = false;
+  let unexpectedWrites = 0;
+  const countRetryWrites = (request: BrowserRequest) => {
+    if (request.method() === "POST") unexpectedWrites++;
+  };
+  page.on("request", countRetryWrites);
+  for (let index = 0; index < 3; index++) {
+    const recovery = page.waitForResponse(
+      (response: { url(): string; request(): { method(): string } }) =>
+        response.url().includes("/feedback?") && response.request().method() === "GET"
+    );
+    await ratings
+      .nth(index)
+      .getByRole("alert")
+      .getByRole("button", { name: "Tentar novamente", exact: true })
+      .click();
+    assert.equal((await recovery).status(), 200);
+    assert.equal(await ratings.nth(index).getByRole("alert").count(), 0);
+  }
+  page.off("request", countRetryWrites);
+  assert.equal(unexpectedWrites, 0);
+  assert(
+    feedbackReads.every((path) => !path.includes(encodeURIComponent(h.entries[0]!.messages[1]!.id)))
+  );
+  assert.equal(await page.locator(".document-draft-composer").count(), 0);
+  await page.screenshot({ path: resolve(output, "respostas-desktop.png"), fullPage: true });
   let writes = 0;
   let drop = true;
   const attempts: string[] = [];
@@ -226,7 +332,19 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole("button", { name: "Abrir conversas", exact: true }).click();
   await page.getByRole("button", { name: "+ Nova conversa", exact: true }).click();
+  await page.waitForFunction(
+    () => !document.querySelector("#chat-sidebar")?.classList.contains("is-open")
+  );
   assert.equal(await page.getByLabel("O que aconteceu?", { exact: true }).count(), 0);
+  assert.equal(await ratings.count(), 0);
+  assert.equal(await editor.count(), 0);
+  await page.screenshot({ path: resolve(output, "abertura-mobile.png"), fullPage: true });
+  await page.getByRole("button", { name: "Abrir menu da conta", exact: true }).click();
+  await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
+  await editor.getByRole("heading", { name: "Criar e revisar documentos" }).waitFor();
+  await page.screenshot({ path: resolve(output, "editor-mobile.png"), fullPage: true });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await editor.getByRole("button", { name: "Fechar", exact: true }).click();
   await page.goto(`${target}?review`);
   await page.getByRole("article", { name: "Relato recebido" }).waitFor();
   assert.equal(await page.getByRole("article", { name: "Relato recebido" }).count(), 1);
@@ -244,7 +362,9 @@ try {
     JSON.stringify(
       {
         status: "passed",
-        messages: 4,
+        messages: 3,
+        setupFeedbackRequests: 0,
+        feedbackReadRecovery: true,
         writes,
         reports: 1,
         externalRequests: 0,

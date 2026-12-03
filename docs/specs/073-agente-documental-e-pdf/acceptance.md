@@ -81,3 +81,8 @@ Estado consolidado e evidências por critério: [matriz de aceitação](matriz-a
   `persistent-startup.test.ts` verifica também autoria hospedada, pesquisa pública e seis
   administradores de relatos/suporte na mesma composição, sem IA no startup; manifesto filho
   inválido falha antes dos pools/listener (AC-7361).
+
+- **AC-7365 / RQ-7301:** a conversa inicial não mostra botão de preparação nem editor vazio.
+  “Criar e revisar documentos” fica no menu de documentos e abre o editor contextual com título,
+  foco e ação Fechar. Selecionar resposta/rascunho também abre o editor; abrir/fechar não salva
+  ou gera PDF. Trocar de chat não transporta abertura ou conteúdo. Desktop/celular sem overflow.

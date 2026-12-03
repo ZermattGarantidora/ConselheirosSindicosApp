@@ -4,8 +4,10 @@ Remover uma conta administrativa, inclusive a referência singular legada, conse
 o comentário para os outros destinatários. A conta removida perde o vínculo; excluir a entrada
 original continua removendo seu relato e todos os vínculos em cascata (AC-8212 / RQ-8205).
 
-- **AC-8201 / RQ-8201:** saudações, cadastro, documentos, respostas gerais e histórico paginado
-  exibem exatamente Correto/Incompleto/Incorreto; a escolha em mensagem antiga conserva seu ID.
+- **AC-8201 / RQ-8201:** documentos, respostas gerais, abstenções e histórico paginado
+  exibem Correto/Incompleto/Incorreto abaixo da resposta; a escolha em mensagem antiga conserva
+  seu ID. Saudações/cadastro (tipo setup), mensagens do usuário e registros ainda sem vínculo
+  não exibem avaliação nem fazem GET de feedback, inclusive após recarga e nova conversa.
 - **AC-8202 / RQ-8202:** abrir Incompleto/Incorreto e digitar não faz POST; Cancelar não salva;
   branco/mais de 500 caracteres é recusado; Enviar confirma só após resposta de salvamento.
 - **AC-8203 / RQ-8202:** erro conserva comentário e permite repetir com mesma chave; ACK perdido
@@ -22,6 +24,9 @@ original continua removendo seu relato e todos os vínculos em cascata (AC-8212 
   sem textos de chat/documentos/fontes ou identidade dos participantes; XSS é exibido como texto.
 - **AC-8208 / RQ-8201–8204:** navegador desktop/móvel confirma cancelamento, envio, retentativa,
   histórico, recepção privada e troca de contexto sem transportar rascunhos; nenhuma chamada externa.
+  Falha simulada no GET exibe a mensagem e o botão de recarregar com acabamento explícito,
+  hover, foco e área de toque em 320/1280 px e nos dois temas. Nova tentativa bem-sucedida remove
+  o erro, recupera o estado anterior e não faz POST.
 
 - **AC-8209 / RQ-8203-8204:** a suíte RLS executa em PostgreSQL pgvector descartável,
   com confirmação e marcador sintéticos, incluindo migration 047; verifica durabilidade,

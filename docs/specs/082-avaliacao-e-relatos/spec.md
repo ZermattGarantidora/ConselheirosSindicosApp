@@ -44,7 +44,8 @@ conversas/documentos pela administração permanece fora do escopo e exigiria ou
 
 ## 1. Objetivo
 
-Avaliar qualquer mensagem concluída da Alvitra e entregar relatos explícitos à conta responsável.
+Avaliar respostas concluídas da Alvitra e entregar relatos explícitos à conta responsável,
+sem controles de avaliação nas boas-vindas ou na configuração inicial.
 
 ## 2. Promessa testada
 
@@ -56,8 +57,10 @@ Síndico usando a conversa e titular da conta destinatária realizando triagem h
 
 ## 4. Escopo
 
-Três opções: **Correto**, **Incompleto**, **Incorreto**. Inclui saudações, cadastro, documentos,
-respostas gerais, abstenções e histórico paginado. Reutiliza classificações da Spec 001 e o
+Três opções discretas: **Correto**, **Incompleto**, **Incorreto**. Inclui documentos,
+respostas gerais, abstenções e histórico paginado. Por ajuste solicitado em 02/12/2026,
+saudações e cadastro não exibem avaliação nem consultam avaliações anteriores.
+Reutiliza classificações da Spec 001 e o
 endpoint de respostas quando houver resposta identificada; mensagens auxiliares usam extensão
 do mesmo serviço. A nova persistência cobre o journal, que o feedback antigo não contempla.
 A composição do servidor conserva a pesquisa pública e o feedback privado simultaneamente,
@@ -82,7 +85,14 @@ por nome/e-mail, ordem de cadastro, papel manager ou dado enviado pelo navegador
 
 ### RQ-8201 — Avaliação por mensagem
 
-Exibir as três opções em toda fala concluída, inclusive histórico recuperado e falas auxiliares.
+Exibir as três opções abaixo das respostas concluídas e dos comentários documentais, inclusive
+no histórico recuperado. Não exibir em mensagens de setup (saudação/cadastro), mensagens do
+usuário ou registros sem vínculo canônico. A elegibilidade usa o tipo do registro, nunca
+palavras do texto. Controles compactos têm foco visível e área de toque adequada, sem competir
+com a resposta. Somente mensagens elegíveis consultam a avaliação anterior.
+Se a leitura da avaliação falhar, a ação de recarregar usa acabamento explícito da Alvitra,
+com borda, fundo, espaçamento, foco e hover nos dois temas e área de toque móvel. O erro real
+de leitura é exercitado no navegador; a nova tentativa não grava avaliação nem relato.
 Vincular pelo ID da entrada e da mensagem do servidor, com usuário e escopo autorizados. Durante
 recuperação do registro os controles aguardam o vínculo, sem inferi-lo pelo texto ou posição.
 Cada entrada conserva o escopo em que foi recuperada ao mesclar páginas; trocar a etapa visual
@@ -156,7 +166,8 @@ Publicar exige CI/revisão do commit final e aplicar somente a migration desta f
 
 ## 10. Critérios de sucesso
 
-Todas as mensagens registradas oferecem avaliação; nenhum comentário é enviado sem clique
+Todas as respostas elegíveis registradas oferecem avaliação; saudações/cadastro e mensagens
+sem vínculo não exibem controles ou erros de avaliação. Nenhum comentário é enviado sem clique
 explícito; relato chega apenas à caixa autorizada; IDs não se confundem com a última resposta.
 Avaliações se recuperam após recarga, respeitando durabilidade do adaptador. Triagem humana
 melhora a métrica de respostas aprovadas sem introduzir módulo paralelo.

@@ -1,5 +1,19 @@
 # Aceitação — Spec 070
 
+- **AC-7017/RQ-7008:** o arquivo de preparação vigente gera plano negativo e pendências por
+  nome, sem chamar adaptadores. Campos estranhos, flag ativa, limites diferentes e referências
+  de revisão inválidas são recusados sem eco. Mesmo todas as revisões preenchidas não ativam.
+- **AC-7018/RQ-7008:** confirmação ou marcador local ausentes impedem qualquer efeito. Lock
+  ocupado não inicia snapshot. Cópia sintética percorre snapshot, cifra, entrega/conferência e
+  recibo nessa ordem, com hashes/tamanho/identidade conservados; libera somente o lock adquirido.
+- **AC-7019/RQ-7008:** fonte/cifra divergentes, hash/tamanho/backupId ou relógio de entrega
+  inválidos, falha/resultado incerto e gravação de recibo impedem sucesso. Não há retry nem
+  recibo saudável após falha. Erro do adaptador não aparece no resultado e liberação falha
+  impede sinalização de ciclo concluído.
+- **AC-7020/RQ-7008:** cópia entregue aos45/60min mantém idade desde snapshot e estados
+  late/unavailable, respectivamente. Mock não conta como restauração, RPO/RTO ou upload real;
+  o resultado continua `activationAuthorized=false` e não liga aplicação/job/IA.
+
 - **AC-7013 / RQ-7003 e Spec 079:** o perfil `visual` recusa confirmação ausente, host remoto,
   container/porta/mount sem correspondência ou alvo fora do nome local previsto antes de criar
   banco. Em destino próprio novo, conserva USD ao aplicar 045, separa totais BRL, nega acesso

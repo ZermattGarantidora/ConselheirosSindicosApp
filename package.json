@@ -10,6 +10,7 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
+    "test:buttons:browser": "node scripts/run-tsx.mjs scripts/verify-button-styles-browser.ts",
     "test:pilot:visual:activation": "vitest run --config tests/vitest.pilot-visual-activation.config.ts --coverage",
     "test:pilot:visual": "vitest run --config tests/vitest.pilot-visual.config.ts --coverage",
     "test:pilot:visual:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite visual",
@@ -62,6 +63,8 @@
     "test:pilot:data:local": "vitest run --config tests/vitest.pilot-data-controls.config.ts",
     "test:pilot:documents": "vitest run --config tests/vitest.pilot-documents.config.ts",
     "pilot:preparation": "node scripts/run-tsx.mjs scripts/verify-pilot-preparation.ts",
+    "pilot:backup:prepare": "node scripts/run-tsx.mjs scripts/pilot-backup-preparation.ts",
+    "test:backup:execution": "vitest run --config tests/vitest.backup-execution.config.ts --coverage",
     "test:pilot:operations": "vitest run --config infrastructure/pilot/vitest.operations.config.ts --coverage",
     "test:render": "vitest run --config tests/vitest.render.config.ts --coverage",
     "test:pilot:recovery:local": "node scripts/run-tsx.mjs scripts/verify-pilot-recovery.ts",
@@ -118,7 +121,9 @@
     "evals:web-services": "node scripts/run-tsx.mjs evals/web-service-comparison/run.ts",
     "test:authoring:hosted": "vitest run --config tests/vitest.hosted-authoring.config.ts",
     "test:pilot:backup:archive": "vitest run --config tests/vitest.backup-archive.config.ts --coverage",
-    "pilot:backup:archive:local": "node scripts/run-tsx.mjs scripts/pilot-backup-archive.ts"
+    "pilot:backup:archive:local": "node scripts/run-tsx.mjs scripts/pilot-backup-archive.ts",
+    "access:show": "node scripts/show-access-code.mjs",
+    "test:access:runtime": "node scripts/verify-access-code-inspection-cli.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -5,29 +5,39 @@ on:
     paths:
       - "apps/api/documents/*word*"
       - "apps/api/documents/extract-docx-text.ts"
+      - "apps/web/**"
       - "apps/web/DocumentViewer.tsx"
       - "scripts/*document-preview*"
       - "scripts/verify-word-pdf-preview*.ts"
+      - "scripts/verify-*-browser.ts"
+      - "scripts/synthetic-browser-fixture.ts"
       - "scripts/build-api.mjs"
       - "apps/api/app/create-api.ts"
       - "apps/web/styles.css"
       - "tests/**/*word-pdf*"
       - "tests/fixtures/synthetic-authoring.ts"
       - "tests/fixtures/word-preview.ts"
+      - "tests/fixtures/**"
+      - "package.json"
       - ".github/workflows/document-preview.yml"
   pull_request:
     paths:
       - "apps/api/documents/*word*"
       - "apps/api/documents/extract-docx-text.ts"
+      - "apps/web/**"
       - "apps/web/DocumentViewer.tsx"
       - "scripts/*document-preview*"
       - "scripts/verify-word-pdf-preview*.ts"
+      - "scripts/verify-*-browser.ts"
+      - "scripts/synthetic-browser-fixture.ts"
       - "scripts/build-api.mjs"
       - "apps/api/app/create-api.ts"
       - "apps/web/styles.css"
       - "tests/**/*word-pdf*"
       - "tests/fixtures/synthetic-authoring.ts"
       - "tests/fixtures/word-preview.ts"
+      - "tests/fixtures/**"
+      - "package.json"
       - ".github/workflows/document-preview.yml"
   workflow_dispatch:
 permissions:
@@ -82,6 +92,16 @@ jobs:
         env:
           ALVITRA_TEST_PLAYWRIGHT_MODULE: .local/preview-browser-tools/node_modules/playwright/index.mjs
         run: pnpm run test:document-preview:browser -- --converted
+      - name: Verify contextual controls and complete synthetic browser flows
+        env:
+          ALVITRA_TEST_PLAYWRIGHT_MODULE: .local/preview-browser-tools/node_modules/playwright/index.mjs
+        run: |
+          pnpm run test:buttons:browser
+          pnpm run test:feedback:browser
+          pnpm run test:authoring:general:browser
+          pnpm run test:authoring:financial:browser
+          pnpm run test:authoring:originals:browser
+          pnpm run test:support:browser
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-word-preview
@@ -90,3 +110,23 @@ jobs:
             .local/document-preview-browser/**/word-*.png
             .local/document-preview-browser/**/result.json
           if-no-files-found: error
+      - name: Upload only synthetic interface evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-interface-${{ github.sha }}
+          path: |
+            .local/button-styles/browser-*/*.png
+            .local/button-styles/browser-*/result.json
+            .local/message-feedback/browser-*/*.png
+            .local/message-feedback/browser-*/result.json
+            .local/general-authoring/browser/*.png
+            .local/general-authoring/browser/result.json
+            .local/financial-flow/20261118/browser/*.png
+            .local/financial-flow/20261118/browser/result.json
+            .local/authoring-originals/browser/*.png
+            .local/authoring-originals/browser/result.json
+            .local/support-chat/browser-*/*.png
+            .local/support-chat/browser-*/result.json
+          include-hidden-files: true
+          if-no-files-found: warn

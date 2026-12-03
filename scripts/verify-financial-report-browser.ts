@@ -3,8 +3,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createServer } from "vite";
-import react from "@vitejs/plugin-react";
+import {
+  serveSyntheticBrowser,
+  injectSyntheticRequest,
+  type SyntheticBrowserRequest
+} from "./synthetic-browser-fixture.js";
 import { createApi } from "../apps/api/app/create-api.js";
 import { createDevelopmentIdentityRepository } from "../apps/api/identity/development-identity-repository.js";
 import { createDevelopmentDocumentMemory } from "../apps/api/documents/development-document-memory.js";
@@ -34,8 +37,7 @@ const api = createApi({
     phase === "write" ? writing++ : review++
   )
 });
-let vite: Awaited<ReturnType<typeof createServer>> | undefined,
-  browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   const chat = randomUUID(),
     other = randomUUID();
@@ -80,25 +82,9 @@ try {
   );
   await writeFile(
     resolve(directory, "entry.tsx"),
-    `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{DocumentDraftComposer}from'/@fs/${workspace}/apps/web/DocumentDraftComposer.tsx';import'/@fs/${workspace}/apps/web/styles.css';function Harness(){const[id,setId]=useState(${JSON.stringify(chat)});return <main style={{maxWidth:'900px',margin:'auto',padding:16}}><h1>Chat sintético financeiro</h1><button onClick={()=>setId(${JSON.stringify(other)})}>Outra conversa de teste</button><DocumentDraftComposer key={id} condominiumId="alameda" chatId={id} headers={{'x-development-user-id':'sindico-demo'}}/></main>}createRoot(document.getElementById('root')).render(<Harness/>);`
+    `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{DocumentDraftComposer as DraftEditor}from'/@fs/${workspace}/apps/web/DocumentDraftComposer.tsx';const DocumentDraftComposer=(props)=>{const[openRequest,setOpenRequest]=React.useState();return <><button onClick={()=>setOpenRequest(crypto.randomUUID())}>Criar e revisar documentos</button><DraftEditor {...props} openRequest={openRequest}/></>};import'/@fs/${workspace}/apps/web/styles.css';function Harness(){const[id,setId]=useState(${JSON.stringify(chat)});return <main style={{maxWidth:'900px',margin:'auto',padding:16}}><h1>Chat sintético financeiro</h1><button onClick={()=>setId(${JSON.stringify(other)})}>Outra conversa de teste</button><DocumentDraftComposer key={id} condominiumId="alameda" chatId={id} headers={{'x-development-user-id':'sindico-demo'}}/></main>}createRoot(document.getElementById('root')).render(<Harness/>);`
   );
-  const address = await api.listen({ host: "127.0.0.1", port: 0 });
-  vite = await createServer({
-    configFile: false,
-    envDir: false,
-    root: directory,
-    plugins: [react()],
-    cacheDir: resolve(directory, "vite-cache"),
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      fs: { allow: [process.cwd()] },
-      proxy: { "/v1": address }
-    }
-  });
-  await vite.listen();
-  const target = vite.resolvedUrls?.local[0];
-  assert(target);
+  const target = "http://127.0.0.1:65500/";
   browser = await chromium.launch({
     headless: true,
     ...(process.env.ALVITRA_TEST_CHROMIUM_EXECUTABLE
@@ -111,24 +97,11 @@ try {
   });
   const external: string[] = [],
     errors: string[] = [];
-  await context.route(
-    "**/*",
-    async (route: {
-      request(): { url(): string };
-      abort(): Promise<void>;
-      continue(): Promise<void>;
-    }) => {
-      const url = new URL(route.request().url());
-      if (!["127.0.0.1", "localhost"].includes(url.hostname)) {
-        external.push(url.origin);
-        await route.abort();
-      } else await route.continue();
-    }
-  );
+  await serveSyntheticBrowser(context, api, directory, external);
   const page = await context.newPage();
   page.on("pageerror", (e: Error) => errors.push(e.message));
   await page.goto(target);
-  await page.getByRole("button", { name: "Documentos em preparação", exact: true }).click();
+  await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
   await page.getByRole("button", { name: "Relatório financeiro", exact: true }).click();
   await page.getByRole("checkbox", { name: corpus.book.title, exact: true }).check();
   await page
@@ -141,21 +114,20 @@ try {
   await page.route(
     "**/financial-reports/*",
     async (route: {
-      request(): { method(): string; url(): string };
-      fetch(): Promise<unknown>;
+      request(): SyntheticBrowserRequest;
       abort(): Promise<void>;
-      continue(): Promise<void>;
+      fallback(): Promise<void>;
     }) => {
       if (route.request().method() === "POST") {
         attempts.push(route.request().url());
         if (drop) {
           drop = false;
-          await route.fetch();
+          await injectSyntheticRequest(api, route.request());
           await route.abort();
           return;
         }
       }
-      await route.continue();
+      await route.fallback();
     }
   );
   const prepare = page.getByRole("button", { name: "Preparar relatório financeiro", exact: true });
@@ -200,7 +172,7 @@ try {
   );
   await page.screenshot({ path: resolve(directory, "mobile.png"), fullPage: true });
   await page.reload();
-  await page.getByRole("button", { name: "Documentos em preparação", exact: true }).click();
+  await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
   await page.getByRole("button", { name: "Relatório financeiro", exact: true }).click();
   await page.getByRole("button", { name: "Recuperar relatório financeiro 1", exact: true }).click();
   await page.getByRole("button", { name: "Baixar PDF confirmado", exact: true }).waitFor();
@@ -208,7 +180,7 @@ try {
   assert.equal(writing, 1);
   assert.equal(review, 1);
   await page.getByRole("button", { name: "Outra conversa de teste", exact: true }).click();
-  await page.getByRole("button", { name: "Documentos em preparação", exact: true }).click();
+  await page.getByRole("button", { name: "Criar e revisar documentos", exact: true }).click();
   await page.getByRole("button", { name: "Relatório financeiro", exact: true }).click();
   assert.equal(
     await page
@@ -249,6 +221,5 @@ try {
   );
 } finally {
   await browser?.close();
-  await vite?.close();
   await api.close();
 }
