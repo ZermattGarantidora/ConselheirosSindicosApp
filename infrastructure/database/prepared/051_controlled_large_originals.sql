@@ -64,14 +64,14 @@ BEGIN
   v_hash := encode(sha256(NEW.content), 'hex');
   SELECT true INTO v_allowed
     FROM app.large_original_policy AS policy
-    JOIN app.large_original_authorizations AS authorization
-      ON authorization.condominium_id = NEW.condominium_id
-     AND authorization.uploaded_by_user_id = NEW.created_by_user_id
-     AND authorization.content_sha256 = v_hash
-     AND authorization.size_bytes = v_bytes
+    JOIN app.large_original_authorizations AS approved_original
+      ON approved_original.condominium_id = NEW.condominium_id
+     AND approved_original.uploaded_by_user_id = NEW.created_by_user_id
+     AND approved_original.content_sha256 = v_hash
+     AND approved_original.size_bytes = v_bytes
     WHERE policy.singleton AND policy.enabled AND policy.maximum_bytes >= v_bytes
-      AND authorization.valid_from <= clock_timestamp()
-      AND authorization.valid_until > clock_timestamp()
+      AND approved_original.valid_from <= clock_timestamp()
+      AND approved_original.valid_until > clock_timestamp()
       AND NEW.condominium_id = app.current_condominium_id()
       AND NEW.created_by_user_id = app.current_user_id();
   IF v_allowed IS DISTINCT FROM true THEN
