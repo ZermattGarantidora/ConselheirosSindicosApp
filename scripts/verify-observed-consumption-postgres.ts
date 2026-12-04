@@ -352,7 +352,7 @@ try {
   });
   phase = "authorization_before_replay";
   await database.query(
-    "UPDATE app.memberships SET status='revoked' WHERE user_id=$1 AND condominium_id=$2",
+    "UPDATE app.memberships SET status='revoked',revoked_at=clock_timestamp() WHERE user_id=$1 AND condominium_id=$2",
     [userId, condominiumId]
   );
   await assert.rejects(
@@ -364,7 +364,7 @@ try {
   );
   assert.equal(calls, 2);
   await database.query(
-    "UPDATE app.memberships SET status='active' WHERE user_id=$1 AND condominium_id=$2",
+    "UPDATE app.memberships SET status='active',revoked_at=NULL WHERE user_id=$1 AND condominium_id=$2",
     [userId, condominiumId]
   );
   await assert.rejects(
