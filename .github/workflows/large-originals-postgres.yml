@@ -1,0 +1,63 @@
+name: Large originals - guarded synthetic SQL
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/large-originals-postgres.yml
+      - infrastructure/database/*.sql
+      - infrastructure/database/prepared/051_controlled_large_originals.sql
+      - tests/sql/large-original-admission.sql
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Review completed; use only the fresh synthetic CI service
+        required: true
+        type: choice
+        options: [synthetic-only]
+
+permissions:
+  contents: read
+
+jobs:
+  controlled-originals:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'synthetic-only')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: synthetic-local-only
+      PGDATABASE: alvitra_large_synthetic_ci
+      PGOPTIONS: -c alvitra.synthetic_confirmation=synthetic-ci-only
+      LARGE_ORIGINALS_SQL_CONFIRMATION: synthetic-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create the disposable synthetic database
+        run: |
+          test "$LARGE_ORIGINALS_SQL_CONFIRMATION" = 'synthetic-ci-only'
+          createdb "$PGDATABASE"
+          psql -v ON_ERROR_STOP=1 -c 'CREATE TABLE public.large_original_test_guard (synthetic boolean PRIMARY KEY CHECK (synthetic)); INSERT INTO public.large_original_test_guard VALUES (true);'
+      - name: Apply roles and migrations only inside the fresh CI service
+        run: |
+          psql -v ON_ERROR_STOP=1 -f infrastructure/docker/init/001-runtime-role.sql
+          for migration in infrastructure/database/*.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -f infrastructure/database/prepared/051_controlled_large_originals.sql
+      - name: Verify admission, isolation and disabling without deleting originals
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/large-original-admission.sql

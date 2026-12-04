@@ -841,6 +841,7 @@ Verificação sintética:
 pnpm run test:document-preview
 pnpm run test:document-preview:conversion
 pnpm run test:document-preview:browser
+pnpm run test:documents:bounded
 ```
 
 O segundo comando requer o renderizador provisionado. O terceiro recebe o módulo Playwright
@@ -1326,3 +1327,121 @@ Roteiro, matriz e limites em `docs/reviews/2026-12-03-synthetic-renewal-ci-prepa
 `pnpm run test:pilot:renewal:local` testa a correção de autorização após dispatch do
 executor v1 e suas regressões, somente sintéticos e sem SQL/provedor. Revogação ou
 expiração nessa espera impede o callback e conserva uncertain/compromisso, sem refund.
+
+
+## Preparação de originais grandes (Spec 086)
+
+`pnpm run test:documents:bounded` verifica admissão em blocos de até 1 MiB, integridade,
+extração por intervalos e checkpoint OCR por página, com cobertura exclusiva por processo.
+Usa somente arquivos sintéticos temporários e mocks de OCR/consumo; não lê .env nem chama IA ou banco.
+O limite público continua 25 MiB. O adaptador local não é ligado no startup publicado.
+
+A prova local dos cinco fictícios inclui o original de 130.158.750 bytes/399 páginas,
+com hash idêntico e 287 páginas ainda sem OCR. O parser pode reter todos os intervalos;
+limitar buffers não comprova heap/RSS <=512 MiB. Persistência durável, upload/cliente resumíveis,
+worker/renderer, orçamento/manifesto OCR atual e qualidade real permanecem pendentes.
+Veja ADR 0059 e `docs/reviews/2026-12-03-bounded-originals.md`.
+
+
+## Integração controlada do original grande (Spec 086)
+
+pnpm run test:documents:large-api executa unidades com cobertura exclusiva por processo
+e a aplicação Fastify real por fixture, serialmente, sem .env, banco ou IA externa. O foco
+não substitui a cobertura unitária global, o navegador, SQL/RLS ou HTTP do destino.
+O cliente usa File binário, capacidade autenticada com TTL de 30 s e requestID capturado;
+recibo somente de leitura reconcilia resultado indeterminado e novo File precisa confirmar
+fingerprint no POST com o mesmo ID. Nenhuma nova chave surge silenciosamente após perda de ACK.
+
+O default continua 25 MiB; a opção positiva só existe por injeção explícita, com política privada,
+SHA/bytes aprovados e controles de replay compatíveis. Não há flag/startup publicado positivo.
+Uma admissão por processo, sem fila, staging privado de até 160 MiB/120 s e revalidação antes do
+bytea preservam o storage existente. Worker persistente continua separado e serial.
+Staging órfão é quarentena: investigar/limpar por roteiro revisado, sem apagar arquivos alheios.
+
+051 está somente em infrastructure/database/prepared/ e não entra nos migradores automáticos.
+O workflow SQL sintético está preparado para PR do mesmo repo ou dispatch confirmado,
+com serviço efêmero, marker e sem segredos; não foi executado nesta rodada local.
+Gate SQL/RLS/restore, HTTP real, memória/instância do destino e revisão continuam impeditivos
+para configurar grandes. OCR real das 287 páginas e conferência financeira também permanecem.
+Resultados/reprodução em docs/reviews/2026-12-03-large-document-api.md. Não é entrega publicada.
+
+`pnpm run test:documents:large:browser` executa a UI React real em Chromium com HTTP stubs
+sintéticos explícitos pelo harness existente, sem servidor/socket, SQL ou IA. Exige
+`ALVITRA_TEST_PLAYWRIGHT_MODULE` apontando ao Playwright já instalado e aceita
+`ALVITRA_TEST_CHROMIUM_EXECUTABLE` para o navegador existente; não instala ferramentas.
+Usa File de mais de25MiB pelo input real, verifica default/capacidade expirada, ordem de
+seleção, POST binário sem leitura integral no cliente, ACK ambíguo/receipt, needs_review sem
+pergunta e cancelamento. Evidências ficam em `.local/large-upload-browser/browser-<pid>/`;
+somente screenshots/result.json entram no artifact CI. HTTP stubs não comprovam o servidor,
+materialização bytea, rede/proxy, SQL/RLS ou OCR e não substituem os gates da Spec086.
+
+### Consumo USD observável preparado, sem ativação real
+
+`pnpm run test:pilot:budget:observe` testa a fatia injetável da ADR 0061 com sintéticos/mocks,
+um worker, `envDir:false` e cobertura própria. Namespace `real-usd`/modo `observe` dispensa
+teto financeiro agregado, preserva quotas técnicas, recibos e identidade global entre o
+legado e USD. Custos máximos/conservadores não são fatura do provedor; a cobrança observada
+permanece ausente. O núcleo conserva os limites técnicos de capacidade descritos na ADR.
+Startup v1, caps BRL e políticas/exemplos publicados permanecem; não há novo caminho de
+ativação por variável. Política real continua não aprovada e dados reais negados.
+
+A migration `infrastructure/database/prepared/052_observed_consumption_usd.sql` e
+`scripts/verify-observed-consumption-postgres.ts` estão preparados,
+**sem execução SQL**. A prova de persistência ainda bloqueia a entrega operacional.
+O roteiro exige `OBSERVED_CONSUMPTION_SQL_CONFIRMATION=synthetic-local-only` e
+`OBSERVED_CONSUMPTION_SQL_ADMIN_URL` de `/postgres` em `127.0.0.1`, usuário `postgres`, sem
+query string. Somente após autorização explícita para PostgreSQL local descartável:
+
+```powershell
+pnpm run test:pilot:budget:observe:postgres --confirm-synthetic-local
+```
+
+Cria banco novo aleatório `alvitra_observe_<uuid>`, marca finalidade sintética, registra
+hashes de migrations e o mantém em quarentena; não usa banco existente ou `.env`.
+`.github/workflows/observed-consumption.yml` prepara o mesmo ensaio em serviço pgvector
+efêmero PostgreSQL 17, por PR interna para main filtrada aos arquivos do consumo ou
+disparo manual com confirmação. Head de fork é negado, permissões são `contents:read`,
+checkout não persiste credenciais e não há secrets/banco externo. Não há trigger push.
+Publicar esses caminhos pode executar SQL sintético e exige autorização específica.
+O subdiretório `prepared` fica fora da descoberta do migrador normal e dos gates existentes;
+somente o roteiro guardado copia 052 para sua lista de migrations no banco novo do ensaio.
+Não disparar o roteiro/workflow implicitamente. Review, SQL/isolamento, gates globais/CI e
+política/manifestações reais aprovadas antecedem qualquer rollout. Estado em
+`docs/reviews/2026-12-03-observed-consumption.md`.
+
+A candidata de consumo sobre main `a0d2ab44` preserva PRs38/39, incluindo a guarda v1
+e o gate de renovação. É preparação local, sem publicação/SQL ou política real positiva.
+O roteiro isolado de 052 não inclui a 051 preparada; a prova conjunta futura exige
+001–050→051→052, com autorização e recibos próprios. Relatório e limites da composição
+em `docs/reviews/2026-12-03-observed-consumption-main39.md`.
+
+
+## Gate conjunto de documentos e consumo - preparação
+
+Comando puro, sem banco ou processos externos:
+
+    pnpm run test:documents:consumption:guards
+
+O comando PostgreSQL guardado é separado:
+
+    pnpm run test:documents:consumption:postgres --confirm-synthetic-local
+
+Exige OBSERVED_CONSUMPTION_SQL_CONFIRMATION=synthetic-local-only,
+LARGE_ORIGINALS_SQL_CONFIRMATION=synthetic-ci-only,
+COMBINED_DOCUMENT_CONSUMPTION_SQL_CONFIRMATION=synthetic-combined-ci-only e URL explícita
+OBSERVED_CONSUMPTION_SQL_ADMIN_URL, somente postgres em 127.0.0.1/postgres. Não carrega .env.
+Não executar implicitamente: até o envio/CI dos workflows preparados requer autorização própria.
+
+No modo conjunto, validar PostgreSQL 17 antes de CREATE de banco novo e marcado; banco já
+existente faz falhar sem conectar ao destino. Aplicar 001–050,051 prepared e seus casos,
+052 prepared e os casos de consumo e repetir SOMENTE os testes/invariantes 051 após 052.
+A suíte documental termina ROLLBACK; não reaplica DDL 051, não usa TRUNCATE nem reinicia
+recibos/cercas. Lista explícita de 13 ledgers (6antes 052) e fingerprints/contagens provam
+preservação, incluindo observed_operation_receipts. Inventário/hashes/fases vão ao recibo
+sintético em .local/observed-consumption/. O banco local fica em quarentena; o serviço CI é efêmero.
+
+O workflow observed-consumption.yml usa pgvector/PostgreSQL 17, contents:read,
+checkout sem credenciais e nenhum secret. PR de head do próprio repo filtrada aos caminhos
+ou dispatch confirmado podem dispará-lo. Os workflows isolados permanecem independentes;
+passar isoladamente não comprova composição. Nenhum desses ensaios configura a política,
+ativa IA/startup, renova manifesto ou aprova rollout/dados reais.

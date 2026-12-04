@@ -42,6 +42,15 @@ import {
   type SavedChat
 } from "./chat-session.js";
 import { requestDocumentUploadWithAuthorizationRecovery } from "./document-upload-request.js";
+import {
+  createLargeDocumentUploadSession,
+  loadDocumentUploadCapabilities
+} from "./large-document-upload.js";
+import {
+  largePdfUploadTimeoutMs,
+  standardPdfUploadBytes,
+  type DocumentUploadCapabilities
+} from "../shared/large-document-upload.js";
 import { sendDocumentMessage, waitForDocumentProcessing } from "./document-processing-request.js";
 import { readQuestionResponse } from "./question-response.js";
 import { DocumentDraftComposer } from "./DocumentDraftComposer.js";
@@ -50,6 +59,7 @@ import { AudioMinutesComposer } from "./AudioMinutesComposer.js";
 import type { DocumentDraft } from "../shared/document-draft.js";
 import {
   chatFileMediaType,
+  documentSelectionKey,
   selectDocumentFiles,
   sendDocumentBatch
 } from "./document-upload-batch.js";
@@ -457,6 +467,10 @@ export function App() {
   const [timelineRevision, setTimelineRevision] = useState(0);
   const [timelineError, setTimelineError] = useState("");
   const pendingReceipts = useRef(new Map<string, string>());
+  const [largeDocumentUploads] = useState(() => createLargeDocumentUploadSession());
+  const documentUploadCancellation = useRef<AbortController | undefined>(undefined);
+  const [documentSelectionPending, setDocumentSelectionPending] = useState(0);
+  const documentSelectionIntents = useRef({ latest: 0, files: new Map<string, number>() });
   const setupSession = useRef<string | undefined>(undefined);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -478,6 +492,10 @@ export function App() {
     }>
   >();
   const [setupStage, setSetupStage] = useState<SetupStage>("manager_name");
+  const [setupNavigationMode, setSetupNavigationMode] = useState<"setup" | "existing-conversation">(
+    "setup"
+  );
+  const setupInProgress = setupStage !== "complete" && setupNavigationMode === "setup";
   const [setupMessages, setSetupMessages] = useState<readonly SetupMessage[]>([]);
   const [setupChatId, setSetupChatId] = useState<string>();
   const [setupCondominiumTotal, setSetupCondominiumTotal] = useState(0);
@@ -552,7 +570,7 @@ export function App() {
   const activeChat = chats.find((chat) => chat.id === activeChatId);
   const visibleSetupMessages = getChatSetupMessages(
     setupMessages,
-    setupStage === "complete",
+    !setupInProgress,
     setupChatId,
     activeChatId
   );
@@ -572,7 +590,9 @@ export function App() {
   const documentsError =
     documentCatalog?.condominiumId === context?.condominiumId ? (documentCatalog?.error ?? "") : "";
   const identityHeadersKey = JSON.stringify(requestHeaders(authMode, developmentIdentity));
-  const timelineScope = `${identityHeadersKey}:${context?.condominiumId ?? ""}:${activeChatId ?? ""}`;
+  const timelineScope = setupInProgress
+    ? `${identityHeadersKey}:setup:${setupSession.current ?? ""}`
+    : `${identityHeadersKey}:${context?.condominiumId ?? ""}:${activeChatId ?? ""}`;
   const currentTimeline = timeline?.scope === timelineScope ? timeline : undefined;
   const canonicalMessages = currentTimeline?.entries.flatMap((entry) => entry.messages) ?? [];
   function feedbackFor(messageId: string) {
@@ -622,7 +642,7 @@ export function App() {
     if (
       context &&
       activeChatId &&
-      setupStage === "complete" &&
+      !setupInProgress &&
       !creation &&
       (!setup ||
         !["welcome", "create_another"].includes(
@@ -634,8 +654,19 @@ export function App() {
       if (!headers.has("x-conversation-chat-id"))
         headers.set("x-conversation-chat-id", activeChatId);
     }
-    const binary =
-      init?.body instanceof Blob
+    const largeBinaryUpload =
+      /\/documents$/.test(url) &&
+      init?.body instanceof Blob &&
+      init.body.size > standardPdfUploadBytes;
+    const operationId = largeBinaryUpload ? headers.get("x-conversation-request-id") : null;
+    if (
+      largeBinaryUpload &&
+      (!operationId || headers.get("x-document-size") !== String((init!.body as Blob).size))
+    )
+      throw new Error("O envio grande precisa conservar a identidade e o tamanho da operação.");
+    const binary = largeBinaryUpload
+      ? undefined
+      : init?.body instanceof Blob
         ? await init.body.arrayBuffer()
         : init?.body instanceof ArrayBuffer
           ? init.body
@@ -643,13 +674,15 @@ export function App() {
             ? new Uint8Array(init.body.buffer, init.body.byteOffset, init.body.byteLength).slice()
                 .buffer
             : undefined;
-    const bodyKey = binary
-      ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", binary)))
-          .map((value) => value.toString(16).padStart(2, "0"))
-          .join("")
-      : String(init?.body ?? "");
+    const bodyKey =
+      operationId ??
+      (binary
+        ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", binary)))
+            .map((value) => value.toString(16).padStart(2, "0"))
+            .join("")
+        : String(init?.body ?? ""));
     const key = `${timelineScope}:${url}:${headers.get("x-document-title") ?? ""}:${bodyKey}`;
-    const receipt = pendingReceipts.current.get(key) ?? crypto.randomUUID();
+    const receipt = operationId ?? pendingReceipts.current.get(key) ?? crypto.randomUUID();
     pendingReceipts.current.set(key, receipt);
     headers.set("x-conversation-request-id", receipt);
     const response = await fetch(input, { ...init, headers });
@@ -725,7 +758,7 @@ export function App() {
     if (!entered || authMode === undefined || busy || chatDocumentUploading) return;
     const controller = new AbortController();
     const scope =
-      setupStage === "complete" && context && activeChatId
+      !setupInProgress && context && activeChatId
         ? { condominiumId: context.condominiumId, chatId: activeChatId }
         : undefined;
     setTimelineError("");
@@ -755,6 +788,7 @@ export function App() {
     context?.condominiumId,
     activeChatId,
     setupStage,
+    setupInProgress,
     timelineRevision,
     busy,
     chatDocumentUploading
@@ -767,7 +801,7 @@ export function App() {
       const page = await loadTimeline(
         fetch,
         requestHeaders(authMode, developmentIdentity),
-        setupStage === "complete" && context && activeChatId
+        !setupInProgress && context && activeChatId
           ? { condominiumId: context.condominiumId, chatId: activeChatId }
           : undefined,
         currentTimeline.nextCursor
@@ -789,10 +823,10 @@ export function App() {
     authMode === undefined ||
     busy ||
     chatDocumentUploading ||
-    (offlineDemo && setupStage !== "complete") ||
+    (offlineDemo && setupInProgress) ||
     runtimePending ||
     entryPending ||
-    (setupStage === "complete" && context === undefined);
+    (!setupInProgress && context === undefined);
   const composerOverlayOpen =
     sidebarOpen ||
     accountMenuOpen ||
@@ -996,6 +1030,8 @@ export function App() {
     setPendingCondominiumConfirmations([]);
     setDocumentConversationMessages([]);
     setPendingChatDocuments([]);
+    setDocumentSelectionPending(0);
+    documentSelectionIntents.current.files.clear();
     setChatDocumentMessage("");
   }, [context?.condominiumId, activeChatId]);
 
@@ -1067,8 +1103,8 @@ export function App() {
   const serviceLabel = useMemo(() => {
     if (runtimePending) return "Preparando a conversa";
     if (entryPending) return "Entrando na conversa";
-    if (setupStage === "manager_name") return "Conhecendo você";
-    if (setupStage !== "complete") {
+    if (setupInProgress && setupStage === "manager_name") return "Conhecendo você";
+    if (setupInProgress) {
       return setupCondominiumTotal === 1
         ? "Configurando seu condomínio"
         : "Configurando seus condomínios";
@@ -1077,7 +1113,15 @@ export function App() {
     if (aiProvider === "codex") return "Online · seu plano Codex";
     if (aiProvider === "openai") return "Online · memória documental ativa";
     return "Online · memória documental local";
-  }, [aiProvider, context, entryPending, runtimePending, setupCondominiumTotal, setupStage]);
+  }, [
+    aiProvider,
+    context,
+    entryPending,
+    runtimePending,
+    setupCondominiumTotal,
+    setupStage,
+    setupInProgress
+  ]);
 
   async function enterConversation(selectedIdentity: DevelopmentIdentity): Promise<void> {
     if (authMode === undefined || runtimePending || entryPending) return;
@@ -1086,6 +1130,7 @@ export function App() {
     setConversationError("");
     setDevelopmentIdentity(selectedIdentity);
     setSetupManagerName("");
+    setSetupNavigationMode("setup");
     const savedProfile =
       authMode === "development"
         ? loadDevelopmentSetupProfile(
@@ -1278,9 +1323,15 @@ export function App() {
   }
 
   async function switchCondominium(item: CondominiumListItem): Promise<void> {
-    if (authMode === undefined || busy || chatDocumentUploading || setupStage !== "complete")
+    if (
+      authMode === undefined ||
+      busy ||
+      entryPending ||
+      condominiumsPending ||
+      chatDocumentUploading
+    )
       return;
-    if (item.condominiumId === context?.condominiumId) {
+    if (!setupInProgress && item.condominiumId === context?.condominiumId) {
       setSidebarCondominiumId(item.condominiumId);
       return;
     }
@@ -1309,7 +1360,8 @@ export function App() {
       setChats(session.chats);
       setActiveChatId(session.activeChatId);
       setSidebarCondominiumId(authorizedContext.condominiumId);
-      setSetupMessages([]);
+      setSetupNavigationMode("existing-conversation");
+      if (setupStage === "complete") setSetupMessages([]);
       setSetupChatId(undefined);
       setQuestion("");
       setConversationError("");
@@ -1391,6 +1443,7 @@ export function App() {
     setSetupCondominiumIndex(recovered.index);
     setSetupMessages(entries.flatMap((entry) => entry.messages));
     setSetupStage(recovered.stage);
+    setSetupNavigationMode("setup");
     const condominiumId =
       recovered.createdContext?.condominiumId ??
       (recovered.stage === "complete" ? existingContext?.condominiumId : undefined);
@@ -1444,7 +1497,7 @@ export function App() {
   }
 
   async function requestSetupTurn(message: string): Promise<SetupTurnResponse> {
-    if (authMode === undefined || setupStage === "complete")
+    if (authMode === undefined || !setupInProgress)
       throw new Error("A conversa ainda não está disponível.");
     const response = await conversationFetch("/v1/chat/setup-turn", {
       method: "POST",
@@ -1471,24 +1524,53 @@ export function App() {
   }
 
   async function startCondominiumConversation(): Promise<void> {
+    if (
+      authMode === undefined ||
+      busy ||
+      entryPending ||
+      condominiumsPending ||
+      chatDocumentUploading
+    )
+      return;
+    if (setupStage !== "complete") {
+      preserveActiveTurn();
+      setContext(undefined);
+      setChats([]);
+      setActiveChatId(undefined);
+      setSetupChatId(undefined);
+      setSidebarCondominiumId(undefined);
+      setSetupNavigationMode("setup");
+      setAccountMenuOpen(false);
+      setSidebarOpen(false);
+      setQuestion("");
+      setAttachmentMenuOpen(false);
+      setConversationError("");
+      return;
+    }
+    setSetupNavigationMode("setup");
     setAccountMenuOpen(false);
     setSidebarOpen(false);
     setConversationError("");
-    const message = await requestSetupMessage({ stage: "create_another" }).catch(
-      (error: unknown) => {
-        setConversationError(
-          error instanceof Error ? error.message : "A Alvitra está indisponível no momento."
-        );
-        return undefined;
-      }
-    );
-    if (message === undefined) return;
-    setSetupCondominiumTotal(1);
-    setSetupCondominiumIndex(1);
-    setSetupCondominiumName("");
-    setSetupStage("condominium_name");
-    appendSetupMessage("assistant", message);
-    setQuestion("");
+    setBusy(true);
+    try {
+      const message = await requestSetupMessage({ stage: "create_another" }).catch(
+        (error: unknown) => {
+          setConversationError(
+            error instanceof Error ? error.message : "A Alvitra está indisponível no momento."
+          );
+          return undefined;
+        }
+      );
+      if (message === undefined) return;
+      setSetupCondominiumTotal(1);
+      setSetupCondominiumIndex(1);
+      setSetupCondominiumName("");
+      setSetupStage("condominium_name");
+      appendSetupMessage("assistant", message);
+      setQuestion("");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function appendSetupMessage(role: SetupMessage["role"], text: string): void {
@@ -1620,10 +1702,60 @@ export function App() {
   }
 
   function selectChatDocuments(files: readonly File[]): void {
-    const selection = selectDocumentFiles(pendingChatDocuments, files);
-    setPendingChatDocuments(selection.files);
-    setChatDocumentMessage(selection.errors.join(" "));
-    setChatDocumentMessageIsError(selection.errors.length > 0);
+    const scope = documentConversationScope.current;
+    const intent = ++documentSelectionIntents.current.latest;
+    for (const file of files)
+      documentSelectionIntents.current.files.set(documentSelectionKey(file), intent);
+    const uploadScope =
+      context && developmentIdentity
+        ? { condominiumId: context.condominiumId, userId: developmentIdentity.userId }
+        : undefined;
+    const applySelection = (capabilities?: DocumentUploadCapabilities) => {
+      if (scope !== documentConversationScope.current) return;
+      const latestFiles = () =>
+        scope === documentConversationScope.current
+          ? files.filter(
+              (file) =>
+                documentSelectionIntents.current.files.get(documentSelectionKey(file)) === intent
+            )
+          : [];
+      const options =
+        uploadScope === undefined
+          ? undefined
+          : {
+              scope: uploadScope,
+              ...(capabilities === undefined ? {} : { capabilities })
+            };
+      const selection = selectDocumentFiles([], latestFiles(), options);
+      setPendingChatDocuments(
+        (current) => selectDocumentFiles(current, latestFiles(), options).files
+      );
+      if (intent === documentSelectionIntents.current.latest) {
+        setChatDocumentMessage(selection.errors.join(" "));
+        setChatDocumentMessageIsError(selection.errors.length > 0);
+      }
+    };
+    if (
+      uploadScope === undefined ||
+      !files.some(
+        (file) =>
+          chatFileMediaType(file) === "application/pdf" && file.size > standardPdfUploadBytes
+      )
+    ) {
+      applySelection();
+      return;
+    }
+    setDocumentSelectionPending((count) => count + 1);
+    void loadDocumentUploadCapabilities(fetch, {
+      scope: uploadScope,
+      headers: requestHeaders(authMode, developmentIdentity),
+      signal: AbortSignal.timeout(15_000)
+    })
+      .then(applySelection)
+      .finally(() => {
+        if (scope === documentConversationScope.current)
+          setDocumentSelectionPending((count) => Math.max(0, count - 1));
+      });
   }
 
   function chooseAttachment(kind: AttachmentKind): void {
@@ -1726,6 +1858,8 @@ export function App() {
       submittedQuestion === message &&
       documentUploadProgress.some((item) => item.document !== undefined && item.phase !== "ready");
     const items = files.map((file) => ({ id: crypto.randomUUID(), file }));
+    const cancellation = new AbortController();
+    documentUploadCancellation.current = cancellation;
     const updateProgress = (id: string, patch: Partial<DocumentUploadProgress>) => {
       if (!isCurrent()) return;
       setDocumentUploadProgress((current) =>
@@ -1747,19 +1881,28 @@ export function App() {
       const chatId = await ensureActiveChatSaved(buildConversationTitle(message || files[0]!.name));
       const batchResponse = createDocumentBatchResponse<DocumentToView>({
         keys: items.map((item) => item.id),
-        isCurrent,
+        isCurrent: () => isCurrent() && !cancellation.signal.aborted,
         respond: async (documents) => {
           if (message !== "" && !uploadNotice) return;
           try {
-            const summary = await requestDocumentBatchSummary(conversationFetch, {
-              onOriginalImprovementStatus: (message) => {
-                if (isCurrent()) setConversationError(message);
-              },
-              condominiumId: context.condominiumId,
-              documentVersionIds: documents.map((document) => document.documentVersionId),
-              ...(uploadNotice ? { message } : {}),
-              headers: requestHeaders(authMode, developmentIdentity)
-            });
+            const summary = await requestDocumentBatchSummary(
+              (url, init) =>
+                conversationFetch(url, {
+                  ...init,
+                  signal: init?.signal
+                    ? AbortSignal.any([init.signal, cancellation.signal])
+                    : cancellation.signal
+                }),
+              {
+                onOriginalImprovementStatus: (message) => {
+                  if (isCurrent()) setConversationError(message);
+                },
+                condominiumId: context.condominiumId,
+                documentVersionIds: documents.map((document) => document.documentVersionId),
+                ...(uploadNotice ? { message } : {}),
+                headers: requestHeaders(authMode, developmentIdentity)
+              }
+            );
             if (!isCurrent()) return;
             if (uploadNotice) setQuestion((current) => (current.trim() === message ? "" : current));
             setDocumentConversationMessages((current) => [
@@ -1781,7 +1924,7 @@ export function App() {
       const allReady = await sendDocumentBatch({
         documents: items,
         message: blockedByEarlierFiles ? "" : message,
-        isCurrent,
+        isCurrent: () => isCurrent() && !cancellation.signal.aborted,
         process: async ({ id, file }) => {
           const mediaType = chatFileMediaType(file);
           if (mediaType === undefined) return false;
@@ -1789,25 +1932,47 @@ export function App() {
           let ready = false;
           updateProgress(id, { phase: "uploading" });
           try {
+            cancellation.signal.throwIfAborted();
             await sendDocumentMessage({
               message: "",
               receive: async () => {
-                const response = await requestDocumentUploadWithAuthorizationRecovery(
-                  conversationFetch,
-                  {
-                    chatId,
-                    condominiumId: context.condominiumId,
-                    content: file,
-                    title: file.name,
-                    documentType: inferDocumentType(file.name),
-                    mediaType,
-                    authMode,
-                    signal: AbortSignal.timeout(60_000),
-                    ...(developmentIdentity === undefined
-                      ? {}
-                      : { developmentUserId: developmentIdentity.userId })
-                  }
-                );
+                const largePdf =
+                  mediaType === "application/pdf" && file.size > standardPdfUploadBytes;
+                const uploadSignal = AbortSignal.any([
+                  cancellation.signal,
+                  AbortSignal.timeout(largePdf ? largePdfUploadTimeoutMs : 60_000)
+                ]);
+                if (largePdf && developmentIdentity === undefined)
+                  throw new Error("Não foi possível confirmar a conta para enviar este arquivo.");
+                const response = largePdf
+                  ? await largeDocumentUploads.send(conversationFetch, {
+                      scope: {
+                        userId: developmentIdentity!.userId,
+                        condominiumId: context.condominiumId,
+                        chatId
+                      },
+                      file,
+                      title: file.name,
+                      documentType: inferDocumentType(file.name),
+                      authMode,
+                      ...(developmentIdentity === undefined
+                        ? {}
+                        : { developmentUserId: developmentIdentity.userId }),
+                      signal: uploadSignal
+                    })
+                  : await requestDocumentUploadWithAuthorizationRecovery(conversationFetch, {
+                      chatId,
+                      condominiumId: context.condominiumId,
+                      content: file,
+                      title: file.name,
+                      documentType: inferDocumentType(file.name),
+                      mediaType,
+                      authMode,
+                      signal: uploadSignal,
+                      ...(developmentIdentity === undefined
+                        ? {}
+                        : { developmentUserId: developmentIdentity.userId })
+                    });
                 if (!response.ok)
                   throw new Error(
                     await readMessage(response, "Não foi possível receber o documento.")
@@ -1846,7 +2011,7 @@ export function App() {
                   condominiumId: context.condominiumId,
                   documentVersionId: versionId,
                   headers: requestHeaders(authMode, developmentIdentity),
-                  signal: AbortSignal.timeout(60_000)
+                  signal: AbortSignal.any([cancellation.signal, AbortSignal.timeout(60_000)])
                 });
                 if (!isCurrent()) throw new Error("A conversa mudou.");
                 ready = status === "ready";
@@ -1892,7 +2057,9 @@ export function App() {
                   error.name !== "TimeoutError" &&
                   error.name !== "AbortError"
                     ? error.message
-                    : "A espera excedeu o limite. Confira o estado em Documentos antes de tentar novamente."
+                    : cancellation.signal.aborted
+                      ? "Envio ou acompanhamento interrompido. O documento pode ter sido recebido. Confira o estado antes de tentar novamente."
+                      : "A espera excedeu o limite. Confira o estado em Documentos antes de tentar novamente."
               });
             }
             return false;
@@ -1922,6 +2089,20 @@ export function App() {
       setChatDocumentMessageIsError(true);
       setQuestion((current) => (current === "" ? message : current));
     } finally {
+      if (documentUploadCancellation.current === cancellation)
+        documentUploadCancellation.current = undefined;
+      if (isCurrent() && cancellation.signal.aborted)
+        setDocumentUploadProgress((current) =>
+          current.map((item) =>
+            items.some(({ id }) => id === item.id) && item.phase === "queued"
+              ? {
+                  ...item,
+                  phase: "failed",
+                  error: "Envio interrompido antes de iniciar este arquivo."
+                }
+              : item
+          )
+        );
       if (isCurrent()) setChatDocumentUploading(false);
     }
   }
@@ -2260,8 +2441,10 @@ export function App() {
         )
       );
       setActiveChatId(chat.id);
-      setSetupMessages([{ id: crypto.randomUUID(), role: "assistant", text: greeting }]);
-      setSetupChatId(chat.id);
+      if (setupStage === "complete") {
+        setSetupMessages([{ id: crypto.randomUUID(), role: "assistant", text: greeting }]);
+        setSetupChatId(chat.id);
+      }
       setQuestion("");
       setAttachmentMenuOpen(false);
       setSidebarOpen(false);
@@ -2365,7 +2548,8 @@ export function App() {
   }
 
   function sendComposer(): void {
-    if (composerSending.current || busy || chatDocumentUploading) return;
+    if (composerSending.current || busy || chatDocumentUploading || documentSelectionPending > 0)
+      return;
     composerSending.current = true;
     const finish = () => {
       composerSending.current = false;
@@ -2387,7 +2571,7 @@ export function App() {
       void sending.finally(finish);
       return;
     }
-    if (setupStage !== "complete") {
+    if (setupInProgress) {
       void advanceSetup(question).finally(finish);
       return;
     }
@@ -2400,6 +2584,7 @@ export function App() {
     if (
       !busy &&
       !chatDocumentUploading &&
+      documentSelectionPending === 0 &&
       (question.trim().length > 0 || pendingChatDocuments.length > 0)
     )
       sendComposer();
@@ -2674,9 +2859,7 @@ export function App() {
                     <button
                       className="library-expand-button"
                       type="button"
-                      disabled={
-                        setupStage !== "complete" || entryPending || busy || chatDocumentUploading
-                      }
+                      disabled={setupInProgress || entryPending || busy || chatDocumentUploading}
                       onClick={() => void openDocumentComposer()}
                     >
                       Criar e revisar documentos <span aria-hidden="true">›</span>
@@ -2769,12 +2952,7 @@ export function App() {
                   type="button"
                   className={`condominium-directory-item${isSelected ? " is-selected" : ""}`}
                   key={item.condominiumId}
-                  disabled={
-                    condominiumsPending ||
-                    busy ||
-                    chatDocumentUploading ||
-                    setupStage !== "complete"
-                  }
+                  disabled={condominiumsPending || busy || chatDocumentUploading || entryPending}
                   onClick={() => void switchCondominium(item)}
                   aria-current={isSelected ? "true" : undefined}
                 >
@@ -2808,10 +2986,18 @@ export function App() {
             <button
               className="start-condominium-chat"
               type="button"
-              disabled={busy || chatDocumentUploading || setupStage !== "complete"}
+              disabled={
+                busy ||
+                entryPending ||
+                condominiumsPending ||
+                chatDocumentUploading ||
+                setupInProgress
+              }
               onClick={() => void startCondominiumConversation()}
             >
-              + Adicionar condomínio pela conversa
+              {setupStage !== "complete"
+                ? "Continuar configuração pela conversa"
+                : "+ Adicionar condomínio pela conversa"}
             </button>
           </div>
         ) : sidebarCondominiumId === context?.condominiumId ? (
@@ -2829,9 +3015,7 @@ export function App() {
               className="new-chat-button"
               type="button"
               onClick={() => void createChat()}
-              disabled={
-                setupStage !== "complete" || context === undefined || busy || chatDocumentUploading
-              }
+              disabled={setupInProgress || context === undefined || busy || chatDocumentUploading}
             >
               + Nova conversa
             </button>
@@ -3011,7 +3195,7 @@ export function App() {
               </div>
             ))}
 
-          {setupStage === "complete"
+          {!setupInProgress
             ? conversationHistory
                 .filter(
                   (entry) =>
@@ -3051,6 +3235,15 @@ export function App() {
             recordedDocuments={[...canonicalUploads.values()]}
             onOpen={setViewedDocument}
           />
+          {chatDocumentUploading && documentUploadCancellation.current !== undefined ? (
+            <button
+              type="button"
+              className="document-review-button"
+              onClick={() => documentUploadCancellation.current?.abort()}
+            >
+              Cancelar envio ou acompanhamento
+            </button>
+          ) : null}
 
           {chatDocumentMessageIsError && chatDocumentMessage !== "" ? (
             <p className="interface-status" role="alert">
@@ -3252,13 +3445,18 @@ export function App() {
               setPendingChatDocuments((current) => current.filter((pending) => pending !== file))
             }
           />
+          {documentSelectionPending > 0 ? (
+            <small className="interface-status" role="status">
+              Conferindo o limite autorizado do arquivo...
+            </small>
+          ) : null}
           <div className="composer-row">
             <input
               ref={chatDocumentInput}
               className="visually-hidden"
               type="file"
               multiple
-              disabled={!canUpload || setupStage !== "complete" || busy || chatDocumentUploading}
+              disabled={!canUpload || setupInProgress || busy || chatDocumentUploading}
               accept={
                 attachmentPickerKind === "document"
                   ? "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
@@ -3278,7 +3476,7 @@ export function App() {
                 title="Adicionar documento ou foto"
                 aria-expanded={attachmentMenuOpen}
                 aria-controls="attachment-menu"
-                disabled={!canUpload || setupStage !== "complete" || busy || chatDocumentUploading}
+                disabled={!canUpload || setupInProgress || busy || chatDocumentUploading}
                 onClick={() => setAttachmentMenuOpen((current) => !current)}
               >
                 <PlusIcon />
@@ -3300,7 +3498,7 @@ export function App() {
                   <button
                     type="button"
                     role="menuitem"
-                    disabled={!context || !activeChatId || setupStage !== "complete"}
+                    disabled={!context || !activeChatId || setupInProgress}
                     onClick={() => {
                       setAudioComposerScope(timelineScope);
                       setAttachmentMenuOpen(false);
@@ -3318,15 +3516,17 @@ export function App() {
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={handleComposerKeyDown}
               placeholder={
-                setupStage === "manager_name"
-                  ? "Digite como prefere ser chamado(a)..."
-                  : setupStage === "condominium_count"
-                    ? "Digite quantos condomínios você administra..."
-                    : setupStage === "condominium_name"
-                      ? "Digite o nome do condomínio..."
-                      : setupStage === "unit_count"
-                        ? "Digite a quantidade de apartamentos..."
-                        : "Converse com a Alvitra..."
+                !setupInProgress
+                  ? "Converse com a Alvitra..."
+                  : setupStage === "manager_name"
+                    ? "Digite como prefere ser chamado(a)..."
+                    : setupStage === "condominium_count"
+                      ? "Digite quantos condomínios você administra..."
+                      : setupStage === "condominium_name"
+                        ? "Digite o nome do condomínio..."
+                        : setupStage === "unit_count"
+                          ? "Digite a quantidade de apartamentos..."
+                          : "Converse com a Alvitra..."
               }
               aria-label="Mensagem para a Alvitra"
               rows={1}
@@ -3339,10 +3539,11 @@ export function App() {
               onClick={sendComposer}
               disabled={
                 authMode === undefined ||
-                (offlineDemo && setupStage !== "complete") ||
-                (setupStage === "complete" && context === undefined) ||
+                (offlineDemo && setupInProgress) ||
+                (!setupInProgress && context === undefined) ||
                 busy ||
                 chatDocumentUploading ||
+                documentSelectionPending > 0 ||
                 (pendingChatDocuments.length === 0 && question.trim().length === 0)
               }
               aria-label={

@@ -1,5 +1,36 @@
 # Critérios de aceitação — Spec 027
 
+## AC-2708 — Configuração pendente não cria outro condomínio para acessar o existente
+
+Dado bootstrap/carteira autorizados e journal inicial recuperado em `condominium_count`,
+quando a pessoa escolhe explicitamente um membership existente, então contexto/chats atuais
+são revalidados e a UI abre conversa sem chamar criação, interpretação, setup-message ou
+setup-history. Etapa, valores e journal permanecem pendentes e idênticos; nenhum setup complete
+é inventado. Revogação/contexto ou chats indisponíveis conservam o estado anterior e exibem erro.
+Busy/entrada/carga/upload impedem a troca. Sem escolha explícita não há auto-skip do cadastro.
+
+## AC-2709 — Adicionar outro continua pendente, sem reassociação automática
+
+Dado journal com pedido `create_another` e nome/unidades ainda pendentes, ao reentrar a UI
+recupera essa etapa, mesmo existindo bootstrap autorizado. Não conclui nem associa o journal
+pendente a um chat apenas por causa do bootstrap ou da escolha de membership. Se a pessoa escolhe um membership, só a apresentação muda
+para conversa. “Continuar configuração pela conversa” retoma etapa/valores preservados sem
+POST, nova fala ou outro pedido de criação. O contexto/chat ativo da conversa é liberado na UI;
+nenhum histórico persistido é apagado. A próxima escolha revalida e recarrega seus chats,
+e a etapa de nome não conclui/binda usando o condomínio anteriormente escolhido.
+Se abrir uma nova conversa no existente, a saudação pertence ao timeline desse chat;
+ela não substitui as falas preservadas do cadastro pendente nem as exibe nesse chat.
+
+## AC-2710 - Criação confirmada com associação interrompida retoma antes do próximo condomínio
+
+Dado journal com `createdContext=A` confirmado pelo servidor, count2/index1 e associação
+anterior não concluída, ao reentrar a UI revalida A, associa o journal somente ao chat de A
+e libera a sessão anterior. A etapa continua `condominium_name`, index2, sem setup complete.
+Confirmar nome/unidades de B cria B sem conflito409 por reutilizar a sessão de A; o registro
+de criação de A permanece no chat de A, sem reassociação para B. Autorização revogada ou
+falha no bind negam a retomada sem concluir ou trocar a criação confirmada. Um bootstrap
+ou escolha explícita de outro existente continua sem autorizar esse bind.
+
 > A Spec 068 substitui os critérios de entrada por nome e saída da demonstração por
 > código fornecido, sessão persistente e conexão de aparelhos pelo Perfil (05/11/2026).
 

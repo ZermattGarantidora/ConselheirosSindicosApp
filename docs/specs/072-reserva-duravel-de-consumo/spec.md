@@ -216,6 +216,50 @@ privado de conteúdo. Valores são fictícios e usam máximo conservador. Nenhum
 destino real, política/custódia pública, moeda/preço ou backend de arquivo em produção é aprovado.
 Alinha-se ao briefing §§7 Bloco 7, 8–10 e 13; melhora recuperação/controle sem módulo ou serviço.
 
+### RQ-7211 — Consumo USD observável e identidade global
+
+Conforme Spec 011/RQ-1108 e ADR 0061, preparar namespace estável `real-usd`, USD e
+modo explícito observe sem número sentinela de teto. O perfil legado continua
+com seus caps/resets e recibos inalterados. Preservar reserva, claim, finalidade,
+escopo, janela, política, quotas técnicas e concorrência. Apenas a imposição por
+soma monetária fica ausente no perfil novo aprovado; ausência/corrupção de política
+ou autorização não cria execução sem controles.
+
+Recibos e chamadas USD são segregados. Cercas globais de identidade precedem
+claims em ambos os namespaces, sem acrescentar moeda/revisão/data ao ID. Metadata
+de cerca não contém payload, resultado, token aberto ou FK/cascade. Conflitos,
+unknown/uncertain e restauração sem prova mantêm negação, sem retry/zeragem.
+O ledger operacional permanece autoritativo, sem duplicar a despesa espelhada.
+
+Composição injetável é negativa por padrão e os ensaios usam somente sintéticos.
+Migration 052 e contratos SQL são preparados, não executados implicitamente.
+O gate preparado pode ser disparado por PR interna para main, filtrada aos arquivos
+do consumo e condicionada ao head do próprio repositório, ou manualmente com confirmação.
+Usa serviço pgvector/PostgreSQL 17 efêmero, sem secrets, banco externo ou credenciais
+persistidas no checkout. Publicar esses caminhos pode executar SQL sintético em CI e
+exige autorização específica; preparar a candidata não concede essa autorização.
+Os ensaios isolados de 051 e 052 não comprovam a composição: a prova conjunta futura
+é 001–050, depois 051 e 052, com seus próprios recibos/revisão e autorização de execução.
+O modo conjunto usa o mesmo runner guardado, exige flag e confirmação adicionais, valida
+PostgreSQL 17 antes de criar banco novo, marca esse destino e aplica 051 somente pelo caminho
+prepared antes da 052. Executa os casos da 051 antes e depois da 052, além dos casos de consumo,
+identidade, incerteza e isolamento já existentes. Registrar inventário/hashes e fases separadas;
+não altera políticas operacionais, startup, arquivos originais ou recibos existentes do destino real.
+Custos conservadores são compromissos contabilizados, não fatura observada;
+tokens e cobrança externa permanecem distinguíveis. Nenhum modelo/preço é escolhido.
+
+Revalidar autorização/política após o await de claim/dispatch antes do provedor;
+se revogadas, conservar a incerteza e o compromisso sem refund ou reenvio.
+Restore não omite nem diminui agregado anterior por período/moeda. O núcleo
+conserva limites técnicos herdados de 10 mil registros/dias carregados, precisão
+inteira segura e máximo por operação de 10^12 microunidades; atingir capacidade
+nega e exige evolução revisada sem apagar recibos/cercas. Não representa teto
+financeiro agregado nem promessa de retenção infinita.
+
+Alinhamento: briefing §§6–10 e 12–14; mantém conversa, continuidade, minimização,
+isolamento e custo por tarefa aprovada. Não cria serviço, UI ou capacidade nova;
+atualiza a política de uma capacidade já autorizada. Dados reais permanecem negados.
+
 ## Gate para mudar o status
 
 A ligação opcional de setup/pergunta/upload ao startup é detalhada pela Spec 078. Exige

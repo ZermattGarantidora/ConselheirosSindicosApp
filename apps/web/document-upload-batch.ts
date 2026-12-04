@@ -1,4 +1,10 @@
 import { isDocumentUploadNotice } from "../shared/conversation-intent.js";
+import {
+  isDocumentUploadCapabilities,
+  standardPdfUploadBytes,
+  type DocumentUploadCapabilities,
+  type DocumentUploadScope
+} from "../shared/large-document-upload.js";
 
 export function chatFileMediaType(
   file: Pick<File, "type" | "name">
@@ -27,21 +33,38 @@ export function documentSelectionKey(file: File): string {
 
 export function selectDocumentFiles(
   current: readonly File[],
-  incoming: readonly File[]
+  incoming: readonly File[],
+  upload?: Readonly<{
+    capabilities?: DocumentUploadCapabilities;
+    scope: DocumentUploadScope;
+    now?: number;
+  }>
 ): Readonly<{ files: readonly File[]; errors: readonly string[] }> {
   const files = [...current];
   const keys = new Set(current.map(documentSelectionKey));
   const errors: string[] = [];
   for (const file of incoming) {
     const mediaType = chatFileMediaType(file);
-    const limit = mediaType === "application/pdf" ? 25 * 1024 * 1024 : 10 * 1024 * 1024;
+    const pdfLimit =
+      upload && isDocumentUploadCapabilities(upload.capabilities, upload.scope, upload.now)
+        ? upload.capabilities.maximumPdfBytes
+        : standardPdfUploadBytes;
+    const limit = mediaType === "application/pdf" ? pdfLimit : 10 * 1024 * 1024;
     if (mediaType === undefined) {
       errors.push(`${file.name}: envie um PDF, Word (.docx), JPEG ou PNG.`);
     } else if (file.size > limit) {
-      errors.push(`${file.name}: o limite é ${mediaType === "application/pdf" ? 25 : 10} MB.`);
+      errors.push(
+        `${file.name}: o limite é ${mediaType === "application/pdf" ? pdfLimit / 1024 / 1024 : 10} MB.`
+      );
     } else if (!keys.has(documentSelectionKey(file))) {
       keys.add(documentSelectionKey(file));
       files.push(file);
+    } else if (mediaType === "application/pdf" && file.size > standardPdfUploadBytes) {
+      // Reseleção é um Blob novo: o recibo anterior não comprova os novos bytes.
+      const index = files.findIndex(
+        (current) => documentSelectionKey(current) === documentSelectionKey(file)
+      );
+      if (index !== -1) files[index] = file;
     }
   }
   return { files, errors };

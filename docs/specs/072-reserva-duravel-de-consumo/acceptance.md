@@ -42,3 +42,16 @@
   Incluir a instância Vite aninhada do proxy E2E: resolver seu objeto real contra a mesma
   fixture isolada, sem iniciar servidor, confirma `envDir:false` e ausência do canário.
 - **AC-7216 / RQ-7209:** finalidades de autoria distinguem etapas e exigem gestão; mocks e SQL local validam reserva/claim/conclusão e negam advisor. Cofre externo no restore conserva custo/quantidade e incerteza, sem chamada repetida ou refund.
+
+- **AC-7217 / RQ-7211:** observe explícito USD aceita somas acima de um valor arbitrário do gabarito sem possuir esse valor como teto; preserva todos os recibos, contagens e custos contabilizados. Enforce sintético e seu teto continuam iguais.
+- **AC-7218 / RQ-7211:** identidades globais impedem que nova revisão, modo, moeda ou namespace repita operação/chamada legada; ambas as direções e corrida entre namespaces são negadas. Não converte BRL, apaga histórico ou modifica IDs lógicos.
+- **AC-7219 / RQ-7211:** configuração ausente/inválida, conta ou escopo indevido, política disabled, expiração, revogação, quota ou concorrência excedidas negam antes do provedor. Complete/unknown conservam finalização segura sem reenvio; cancelled só antes de início.
+- **AC-7220 / RQ-7211:** snapshot/checkpoint sintéticos conservam recibos e cercas; resultado ausente após restore não autoriza outra chamada. Unknown/uncertain continuam comprometidos. Relatório distingue compromisso/custo conservador e fatura ausente, sem custo zero inventado.
+- **AC-7221 / RQ-7211:** 052 preparada preserva legado e nega conflito/inconsistência em vez de reescrever histórico. RLS/FORCE, funções privadas, cercas sem conteúdo/cascade e prova SQL guardada são exigidos antes de operação; mocks não aprovam banco real.
+- **AC-7222 / RQ-7211:** revogação/política alterada durante o await de claim/dispatch é revalidada antes do provedor; nega envio e conserva unknown/uncertain e compromisso. Restore recusa redução ou omissão de agregado anterior, mesmo quando snapshot e checkpoint isoladamente sejam válidos.
+- **AC-7223 / RQ-7211:** workflow de 052 filtra caminhos e PR de head do próprio repositório, ou disparo manual confirmado; `contents:read`, checkout sem credenciais persistidas, pgvector/PostgreSQL 17 efêmero e nenhum secret/banco externo. Envio/CI requerem autorização específica; fixture/mocks e execução isolada de 052 não comprovam 051→052 ou renovação/configuração operacional.
+- **AC-7224 / RQ-7211:** o gate combinado exige as confirmações explícitas de consumo e documentos, flag conjunta e CLI confirmada antes de I/O. Somente administrador postgres em 127.0.0.1/postgres, sem query/hash na URL; valida major 17 e CREATE de banco novo, nunca TRUNCATE/reutilização. Ordem 001–050→051 prepared+casos→052 prepared+casos→051casos novamente, com inventário/hash/fases no recibo. Mantém legado/unknown/cercas e RLS; nenhum transporte IA ou startup real é ativado. Preparação e testes puros de guardas não aprovam execução SQL/CI.
+  A preservação usa lista explícita dos ledgers 039/040/052, incluindo `observed_operation_receipts`:
+  alterar seu fingerprint após 052 deve falhar, não ser ignorado por um filtro de nomes.
+  Antes 052 exige as tabelas legadas; depois 052 exige todas as tabelas esperadas, sem aceitar
+  tabela ausente como sucesso. A comparação registra somente hashes/contagens, sem payload.

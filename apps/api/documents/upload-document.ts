@@ -126,10 +126,14 @@ function hasJpegStructure(content: Buffer): boolean {
   return hasFrame && hasScan && content.indexOf(Buffer.from([0xff, 0xd9]), offset) >= offset;
 }
 
-export function assertDocumentContent(content: Buffer, mediaType: DocumentMediaType): void {
+export function assertDocumentContent(
+  content: Buffer,
+  mediaType: DocumentMediaType,
+  maximumPdfBytes = maximumPdfUploadBytes
+): void {
   const isTooLarge =
     mediaType === "application/pdf"
-      ? content.length > maximumPdfUploadBytes
+      ? content.length > maximumPdfBytes
       : content.length > maximumImageUploadBytes;
   if (content.length === 0 || isTooLarge) {
     throw new InvalidDocumentUploadError("O arquivo excede o limite permitido ou está vazio.");
@@ -182,6 +186,10 @@ export async function uploadDocument(
     documentId?: string;
     validityConfirmed?: boolean;
     selectedCondominiumName?: string;
+  }>,
+  largePdfAuthorization?: Readonly<{
+    maximumBytes: number;
+    assert(context: AuthorizedCondominiumContext, sha256: string, bytes: number): Promise<void>;
   }>
 ): Promise<UploadedDocumentRecord> {
   if (!context.permissions.includes("document:upload")) {
@@ -189,7 +197,26 @@ export async function uploadDocument(
   }
 
   const mediaType = input.mediaType ?? "application/pdf";
-  assertDocumentContent(input.content, mediaType);
+  let permittedPdfBytes = maximumPdfUploadBytes;
+  let verifiedLargeSha256: string | undefined;
+  if (
+    mediaType === "application/pdf" &&
+    input.content.length > maximumPdfUploadBytes &&
+    largePdfAuthorization
+  ) {
+    if (
+      !Number.isSafeInteger(largePdfAuthorization.maximumBytes) ||
+      largePdfAuthorization.maximumBytes > 160 * 1024 * 1024 ||
+      largePdfAuthorization.maximumBytes < input.content.length
+    )
+      throw new InvalidDocumentUploadError("O arquivo excede o limite permitido.");
+    verifiedLargeSha256 = createHash("sha256").update(input.content).digest("hex");
+    await largePdfAuthorization.assert(context, verifiedLargeSha256, input.content.length);
+    if (createHash("sha256").update(input.content).digest("hex") !== verifiedLargeSha256)
+      throw new InvalidDocumentUploadError("A integridade do original mudou durante o envio.");
+    permittedPdfBytes = largePdfAuthorization.maximumBytes;
+  }
+  assertDocumentContent(input.content, mediaType, permittedPdfBytes);
   const documentType = validateMetadata(input);
   const documentId = input.documentId?.trim() || randomUUID();
   if (!uuidPattern.test(documentId)) {
@@ -214,7 +241,7 @@ export async function uploadDocument(
       ? {}
       : { selectedCondominiumName: input.selectedCondominiumName }),
     documentType,
-    contentSha256: createHash("sha256").update(input.content).digest("hex"),
+    contentSha256: verifiedLargeSha256 ?? createHash("sha256").update(input.content).digest("hex"),
     sizeBytes: input.content.length,
     mediaType,
     uploadedByUserId: context.userId,
@@ -223,6 +250,11 @@ export async function uploadDocument(
   });
 
   try {
+    if (verifiedLargeSha256) {
+      await largePdfAuthorization!.assert(context, verifiedLargeSha256, input.content.length);
+      if (createHash("sha256").update(input.content).digest("hex") !== verifiedLargeSha256)
+        throw new InvalidDocumentUploadError("A integridade do original mudou durante o envio.");
+    }
     await repository.recordUploaded(record);
   } catch (error: unknown) {
     await storage.removeOriginal({

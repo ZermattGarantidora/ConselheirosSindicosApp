@@ -109,6 +109,8 @@ pnpm run test:pilot:security
 pnpm run test:pilot:budget
 pnpm run test:pilot:renewal:postgres --confirm-synthetic-ci
 pnpm run test:pilot:renewal:local
+pnpm run test:pilot:budget:observe
+pnpm run test:pilot:budget:observe:postgres --confirm-synthetic-local
 pnpm run test:pilot:integration:local
 pnpm run test:pilot:security:postgres
 pnpm run test:pilot:data:local
@@ -137,6 +139,8 @@ pnpm run test:demo-web
 pnpm run test:web-research
 pnpm run test:documents:full-pages
 pnpm run test:documents:long
+pnpm run test:documents:bounded
+pnpm run test:documents:large:browser
 pnpm run test:document-preview
 pnpm run test:document-preview:conversion
 pnpm run test:document-preview:browser
@@ -261,3 +265,20 @@ O CI executa esse comando em serviço efêmero dedicado. Não executá-lo implic
 A caixa Relatos recebidos aparece somente à identidade configurada em
 `FEEDBACK_REVIEWER_USER_ID` (ou único `ADMIN_USER_IDS`); não concede acesso a documentos/chats.
 Migration 047 é aditiva, sem dependência da 046 de outra frente. Relatos exigem revisão humana.
+
+
+Integração controlada da Spec 086: pnpm run test:documents:large-api executa unidades com
+cobertura focada e E2E Fastify sintéticos, sem .env/SQL/IA. Default 25 MiB, nenhum startup positivo.
+051 permanece preparada em infrastructure/database/prepared/051_controlled_large_originals.sql,
+fora da descoberta automática. Não aplicar nem executar gate SQL implicitamente. O semáforo
+é global somente no processo; gates SQL/RLS/HTTP/restore e capacidade do destino precedem
+qualquer configuração positiva. O foco não substitui cobertura global nem prova publicada.
+
+
+Gate conjunto preparado das Specs 086/072: pnpm run test:documents:consumption:guards usa
+somente unidades/mocks sem conexão. pnpm run test:documents:consumption:postgres
+--confirm-synthetic-local é SQL guardado, exige três confirmações explícitas e URL loopback
+de administrador, PostgreSQL 17 e CREATE de banco novo. Executa 001–050→051 prepared+casos→
+052 prepared+casos→testes 051 novamente, sem reaplicarDDL 051, TRUNCATE ou reduzir recibos/cercas.
+Publicar os caminhos pode disparar SQL efêmero no CI e exige autorização específica. Preparar,
+testar guardas e obter revisão de código não autoriza execução ou configuração positiva.

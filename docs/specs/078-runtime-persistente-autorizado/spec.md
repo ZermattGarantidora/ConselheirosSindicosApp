@@ -167,6 +167,21 @@ Mantém a conversa; fecha os blocos autorizados; melhora memória, confiança e 
 isolamento e evidência; diferencia pela continuidade documental verificável. Reutilizar os
 controles existentes reduz complexidade e permite revogar a configuração sem alterar o produto.
 
+### RQ-7806 — Preparação injetável do consumo real sem teto
+
+O núcleo observe USD da Spec 072/RQ-7211 é selecionado apenas por política privada
+explícita e autorização corrente injetadas, com namespace estável e revisão exatos.
+Sem composição aprovada, negar antes de reserva, transporte ou provider. O runtime
+de produção versão 1 permanece inalterado: nenhuma flag, chave, exemplo ou versão
+nova desconhecida o transforma em execução real sem teto.
+
+Esta fatia prepara reserva/claim/finalização nos dois ledgers e cercas, sob ensaio
+sintético. A futura ligação persistente positiva requer política real concretamente
+aprovada, preflight dos contratos novos e prova SQL/isolamento. Não inferir aprovação
+por `synthetic-only`, retirar caps legados, renovar manifesto ou permitir dados reais.
+Alinhamento com briefing §§6–10 e 12–14 e ADR 0061: conserva memória, revisão,
+isolamento e observação sem serviço, preço, modelo ou interface adicional.
+
 ## Gate para mudar o status
 
 Não declarar ativação remota ou piloto liberado sem candidata, configuração, política e provas

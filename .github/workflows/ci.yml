@@ -49,6 +49,12 @@ jobs:
       - name: Run quality gates
         run: pnpm run check
 
+      - name: Check bounded originals without external services
+        run: pnpm run test:documents:bounded
+
+      - name: Check controlled large uploads without external services
+        run: pnpm run test:documents:large-api
+
       - name: Run synthetic evals
         run: pnpm run evals:synthetic
 

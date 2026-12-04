@@ -88,6 +88,22 @@ do piloto; restauração efetiva do histórico continua gate obrigatório.
 
 **Então** a definição distingue formatos desejados da disponibilidade validada, não atribui à equipe interna o tamanho da futura coorte externa e mantém dados exclusivamente sintéticos e teto global de R$100/dia em UTC. Datas a definir não renovam a autorização vigente até 02/12/2026 às 20h59min59s de Brasília nem autorizam ativar OCR/fotos, novos provedores ou dados reais. A agenda e a renovação ficam explicitamente pendentes, sem impedir o registro dessa definição.
 
+## AC-1115 - Agenda revista e orçamento sem teto definido
+
+**Dado** a revisão explícita de 01/12 para 20 síndicos, reunião de apresentação em 04/12,
+Supabase pago no início dos testes e retirada do teto de US$100
+
+**Quando** a equipe prepara o piloto real
+
+**Então** aplica RQ-1108 sobre as decisões anteriores de AC-1113/1114: não exige abertura
+durante a reunião, não contrata agora, preserva 45 dias desde a abertura efetiva e não
+trata US$100 ou outro limite financeiro inventado como orçamento vigente. O objetivo é
+minimizar dólares por tarefa útil com rastreabilidade de consumo e qualidade preservada.
+O registro não desativa controles técnicos nem altera runtime ou fatura; a configuração
+que implementa a política revista exige adaptação e prova antes da abertura. Recibos,
+moedas, isolamento, recuperação e condições para dados reais permanecem preservados.
+Os dois materiais e o slide ficam na conversa, sem salvamento em destino externo.
+
 ## AC-1116 — Tipos documentais, suporte e conservação (RQ-1109)
 
 **Dado** o pedido de incluir todos os documentos e de suporte humano no próprio site

@@ -2,7 +2,7 @@
 
 **Status:** rascunho para revisão e decisão operacional  
 **Responsável:** produto, segurança e operação  
-**Atualizado em:** 2026-11-30
+**Atualizado em:** 2026-12-03
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -156,6 +156,34 @@ deliberadamente a definir. O adiamento da agenda não prolonga a validade do man
 qualquer renovação exige nova data explícita e o processo de autorização/configuração revisada
 da Spec 078. Permanecem dados exclusivamente sintéticos e teto global de R$100/dia em UTC.
 A conclusão desta definição não equivale à liberação operacional nem à aprovação da coorte real.
+
+### RQ-1108 - Revisão da agenda e do orçamento
+
+Preparar o piloto para 20 síndicos, sem presumir igual número de condomínios ou operações
+simultâneas. A reunião de 04/12 apresenta o plano; a abertura ocorre assim que os gates
+estiverem atendidos, sem exigência de início durante a reunião. Contar 45 dias a partir
+da abertura efetiva e definir então os instantes absolutos. A assinatura do Supabase
+fica para o início dos testes; esta preparação não contrata plano nem add-ons.
+
+O piloto real fica sem teto financeiro definido por enquanto. Não manter US$100 como
+limite vigente nem substituí-lo por outro valor diário, por conta ou acumulado não pedido.
+O objetivo é reduzir o gasto em dólares por tarefa útil, preservando fontes, abstenção,
+isolamento e qualidade. Manter rastreabilidade de consumo por operação/capacidade e total,
+com moeda identificada, conciliando estimativas/compromissos e cobrança observada sem
+tratá-los como equivalentes. Reutilizar processamento documental e contexto quando
+autorizado, evitar chamadas repetidas e otimizar modelo/entrada somente com evidência de
+qualidade. Limites técnicos de arquivo, contexto, concorrência e tentativas permanecem.
+
+O perfil v2 de US$100 da ADR 0053 é uma implementação local da decisão anterior, ainda
+não ativada; não atende à nova política por simples mudança de flag. A composição
+operacional de consumo precisa ser adaptada e validada antes da abertura, preservando
+recibos e separação de moedas. Registrar a mudança não modifica manifesto, banco ou
+política publicados, não renova ensaio sintético vencido e não libera dados reais.
+
+Os dois materiais de orientação e experiência e o conteúdo do slide permanecem somente
+na conversa, por escolha explícita do usuário. A finalidade de observação é melhorar a
+Alvitra e compreender a rotina dos síndicos, conforme briefing §13 e estratégia §§2 e 7;
+não inclui prospecção comercial, novo painel ou extração de conteúdo para esse fim.
 
 ### RQ-1109 — Documentos, suporte e conservação confirmados em 01/12
 

@@ -1,5 +1,14 @@
 # Critérios de aceitação — Spec 044
 
+## AC-4410 — Carteira utilizável sem concluir journal pendente
+
+Com membership existente autorizado e configuração inicial ou `create_another` pendente,
+“Abrir conversas” permite a escolha explícita do existente após carregar a carteira. Busy,
+entrada, carga e upload ainda desabilitam o controle. O GET de contexto é seguido somente
+pela leitura de chats autorizados; falha/revogação não troca o contexto nem altera setup.
+Sucesso habilita conversa no contexto escolhido sem renumerar, completar, criar ou vincular
+o journal pendente. Retomar a configuração não cria outro pedido e não vaza chats/contextos.
+
 ## AC-4401 — Carteira e conversas
 
 Ao abrir a lateral esquerda com condomínio ativo, aparecem diretamente suas conversas. O botão

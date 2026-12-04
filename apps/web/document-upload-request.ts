@@ -14,6 +14,8 @@ type UploadRequestInput = Readonly<{
   authMode: "real" | "development";
   developmentUserId?: string;
   signal?: AbortSignal;
+  requestId?: string;
+  documentSize?: number;
 }>;
 
 function developmentHeaders(input: UploadRequestInput): Record<string, string> {
@@ -38,6 +40,10 @@ export async function requestDocumentUploadWithAuthorizationRecovery(
         "x-document-title": encodeURIComponent(input.title),
         "x-document-type": input.documentType,
         ...(input.chatId === undefined ? {} : { "x-chat-id": input.chatId }),
+        ...(input.requestId === undefined ? {} : { "x-conversation-request-id": input.requestId }),
+        ...(input.documentSize === undefined
+          ? {}
+          : { "x-document-size": String(input.documentSize) }),
         "x-document-validity-confirmed": "true"
       },
       body: input.content
