@@ -36,3 +36,6 @@
   consulta ou COMMIT não confirmam resultado; rollback antecede release e sua falha descarta a
   conexão. Duas operações concorrentes usam conexões/transações próprias. O CLI administrativo
   permanece separado; nenhum grant, migration, credencial ou fallback em RAM é acrescentado.
+
+- **AC-7812 / RQ-7806:** núcleo observe sem política/autorização/backend válidos permanece negativo, inclusive replay; escopo e conta são revalidados antes do provedor. Política em modo errado ou namespace/moeda divergentes não são convertidos.
+- **AC-7813 / RQ-7806:** startup/manifestações versão 1 mantêm o contrato atual e recusam versão de observe desconhecida antes de pool/listener; a nova preparação não cria caminho positivo por flag ou credencial. Nenhum exemplo renova datas ou aprova operação real.

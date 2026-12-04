@@ -11,7 +11,10 @@ export default defineConfig({
       include: [
         "apps/api/**/*.ts",
         "apps/shared/document-use-decision.ts",
-        "apps/shared/conversation-intent.ts"
+        "apps/shared/conversation-intent.ts",
+        "apps/shared/large-document-upload.ts",
+        "scripts/observed-consumption-rehearsal-mode.ts",
+        "scripts/sql-consumption-preservation.ts"
       ],
       thresholds: {
         statements: 80,

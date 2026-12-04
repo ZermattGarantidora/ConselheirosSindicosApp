@@ -11,7 +11,7 @@ describe("envio documental pelo chat", () => {
 
     expect(app).toContain("const [pendingChatDocuments, setPendingChatDocuments]");
     expect(app).toContain("function selectChatDocuments(files: readonly File[]): void");
-    expect(app).toContain("setPendingChatDocuments(selection.files);");
+    expect(app).toContain("selectDocumentFiles(current, latestFiles(), options).files");
     expect(app).toContain("function sendComposer(): void");
     expect(app).toContain("void addChatDocuments(pendingChatDocuments).finally(finish);");
     expect(app).toContain("multiple");

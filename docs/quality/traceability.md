@@ -1,5 +1,13 @@
 # Matriz de rastreabilidade — Specs 001–078
 
+## Reconciliação de setup e carteira — 03/12/2026
+
+| Requisito | Aceitação | Implementação e prova local |
+|---|---|---|
+| RQ-2706 / RQ-4407 | AC-2708 / AC-4410 | `App.tsx`: escolha explícita revalida contexto/chats sem depender da etapa pendente; `setup-reconciliation.test.ts` cobre botão, seleção, negativas, busy e separação dos contextos. |
+| RQ-2706 | AC-2709 | `App.tsx`: modo de conversa separado da etapa e retomada sem POST/bind; `setup-reconciliation.test.ts` cobre journal/valores preservados, adicionar outro legítimo, liberação do contexto escolhido ao continuar e nome pendente sem conclusão artificial. |
+| RQ-2706 / RQ-5802/5803 | AC-2710 | `setup-reconciliation-recovery.test.ts`: journal/store/Fastify.inject somente em memória; criação de A confirmada e bind interrompido, retomada canônica de A antes de B sem409 ou reassociação. Escolha de membership segue sem bind no teste de navegação. |
+
 ### Runtime persistente autorizado — Spec 078
 
 | Requisito | Aceitação | Implementação e prova |
@@ -2631,3 +2639,87 @@ manifesto filho antes dos pools/listener.
 | RQ-7009 | AC-7021 | operational-backup-adapters.test.ts; descritor pg_dump sem execução |
 | RQ-7009 | AC-7022/7023 | operational-backup-adapters.test.ts; authorizer, upload/ACK/metadata simulados; regressões P2 para mutação entre POST/PUT e autorização/relógio finais |
 | RQ-7009 | AC-7024 | operational-backup-adapters.test.ts; capacidade e propostas sem ativação |
+
+
+## Originais grandes — preparação local de 03/12/2026
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8601/8602 | AC-8601/8602/8603/8604/8605 | bounded-private-pdf.test.ts; prova sequencial dos cinco fictícios de 02/12; bytes/hash e páginas conferidos |
+| RQ-8603/8604 | AC-8606/8607/8608 | resumable-page-ocr.test.ts; mocks mecânicos de CAS, reserva, retomada e incerteza; não valida OCR real |
+| RQ-8605 | AC-8609 | Limite público e startup preservados; ADR 0059 mantém bytea e registra bloqueios de publicação |
+| RQ-8605 | AC-8610 | 051 e large-originals-postgres.yml preparados com default disabled; SQL real ainda não executado e bloqueia integração/ativação |
+
+Comando: `pnpm run test:documents:bounded`, sem .env, IA ou banco. Relatório:
+`docs/reviews/2026-12-03-bounded-originals.md`. Preparação não entrega capacidade publicada.
+
+
+## Integração API/cliente do original grande - 03/12/2026
+
+| Requisito | Aceitação | Evidência |
+|---|---|---|
+| RQ-8603 | AC-8606/8607 | resumable-page-ocr.test.ts: revogação/cancelamento durante await do CAS dispatched não chamam adapter; estado incerto sem retry/refund; vermelho→verde preservado fora da candidata. Histórico core 5f95 não contém este fix. |
+| RQ-8606 | AC-8611/8612 | large-document-upload-contract/policy.test.ts; large-document-upload.e2e.test.ts: capacidade escopada/TTL, negativas antes do corpo e revogação durante policy await. |
+| RQ-8607/8609 | AC-8613/8614/8615/8616 | large-document-upload-admission/policy.test.ts e E2E: corpo em fluxo, SHA/EOF real, memória, timeout, quarentena, cleanup, slot entre tenants no mesmo processo, revogação antes da persistência e compensação do domínio. |
+| RQ-8608 | AC-8617/8618/8619/8620 | E2E Fastify: replay/recibo read-only e outro contexto, mesmo ID/outros bytes; large-document-upload-client.test.ts: 42 casos, incluindo reseleção, resultado indeterminado e cancelamento. |
+| RQ-8608 | AC-8621/8623 | chat-document-upload-ui.test.ts; document-upload-batch.test.ts; web-document-upload.test.ts: mensagem/origem, needs_review sem pergunta, seleção por chave com última intenção e caminhos pequenos. Cliente congelado 6 arquivos digest 6902305a. |
+| RQ-8610 | AC-8622 | Ensaio Node compilado heap 384: 130.158.750 bytes, SHA original, 399 p/112 textuais/287 pendentes, needs_review e ZERO chunks/análises/fontes; adapters/codificador pg reais com servidor/transportes injetados. RSS 589.844 KiB observado; não comprova capacidade do destino. |
+| RQ-8605 | AC-8610 | 051 movida sem alterar SQL para prepared/, gate PR/dispatch efêmero guardado; SQL/RLS/restore não executados. Não há autorização de ativação. |
+
+Comando: pnpm run test:documents:large-api; primeiro foco teve 153 unitários e 12 E2E.
+Cobertura unitária inicial S/B/F/L 93,06/89,32/93,33/95,70; não substitui global/CI final.
+Relatório: docs/reviews/2026-12-03-large-document-api.md. Cliente 97 testes/42 novos na
+frente independente; esses números não somam novamente casos já incluídos no comando.
+
+Revisão do primeiro freeze 6f1b94: regressões de revogação/cancelamento após load/CAS reserved/
+CAS completed em resumable-page-ocr.test.ts (AC-8606/8607) e remoção do chat durante replay em
+large-document-upload-receipt.test.ts (AC-8619). Casos vermelhos preservados; 30 testes dos dois
+arquivos passaram após os fixes. Globais 3722 PASS/E2E 277 PASS+37 EACCES do primeiro freeze
+ficam históricos, não comprovam a nova revisão. SQL051 preparado usa serviço CI pg17,
+continua não executado e não herda validação da revisão operacional de outra frente.
+
+Novo foco após os quatro P2: 162 unidades/12 arquivos e 12 E2E Fastify PASS;
+S/B/F/L 93,08/89,47/93,33/95,72. Nenhuma asserção foi afrouxada e os recibos vermelhos
+anteriores foram preservados. Globais e revisão independente valem somente para o hash mais recente.
+
+### Gate de UI real em navegador — complemento de AC-8611/8613/8617/8618/8620/8621/8623
+
+`test:documents:large:browser` monta o App React real com Vite/Chromium e o harness existente.
+HTTP stubs explícitos exercitam capacidade, File >25MiB no input, bytes/headers enviados,
+ordem A/B com mesma metadata, ACK ambíguo/receipt, needs_review sem questions e cancelamento.
+Blob.arrayBuffer, FileReader e digest integral grandes são proibidos por instrumentação no
+navegador. O comando e o artifact seletivo estão no workflow document-preview existente.
+Não confundir essa evidência com HTTP real, SQL/RLS, bytea, OCR ou memória do destino.
+Resultados locais/remotos devem registrar execução e limitações no hash efetivo do delta.
+
+## Consumo USD observável preparado - 03/12/2026
+
+| Requisito | Aceitação | Implementação e evidência |
+|---|---|---|
+| RQ-1108 / RQ-7211 | AC-1115 / AC-7217 | ADR 0061; módulos `observed-consumption-state`, `observed-operation-budget` e `observed-hosted-call-ledger`; `observed-consumption.test.ts` prova somas sem teto agregado e legado BRL inalterado. Compromissos conservadores e cobrança ausente são distintos. |
+| RQ-7211 | AC-7218/7219 | Cercas globais nos dois sentidos, concorrência, fingerprint/owner, unknown e revisão/dia; composição negativa e autorização corrente. `test:pilot:budget:observe` usa apenas sintéticos/mocks. |
+| RQ-7211 | AC-7220/7222 | Checkpoint de metadados sem resultado; restore conserva identidades/compromissos/agregados; regressões de revogação durante claim/dispatch e redução/omissão de agregado reproduzidas antes da correção. |
+| RQ-7211 | AC-7221/7223 | Adapters `postgres-observed-*`, migration 052 e `test:pilot:budget:observe:postgres` preparados. Mocks/contrato textual não equivalem a SQL; roteiro/workflow **não executados**, prova PostgreSQL pendente. Na composição sobre PR39, trigger de PR interna filtrada ou manual confirmado, pgvector17, sem secrets/banco externo; publicação/CI dependem de autorização específica. 051→052 conjunta continua sem prova. |
+| RQ-7806 | AC-7812/7813 | Backend/autorizações/política ausentes negam inclusive replay. Admissão SQL preparada compara manifesto integral; startup v1 continua recusando v3. Nenhum exemplo, pool automático, preço/modelo ou destino real ativado. |
+
+RQ-8609/AC-8617 — `large-document-upload-client.test.ts` verifica TypeError no POST/receipt em
+PT-BR, identidade preservada e confirmação posterior sem POST automático; HTTP401/403/409/
+413/422 e AbortError continuam específicos, inclusive falha de rede no contexto auxiliar.
+`verify-large-document-upload-browser.ts` exige a mensagem de incerteza PT-BR na UI React e
+ausência de "Failed to fetch", mantendo os quatro cenários, receipt e pergunta preservada.
+As bolhas mostram tentativas de transporte e arquivo recebido, sem concluir duplicação de
+original por aparência. Esse ajuste não modifica a quantidade de bolhas ou o protocolo.
+
+
+## Composição documental, consumo e navegação - 03/12/2026
+
+| Requisito | Aceitação | Validação preparada |
+|---|---|---|
+| RQ-8605/RQ-7211 | AC-8610/AC-7224 | Modo combinado do runner guardado:001–050→051+casos→052+casos→testes 051, PostgreSQL 17, banco novo/marker e inventário por hash. SQL ainda não executado nesta composição. |
+| RQ-7211 | AC-7224 | observed-consumption-rehearsal-mode.test.ts: argv estrito, três confirmações e URL loopback; observed-consumption-rehearsal-runner.test.ts: mocks de banco existente/major incorreto negam antes do cliente de destino. Zero conexão real. |
+| RQ-7211 | AC-7224 | sql-consumption-preservation.test.ts: seleção explícita de 13 ledgers, inclusive observed_operation_receipts; alteração deve falhar. Regressão vermelha antes da correção da omissão e verde depois; hashes/contagens sem conteúdo. |
+| RQ-2706/RQ-4407 + RQ-8608 | Aceitações setupV2 e AC-8617/8618/8621 | App composto por três vias main39+largeclient690+setupV2/4e9e, com módulo PTBR803. Probes e navegador devem se referir ao App final; não transferir aprovação de uma fonte isolada. |
+
+Comandos registrados no package/README/AGENTS e workflow: test:documents:consumption:guards
+e test:documents:consumption:postgres. Instalar dependências, publicar, executar SQL/CI e
+configurar o destino são ações distintas; nenhuma é implicitamente autorizada pela preparação.

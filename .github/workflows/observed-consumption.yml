@@ -1,0 +1,85 @@
+name: Combined documents and observed consumption SQL rehearsal
+
+# Prepared only. Publishing matching paths may run synthetic SQL; explicit authorization required.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/observed-consumption.yml
+      - scripts/observed-consumption-rehearsal-mode.ts
+      - scripts/sql-consumption-preservation.ts
+      - scripts/verify-observed-consumption-postgres.ts
+      - infrastructure/database/*.sql
+      - infrastructure/database/prepared/051_controlled_large_originals.sql
+      - infrastructure/database/prepared/052_observed_consumption_usd.sql
+      - tests/sql/large-original-admission.sql
+      - tests/unit/observed-consumption-rehearsal-mode.test.ts
+      - tests/unit/observed-consumption-rehearsal-runner.test.ts
+      - tests/unit/sql-consumption-preservation.test.ts
+      - apps/api/security/observed-*.ts
+      - apps/api/security/postgres-observed-*.ts
+      - apps/api/documents/observed-hosted-call-ledger.ts
+      - apps/api/documents/postgres-observed-hosted-call-ledger.ts
+      - tests/unit/observed-consumption.test.ts
+      - tests/unit/postgres-observed-consumption.test.ts
+      - tests/vitest.observed-consumption.config.ts
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Executar051→052 e casos somente no PostgreSQL17 sintético efêmero novo deste job
+        required: true
+        type: choice
+        options:
+          - synthetic-combined-ci-only
+
+permissions:
+  contents: read
+
+jobs:
+  observed-consumption-postgres:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'synthetic-combined-ci-only')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:pilot:budget:observe
+      - name: Verify pure guards without connecting
+        run: pnpm run test:documents:consumption:guards
+      - name: Rehearse 001-050 then prepared 051 then prepared 052 and recheck 051 invariants
+        run: pnpm run test:documents:consumption:postgres --confirm-synthetic-local
+        env:
+          OBSERVED_CONSUMPTION_SQL_CONFIRMATION: synthetic-local-only
+          LARGE_ORIGINALS_SQL_CONFIRMATION: synthetic-ci-only
+          COMBINED_DOCUMENT_CONSUMPTION_SQL_CONFIRMATION: synthetic-combined-ci-only
+          OBSERVED_CONSUMPTION_SQL_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observed-consumption-postgres-${{ github.sha }}
+          path: .local/observed-consumption/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -4,9 +4,9 @@
 > lembrança local por código fornecido pela equipe, sessão persistente e código em Perfil.
 > As demais regras conversacionais e de autorização desta spec permanecem aplicáveis.
 
-**Status:** implementada e aguardando validação do usuário
+**Status:** implementada; refinamento RQ-2706 local em validação
 **Responsável:** produto e engenharia
-**Atualizado em:** 2026-10-20
+**Atualizado em:** 2026-12-03
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -21,6 +21,11 @@
 | Validação             | §§13 e 14             | Testa continuidade, tempo até a conversa e ausência de repetição do cadastro.                     |
 
 ### Limites respeitados
+
+O refinamento RQ-2706 aplica briefing §§6-7 (Blocos 3-5), 8-10 e 13: permite retomar a
+memória já autorizada por escolha explícita, sem completar um cadastro antigo. O gate
+competitivo é atendido pela remoção de uma barreira à tarefa existente, mantendo conversa,
+isolamento e journal durável. Não antecipa capacidade, provedor, serviço ou custo de IA.
 
 - O nome de usuário é exclusivo do modo de demonstração e não constitui autenticação real.
 - Não coleta senha, e-mail, telefone, documento pessoal ou dado de pagamento.
@@ -142,6 +147,40 @@ avisos operacionais sem conteúdo do usuário. Em erro, a mensagem digitada perm
 
 Somente quando o runtime informar autenticação de desenvolvimento e provedor local, a indisponibilidade de geração não bloqueia a abertura da interface. Um aviso operacional, não uma fala da assistente, explica que não há IA externa. Não são feitas chamadas de boas-vindas/retomada nem inventadas falas. Perfil já confirmado pode ser restaurado sob a mesma autorização existente. Novo perfil permanece pendente, sem coletar nome por heurística, criar associação ou habilitar anexos sem cadastro/contexto autorizado; o envio de turnos de configuração fica desativado. O modo normal com provedor e o modo persistido não ganham bypass. Esta degradação aplica o briefing §1 (estados operacionais distintos da fala), §§6 e 8–10; não substitui cadastro conversacional nem cria novo fluxo de produto.
 
+### RQ-2706 — Journal pendente e acesso explícito a contexto existente
+
+Detalha briefing §§6, 7 Blocos 3–5 e 8–10, com Specs 038/044/058: um journal inicial antigo
+incompleto não prova ausência de membership. Se a carteira atual contém um condomínio
+autorizado, a pessoa pode escolhê-lo explicitamente, mesmo com configuração pendente.
+Revalidar contexto e chats no servidor; falha/revogação não troca contexto ou confirma acesso.
+Não selecionar automaticamente o bootstrap, criar condomínio, completar cadastro, inferir
+campos, associar journal ou gerar uma fala para liberar a navegação.
+
+O modo de conversa escolhido na UI fica separado da etapa recuperada do cadastro. A seleção
+não altera a etapa, seus valores ou o journal; mensagens da configuração não aparecem como
+fala do chat escolhido. Reentrada mantém a recuperação canônica: um pedido legítimo de
+`create_another` pendente continua nessa etapa, sem ser descartado pela existência de outro
+membership. A pessoa pode escolher um existente e depois continuar a configuração preservada,
+sem iniciar outro pedido/POST de criação só para retomá-la. Sem escolha explícita, mantém-se
+o fluxo recuperado; esta correção não decide prioridade automática entre bootstrap e journal.
+
+Ao continuar a configuração pendente, a UI deixa de manter um condomínio/chat ativo da
+conversa escolhida. Isso não apaga conversas persistidas: a próxima escolha revalida e
+recarrega seus chats. Um contexto escolhido não pode servir como contexto criado pelo
+cadastro nem provocar conclusão ou bind quando a etapa de nome for retomada.
+
+Enquanto entrada, turno, upload ou carga da carteira estiverem em andamento, não permitir
+troca concorrente. A correção não introduz storage no navegador, bypass de autorização,
+API, provedor ou alteração da persistência. Não amplia o escopo do briefing.
+
+A recuperação canônica distingue a escolha de um membership do `createdContext` já
+confirmado pelo servidor no journal. Se a criação de A foi confirmada e a associação
+do journal falhou, retomar exige revalidar A e vincular esse journal ao chat de A,
+mesmo quando a etapa recuperada ainda pede B. A associação libera a sessão de setup
+anterior antes da próxima criação, sem completar a configuração nem copiar/reassociar
+A para B. Falha de autorização ou de associação impede a continuação e preserva o
+registro confirmado. Bootstrap ou membership escolhido não substituem esse comprovante.
+
 ## 8. Contratos
 
 - o cliente envia `x-development-user-id` no modo de desenvolvimento e só envia o nome de tratamento
@@ -188,3 +227,4 @@ Somente quando o runtime informar autenticação de desenvolvimento e provedor l
 
 Exige critérios de aceitação, rastreabilidade, testes determinísticos de identidade e retomada,
 validação visual em celular e desktop e execução dos gates aplicáveis.
+

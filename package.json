@@ -126,7 +126,14 @@
     "test:pilot:backup:archive": "vitest run --config tests/vitest.backup-archive.config.ts --coverage",
     "pilot:backup:archive:local": "node scripts/run-tsx.mjs scripts/pilot-backup-archive.ts",
     "access:show": "node scripts/show-access-code.mjs",
-    "test:access:runtime": "node scripts/verify-access-code-inspection-cli.mjs"
+    "test:access:runtime": "node scripts/verify-access-code-inspection-cli.mjs",
+    "test:documents:bounded": "vitest run --config tests/vitest.bounded-originals.config.ts --coverage",
+    "test:documents:large-api": "vitest run --config tests/vitest.large-document-upload.config.ts --coverage && vitest run tests/e2e/large-document-upload.e2e.test.ts --maxWorkers=1 --no-file-parallelism --coverage=false",
+    "test:documents:large:browser": "node scripts/run-tsx.mjs scripts/verify-large-document-upload-browser.ts",
+    "test:pilot:budget:observe": "vitest run --config tests/vitest.observed-consumption.config.ts",
+    "test:pilot:budget:observe:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts",
+    "test:documents:consumption:guards": "vitest run tests/unit/observed-consumption-rehearsal-mode.test.ts tests/unit/observed-consumption-rehearsal-runner.test.ts tests/unit/sql-consumption-preservation.test.ts --maxWorkers=1 --no-file-parallelism --coverage=false",
+    "test:documents:consumption:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts --include-large-originals"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -2,7 +2,7 @@
 
 **Status:** implementada localmente; validação global e inspeção visual pendentes  
 **Responsável:** produto e engenharia  
-**Atualizado em:** 2026-12-02
+**Atualizado em:** 2026-12-03
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -38,6 +38,11 @@ ou custo de IA. A regressão verifica todos os pontos de declaração de botões
 estilos próprios, temas e foco; detalha o gate competitivo existente, sem antecipar blocos.
 
 ### Limites respeitados
+
+RQ-4407 detalha briefing §§6-7 (Blocos 3-5), 8-10 e 13: a escolha explícita remove o
+bloqueio de acesso à carteira autorizada causado por configuração antiga pendente. O gate
+competitivo é atendido pela continuidade da tarefa existente, sem novo módulo, cadastro,
+provedor, persistência ou custo de IA. Journal e autorização vigente continuam obrigatórios.
 
 - A biblioteca é um diálogo sobre o chat com retorno à conversa, sem rota ou módulo independente.
 - Não exige anexos no cadastro, não cria pontuação comercial da conta e não altera prompts, recuperação ou análise.
@@ -104,6 +109,15 @@ carregar os chats. Novo chat,
 histórico, renomear e excluir continuam disponíveis dentro do condomínio. Falha preserva o
 contexto anterior e apresenta erro recuperável. A troca limpa resposta, citação, rascunho,
 anexo, confirmação e mensagens do contexto anterior; não mistura cadastro de outra conversa.
+
+### RQ-4407 — Escolha existente com configuração pendente
+
+Detalha RQ-4401 e briefing §§6–8/10: a carteira carregada por autorização atual não fica
+inutilizável apenas porque um journal de configuração está pendente. Escolher existente é
+ação explícita, com revalidação de contexto/chats e sem criação ou escrita no journal.
+Modo de conversa e etapa da configuração são estados separados, conforme RQ-2706. A carga,
+entrada, turno ou upload em andamento continuam bloqueando uma troca concorrente. Falha
+preserva contexto anterior. Este refinamento não seleciona condomínio automaticamente.
 
 ### RQ-4402 — Documentos do contexto ativo à direita
 

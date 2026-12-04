@@ -21,6 +21,10 @@ type JournalOptions = Readonly<{
   chats: ChatRepository;
   user(request: FastifyRequest): UserId | undefined;
   resolve(request: FastifyRequest, condominiumId: string): Promise<AuthorizedCondominiumContext>;
+  refreshReceipt?(
+    request: FastifyRequest,
+    condominiumId: string
+  ): Promise<AuthorizedCondominiumContext>;
   now(): Date;
   sources?: DocumentSourceReader | undefined;
   captureReplay?: (
@@ -324,6 +328,82 @@ export function registerConversationJournal(app: FastifyInstance, options: Journ
       return JSON.stringify({ message: failure.message });
     }
   });
+
+  app.get<{
+    Params: { condominiumId: string; requestId: string };
+    Querystring: { chatId?: string };
+  }>(
+    "/v1/condominiums/:condominiumId/documents/uploads/:requestId/receipt",
+    async (request, reply) => {
+      try {
+        const { condominiumId, requestId } = request.params,
+          chatId = request.query.chatId;
+        if (
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/iu.test(
+            requestId
+          ) ||
+          !chatId ||
+          !chatIdPattern.test(chatId)
+        )
+          throw new ConversationStoreError(400);
+        const resolve = options.refreshReceipt ?? options.resolve;
+        const context = await resolve(request, condominiumId);
+        if (
+          !context.permissions.includes("document:upload") ||
+          !(await options.chats.find(context, chatId))
+        )
+          throw new ConversationStoreError(403);
+        const scope = {
+          kind: "chat" as const,
+          userId: context.userId,
+          condominiumId: context.condominiumId,
+          chatId
+        };
+        const saved = await options.store.find(scope, requestId);
+        const current = await resolve(request, condominiumId);
+        if (
+          current.userId !== context.userId ||
+          current.membershipRevision !== context.membershipRevision ||
+          !current.permissions.includes("document:upload") ||
+          !(await options.chats.find(current, chatId))
+        )
+          throw new ConversationStoreError(403);
+        const responseScope = {
+          userId: context.userId,
+          condominiumId: context.condominiumId,
+          chatId
+        };
+        reply.header("cache-control", "private, no-store");
+        if (!saved)
+          return reply.code(202).send({ status: "unconfirmed", requestId, scope: responseScope });
+        if (
+          saved.metadata.kind !== "upload" ||
+          typeof saved.response.documentId !== "string" ||
+          typeof saved.response.documentVersionId !== "string"
+        )
+          throw new ConversationStoreError(409);
+        if (
+          options.validateReplay &&
+          !(await options.validateReplay(request, scope, saved.metadata, saved.response))
+        )
+          throw new ConversationStoreError(403);
+        const finalContext = await resolve(request, condominiumId);
+        if (
+          finalContext.userId !== context.userId ||
+          finalContext.membershipRevision !== context.membershipRevision ||
+          !finalContext.permissions.includes("document:upload") ||
+          !(await options.chats.find(finalContext, chatId))
+        )
+          throw new ConversationStoreError(403);
+        return reply
+          .header("x-conversation-entry-id", saved.id)
+          .send({ status: "confirmed", requestId, scope: responseScope, upload: saved.response });
+      } catch (error) {
+        const failure = fail(error);
+        return reply.code(failure.status).send({ message: failure.message });
+      }
+    }
+  );
 
   app.get<{ Querystring: { before?: string; limit?: string } }>(
     "/v1/chat/setup-history",

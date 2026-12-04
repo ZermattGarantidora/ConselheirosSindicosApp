@@ -1,6 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
 import { readAccessCookie, accessCookie, type AccessCodeService } from "../identity/access-code.js";
 import { registerAccessCodeRoutes } from "./access-code-routes.js";
+import { registerLargeDocumentIngress } from "./large-document-ingress.js";
+import {
+  collectSmallPdfBody,
+  createLargeDocumentUploadController,
+  LargeDocumentUploadError,
+  type LargeDocumentUploadController
+} from "../documents/large-document-upload.js";
+import {
+  maximumLargePdfUploadBytes,
+  largePdfUploadTimeoutMs
+} from "../../shared/large-document-upload.js";
 import {
   integralFinancialCatalog,
   computeIntegralSum,
@@ -215,6 +227,7 @@ import type { AuthoringOperations } from "../authoring/authoring-operations.js";
 import type { AuthoringScope } from "../authoring/authoring-artifacts.js";
 
 export type CreateApiOptions = Readonly<{
+  largeDocumentUploads?: LargeDocumentUploadController;
   wordPdfPreview?: WordPdfPreview;
   audioTranscriber?: AudioTranscriber;
   audioMinutesModel?: SemanticMinutesModel;
@@ -507,7 +520,19 @@ function accountAuthErrorResponse(
 }
 
 export function createApi(options: CreateApiOptions): FastifyInstance {
-  const app = Fastify({ logger: false, bodyLimit: maximumDocumentUploadBytes });
+  const largeReplayReady =
+    options.conversationStore?.durable === true &&
+    typeof options.operationControl?.replayProof === "function" &&
+    typeof options.operationControl.authorizeReplay === "function";
+  const largeController = options.largeDocumentUploads ?? createLargeDocumentUploadController();
+  const largeEnabled = largeController.enabled && largeReplayReady;
+  if (largeEnabled && options.processPendingDocuments && !options.developmentDocumentMemory)
+    throw new Error("Originais grandes exigem o worker separado no runtime persistente.");
+  const app = Fastify({
+    logger: false,
+    bodyLimit: maximumDocumentUploadBytes,
+    ...(largeEnabled ? { requestTimeout: largePdfUploadTimeoutMs } : {})
+  });
   if (options.assertDocumentRecovery)
     app.addHook("preHandler", async (request, reply) => {
       if (!(request.routeOptions.url ?? "").startsWith("/v1/condominiums/")) return;
@@ -925,6 +950,89 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     return createUserId(developmentUserId);
   }
 
+  const largeCurrentContext = async (
+    request: FastifyRequest,
+    refresh: boolean
+  ): Promise<AuthorizedCondominiumContext> => {
+    if (refresh && (accessCodeAuth || accountAuth)) {
+      try {
+        if (accessCodeAuth) {
+          const credential = await accessCodeAuth.authenticate(
+            readAccessCookie(request.headers.cookie)
+          );
+          authenticatedAccounts.set(
+            request,
+            credential ? { userId: credential.userId, email: "", displayName: "" } : undefined
+          );
+        } else {
+          const token = getAccountSessionCookie(request.headers.cookie);
+          authenticatedAccounts.set(
+            request,
+            token ? await accountAuth!.authenticate(token, now()) : undefined
+          );
+        }
+      } catch {
+        throw new LargeDocumentUploadError("large_upload_unavailable", 503);
+      }
+    }
+    const userId = requestUserId(request);
+    if (!userId) throw new LargeDocumentUploadError("large_upload_not_authorized", 401);
+    try {
+      return await resolveAuthorizedCondominiumContext(options.membershipRepository, {
+        userId,
+        condominiumId: createCondominiumId(
+          (request.params as { condominiumId: string }).condominiumId
+        ),
+        now: now()
+      });
+    } catch (error) {
+      if (error instanceof AccessDeniedError)
+        throw new LargeDocumentUploadError("large_upload_not_authorized", 403);
+      throw new LargeDocumentUploadError("large_upload_unavailable", 503);
+    }
+  };
+  const largeIngress = largeEnabled
+    ? registerLargeDocumentIngress(app, {
+        controller: largeController,
+        replayReady: largeReplayReady,
+        current: largeCurrentContext,
+        chats: chatRepository,
+        consume: (context) =>
+          tenantWorkLimiter.consume({
+            operation: "document_upload",
+            condominiumId: context.condominiumId,
+            userId: context.userId,
+            now: now()
+          })
+      })
+    : undefined;
+
+  app.get<{ Params: { condominiumId: string } }>(
+    "/v1/condominiums/:condominiumId/documents/upload-capabilities",
+    async (request, reply) => {
+      try {
+        const context = await largeCurrentContext(request, false);
+        if (!context.permissions.includes("document:upload"))
+          throw new LargeDocumentUploadError("large_upload_not_authorized", 403);
+        const capability = await largeController.capabilities(context, largeReplayReady);
+        const current = await largeCurrentContext(request, true);
+        if (
+          current.userId !== context.userId ||
+          current.membershipRevision !== context.membershipRevision ||
+          !current.permissions.includes("document:upload")
+        )
+          throw new LargeDocumentUploadError("large_upload_not_authorized", 403);
+        return reply.header("cache-control", "no-store").send(capability);
+      } catch (error) {
+        if (error instanceof LargeDocumentUploadError)
+          return reply.code(error.statusCode).send({ code: error.code, message: error.message });
+        return reply
+          .code(503)
+          .send({ message: "Não foi possível verificar a capacidade de envio." });
+      }
+    }
+  );
+
   function requestPreferredName(request: FastifyRequest): string | undefined {
     if (accountAuth !== undefined) return authenticatedAccounts.get(request)?.displayName;
     const rawHeader = request.headers["x-development-user-name"];
@@ -1014,6 +1122,17 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     chats: chatRepository,
     now,
     user: requestUserId,
+    refreshReceipt: async (request) => {
+      try {
+        return await largeCurrentContext(request, true);
+      } catch (error) {
+        throw new ConversationStoreError(
+          error instanceof LargeDocumentUploadError && [401, 403].includes(error.statusCode)
+            ? (error.statusCode as 401 | 403)
+            : 503
+        );
+      }
+    },
     captureReplay: async (request, scope, response, kind) => {
       if (scope.kind !== "chat") return;
       const citations = Array.isArray(response.citations) ? response.citations : [];
@@ -1306,9 +1425,25 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       sufficiency: evaluateEvidenceSufficiency([])
     });
 
-  app.addContentTypeParser("application/pdf", { parseAs: "buffer" }, (_request, body, done) => {
-    done(null, body);
-  });
+  if (largeIngress)
+    app.addContentTypeParser(
+      "application/pdf",
+      async (request: FastifyRequest, payload: Readable) => {
+        const declared = request.headers["x-document-size"] ?? request.headers["content-length"];
+        return (
+          (await largeIngress.parse(request, payload)) ??
+          (await collectSmallPdfBody(
+            payload,
+            largeIngress.admission(request)?.signal,
+            typeof declared === "string" ? Number(declared) : undefined
+          ))
+        );
+      }
+    );
+  else
+    app.addContentTypeParser("application/pdf", { parseAs: "buffer" }, (_request, body, done) =>
+      done(null, body)
+    );
   app.addContentTypeParser(docxMediaType, { parseAs: "buffer" }, (_request, body, done) =>
     done(null, body)
   );
@@ -2426,7 +2561,6 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
   }>("/v1/condominiums/:condominiumId/documents", async (request, reply) => {
     const userId = requestUserId(request);
     if (userId === undefined) return reply.code(401).send({ message: unauthenticatedMessage });
-
     try {
       const condominiumId = createCondominiumId(request.params.condominiumId);
       const context = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
@@ -2907,7 +3041,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
   }>("/v1/condominiums/:condominiumId/documents", async (request, reply) => {
     const userId = requestUserId(request);
     if (userId === undefined) return reply.code(401).send({ message: unauthenticatedMessage });
-
+    largeIngress?.enterHandler(request);
     try {
       const condominiumId = createCondominiumId(request.params.condominiumId);
       const context = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
@@ -2915,12 +3049,13 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
         condominiumId,
         now: now()
       });
-      tenantWorkLimiter.consume({
-        operation: "document_upload",
-        condominiumId: context.condominiumId,
-        userId: context.userId,
-        now: now()
-      });
+      if (!largeIngress?.admission(request))
+        tenantWorkLimiter.consume({
+          operation: "document_upload",
+          condominiumId: context.condominiumId,
+          userId: context.userId,
+          now: now()
+        });
       const mediaType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (
         mediaType !== "application/pdf" &&
@@ -2977,17 +3112,28 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
           request.headers["x-document-validity-confirmed"]
         ],
         () =>
-          uploadDocument(documentStorage, documentUploadRepository, context, {
-            ...(selectedCondominiumName === undefined ? {} : { selectedCondominiumName }),
-            title: decodeDocumentTitle(request.headers["x-document-title"] ?? ""),
-            documentType: request.headers["x-document-type"] ?? "",
-            ...(request.headers["x-document-id"] === undefined
-              ? {}
-              : { documentId: request.headers["x-document-id"] }),
-            content: request.body,
-            mediaType,
-            validityConfirmed: request.headers["x-document-validity-confirmed"] === "true"
-          }),
+          uploadDocument(
+            documentStorage,
+            documentUploadRepository,
+            context,
+            {
+              ...(selectedCondominiumName === undefined ? {} : { selectedCondominiumName }),
+              title: decodeDocumentTitle(request.headers["x-document-title"] ?? ""),
+              documentType: request.headers["x-document-type"] ?? "",
+              ...(request.headers["x-document-id"] === undefined
+                ? {}
+                : { documentId: request.headers["x-document-id"] }),
+              content: request.body,
+              mediaType,
+              validityConfirmed: request.headers["x-document-validity-confirmed"] === "true"
+            },
+            largeIngress?.admission(request)?.large
+              ? {
+                  maximumBytes: maximumLargePdfUploadBytes,
+                  assert: largeIngress.admission(request)!.assert
+                }
+              : undefined
+          ),
         context
       );
       const memory = options.developmentDocumentMemory;
@@ -3000,6 +3146,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       if (memory !== undefined) {
         const reservation = documentReservations.get(request);
         if (reservation !== undefined) reservation.transferred = true;
+        largeIngress?.transferToBackground(request);
         // Yield until the original has been acknowledged; parsing must not block the upload.
         const task = new Promise<void>((resolve) => setImmediate(resolve)).then(async () => {
           try {
@@ -3039,14 +3186,17 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
         });
         pendingDocumentProcessing.add(task);
         void task
-          .finally(() => {
+          .finally(async () => {
             pendingDocumentProcessing.delete(task);
             reservation?.release();
             documentReservations.delete(request);
+            await largeIngress?.finishBackground(request);
           })
           .catch(() => undefined);
       }
       void options.processPendingDocuments?.().catch(() => undefined);
+
+      if (memory === undefined) await largeIngress?.leaveHandler(request);
 
       return reply.code(202).send({
         documentId: uploaded.documentId,
@@ -3055,6 +3205,8 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
         validityStatus: uploaded.validityStatus
       });
     } catch (error: unknown) {
+      if (error instanceof LargeDocumentUploadError)
+        return reply.code(error.statusCode).send({ code: error.code, message: error.message });
       if (error instanceof AccessDeniedError) {
         return reply.code(403).send({ message: "Acesso não autorizado." });
       }
@@ -3081,6 +3233,8 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       return reply
         .code(500)
         .send({ message: "Não foi possível registrar o documento com segurança." });
+    } finally {
+      await largeIngress?.leaveHandler(request);
     }
   });
 

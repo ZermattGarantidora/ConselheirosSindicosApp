@@ -6,6 +6,7 @@ on:
       - "apps/api/documents/*word*"
       - "apps/api/documents/extract-docx-text.ts"
       - "apps/web/**"
+      - "apps/shared/large-document-upload.ts"
       - "apps/web/DocumentViewer.tsx"
       - "scripts/*document-preview*"
       - "scripts/verify-word-pdf-preview*.ts"
@@ -25,6 +26,7 @@ on:
       - "apps/api/documents/*word*"
       - "apps/api/documents/extract-docx-text.ts"
       - "apps/web/**"
+      - "apps/shared/large-document-upload.ts"
       - "apps/web/DocumentViewer.tsx"
       - "scripts/*document-preview*"
       - "scripts/verify-word-pdf-preview*.ts"
@@ -102,6 +104,7 @@ jobs:
           pnpm run test:authoring:financial:browser
           pnpm run test:authoring:originals:browser
           pnpm run test:support:browser
+          pnpm run test:documents:large:browser
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-word-preview
@@ -128,5 +131,8 @@ jobs:
             .local/authoring-originals/browser/result.json
             .local/support-chat/browser-*/*.png
             .local/support-chat/browser-*/result.json
+            .local/large-upload-browser/browser-*/*.png
+            .local/large-upload-browser/browser-*/result.json
+            .local/large-upload-browser/browser-*/failure.json
           include-hidden-files: true
           if-no-files-found: warn

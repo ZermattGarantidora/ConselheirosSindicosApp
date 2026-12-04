@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { getDocument as createPdfDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type { PrivatePdfRangeSource } from "./bounded-private-pdf.js";
 
 export const maximumPdfPageCount = 500;
 const standardFontDataUrl = fileURLToPath(
@@ -45,17 +46,55 @@ function normalizePageText(items: readonly unknown[]): string {
     .trim();
 }
 
-export async function extractPdfTextByPage(content: Buffer): Promise<readonly ExtractedPdfPage[]> {
+async function extractPdfPages(
+  input: Buffer | PrivatePdfRangeSource
+): Promise<readonly ExtractedPdfPage[]> {
   let loadingTask: ReturnType<typeof createPdfDocument> | undefined;
+  let rejectRange: (reason: Error) => void = () => undefined;
+  const rangeFailure = new Promise<never>((_resolve, reject) => {
+    rejectRange = reject;
+  });
+  // Não gera rejeição não tratada caso a falha de leitura coincida com destroy.
+  void rangeFailure.catch(() => undefined);
 
   try {
-    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    loadingTask = getDocument({
-      data: new Uint8Array(content),
-      stopAtErrors: true,
-      standardFontDataUrl
-    });
-    const pdf = await loadingTask.promise;
+    const { getDocument, PDFDataRangeTransport } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    if (Buffer.isBuffer(input)) {
+      loadingTask = getDocument({
+        data: new Uint8Array(input),
+        stopAtErrors: true,
+        standardFontDataUrl
+      });
+    } else {
+      const source = input;
+      let stopped = false;
+      class PrivateRangeTransport extends PDFDataRangeTransport {
+        public override requestDataRange(begin: number, end: number): void {
+          void source
+            .readRange(begin, end)
+            .then((bytes) => {
+              if (!stopped) this.onDataRange(begin, bytes);
+            })
+            .catch(() => {
+              rejectRange(
+                new PdfTextExtractionError("A leitura privada do PDF não foi concluída.")
+              );
+            });
+        }
+        public override abort(): void {
+          stopped = true;
+        }
+      }
+      loadingTask = getDocument({
+        range: new PrivateRangeTransport(source.byteLength, new Uint8Array(), true),
+        rangeChunkSize: 256 * 1024,
+        disableStream: true,
+        disableAutoFetch: true,
+        stopAtErrors: true,
+        standardFontDataUrl
+      });
+    }
+    const pdf = await Promise.race([loadingTask.promise, rangeFailure]);
 
     if (pdf.numPages > maximumPdfPageCount) {
       throw new PdfTextExtractionError("O PDF excede o limite de páginas permitido.");
@@ -64,8 +103,8 @@ export async function extractPdfTextByPage(content: Buffer): Promise<readonly Ex
     const pages: ExtractedPdfPage[] = [];
 
     for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
-      const page = await pdf.getPage(pageIndex + 1);
-      const textContent = await page.getTextContent();
+      const page = await Promise.race([pdf.getPage(pageIndex + 1), rangeFailure]);
+      const textContent = await Promise.race([page.getTextContent(), rangeFailure]);
       const extractedText = normalizePageText(textContent.items);
       page.cleanup();
 
@@ -91,4 +130,15 @@ export async function extractPdfTextByPage(content: Buffer): Promise<readonly Ex
   } finally {
     await loadingTask?.destroy();
   }
+}
+
+export function extractPdfTextByPage(content: Buffer): Promise<readonly ExtractedPdfPage[]> {
+  return extractPdfPages(content);
+}
+
+/** O chamador fecha a capacidade privada; não aceita paths ou URLs de usuário. */
+export function extractPdfTextByPageFromRanges(
+  source: PrivatePdfRangeSource
+): Promise<readonly ExtractedPdfPage[]> {
+  return extractPdfPages(source);
 }
