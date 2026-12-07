@@ -472,6 +472,7 @@ export function App() {
   const [documentSelectionPending, setDocumentSelectionPending] = useState(0);
   const documentSelectionIntents = useRef({ latest: 0, files: new Map<string, number>() });
   const setupSession = useRef<string | undefined>(undefined);
+  const pendingSetupTurn = useRef<Readonly<{ key: string; body: string }> | undefined>(undefined);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [accountMenuView, setAccountMenuView] = useState<AccountMenuView>("home");
@@ -1499,6 +1500,36 @@ export function App() {
   async function requestSetupTurn(message: string): Promise<SetupTurnResponse> {
     if (authMode === undefined || !setupInProgress)
       throw new Error("A conversa ainda não está disponível.");
+    const key = JSON.stringify([
+      developmentIdentity?.userId,
+      timelineScope,
+      setupStage,
+      setupManagerName,
+      setupCondominiumName,
+      setupCondominiumTotal,
+      setupCondominiumIndex,
+      context?.condominiumId,
+      message
+    ]);
+    let attempt = pendingSetupTurn.current;
+    if (attempt?.key !== key) {
+      attempt = {
+        key,
+        body: JSON.stringify({
+          stage: setupStage,
+          message,
+          history: setupMessages.slice(-12).map(({ role, text }) => ({ role, text })),
+          ...(setupManagerName === "" ? {} : { managerName: setupManagerName }),
+          ...(setupCondominiumName === "" ? {} : { condominiumName: setupCondominiumName }),
+          ...(setupCondominiumTotal < 1
+            ? {}
+            : { condominiumCount: setupCondominiumTotal, condominiumIndex: setupCondominiumIndex }),
+          hasExistingContext: context !== undefined
+        })
+      };
+      pendingSetupTurn.current = attempt;
+      appendSetupMessage("user", message);
+    }
     const response = await conversationFetch("/v1/chat/setup-turn", {
       method: "POST",
       credentials: "same-origin",
@@ -1506,21 +1537,30 @@ export function App() {
         "content-type": "application/json",
         ...requestHeaders(authMode, developmentIdentity)
       },
-      body: JSON.stringify({
-        stage: setupStage,
-        message,
-        history: setupMessages.slice(-12).map(({ role, text }) => ({ role, text })),
-        ...(setupManagerName === "" ? {} : { managerName: setupManagerName }),
-        ...(setupCondominiumName === "" ? {} : { condominiumName: setupCondominiumName }),
-        ...(setupCondominiumTotal < 1
-          ? {}
-          : { condominiumCount: setupCondominiumTotal, condominiumIndex: setupCondominiumIndex }),
-        hasExistingContext: context !== undefined
-      })
+      body: attempt.body
+    }).catch((failure: unknown) => {
+      if (failure instanceof TypeError)
+        throw new Error("Não foi possível confirmar a resposta. Tente enviar novamente.");
+      throw failure;
     });
     if (!response.ok)
       throw new Error(await readMessage(response, "A Alvitra está indisponível no momento."));
-    return (await response.json()) as SetupTurnResponse;
+    let result: SetupTurnResponse;
+    try {
+      result = (await response.json()) as SetupTurnResponse;
+    } catch {
+      throw new Error("Não foi possível confirmar a resposta. Tente enviar novamente.");
+    }
+    if (
+      !result ||
+      typeof result.message !== "string" ||
+      !result.message.trim() ||
+      !["answer", "correction", "question", "small_talk", "unclear"].includes(result.intent) ||
+      !("update" in result)
+    )
+      throw new Error("Não foi possível confirmar a resposta. Tente enviar novamente.");
+    if (pendingSetupTurn.current === attempt) pendingSetupTurn.current = undefined;
+    return result;
   }
 
   async function startCondominiumConversation(): Promise<void> {
@@ -1634,7 +1674,6 @@ export function App() {
   async function advanceSetup(rawAnswer: string): Promise<void> {
     const trimmedAnswer = rawAnswer.trim();
     if (trimmedAnswer.length === 0 || busy) return;
-    appendSetupMessage("user", trimmedAnswer);
     setQuestion("");
     setConversationError("");
     setBusy(true);

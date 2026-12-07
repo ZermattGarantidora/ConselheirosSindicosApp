@@ -2723,3 +2723,32 @@ original por aparência. Esse ajuste não modifica a quantidade de bolhas ou o p
 Comandos registrados no package/README/AGENTS e workflow: test:documents:consumption:guards
 e test:documents:consumption:postgres. Instalar dependências, publicar, executar SQL/CI e
 configurar o destino são ações distintas; nenhuma é implicitamente autorizada pela preparação.
+
+## Revalidação antes de entregar o original — 07/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-2006 | AC-2007 | `word-pdf-preview.e2e.test.ts`: download original PDF/Word preservado quando válido; associação/sessões revogadas, versão removida e objeto substituído durante `readOriginal` negam bytes antes da resposta. Sem identidade, outro tenant e versão ausente negam antes do storage. Seis regressões falharam antes do fix; depois, os 22 casos do arquivo passaram. |
+
+A correção reutiliza a revalidação final da prévia para `file` e `preview`, sem IA,
+alteração de storage, schema ou startup. Os testes usam somente sintéticos, Fastify.inject
+e stores locais/injetados; não comprovam implantação ou revogação no banco operacional.
+
+
+## Retentativa do cadastro no navegador - 07/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-5803 | AC-5820 | `setup-turn-retry-client.test.ts`, `setup-reconciliation-recovery.test.ts` e `verify-site-flows-browser.ts`: payload, recibo e bolha preservados em HTTP503/ACK perdido; novo turno e escopo separados; replay confirmado por journal RAM sem duplicata. |
+
+O comando `test:site:browser` está no package, README, AGENTS e workflow de preview. São provas sintéticas explícitas do cliente e API em processo; a conclusão não equivale a modelo ou banco publicado.
+
+
+## Ensaios PostgreSQL17 - 07/12/2026
+
+| Requisito | Aceitação | Validação |
+|---|---|---|
+| RQ-7802/7804 | AC-7814 | Fixture de renovação com hashes públicos e runner guardado: positivo, revisão/enabled/moeda e seis limites divergentes, CAS, rollback, alteração inesperada da linha, recibos integrais e ACK perdido sem segundo efeito. PostgreSQL17 efêmero do job. |
+| RQ-7010 | AC-7025 | Workflow de recuperação com PostgreSQL/pgvector17, clientes oficiais17 e conferência de majors antes do runner existente; elegibilidade interna/manual confirmada e artefato agregado sintético. |
+
+As verificações textuais e com mocks não substituem as duas execuções PostgreSQL reais no CI. Nenhum desses workflows acessa o banco publicado, aplica migrações operacionais, ativa backup/Drive, modifica planos ou chama IA.

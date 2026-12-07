@@ -122,6 +122,14 @@ retentativa idempotente; não substitui histórico por vazio. Reinício, implant
 devem ser ensaiados com mensagens sintéticas de ambos os lados. Backup e restauração exigem
 procedimento operacional definido e execução comprovada antes do lançamento.
 
+No cadastro conversacional da mesma aba, o cliente captura texto, etapa e histórico do turno
+antes do envio. Falha HTTP, de rede ou de leitura do ACK conserva esse payload para a
+retentativa explícita da mesma resposta: o recibo não muda só porque a tentativa ganhou uma
+bolha local. A bolha de usuário permanece única. Uma resposta confirmada libera o próximo
+turno, mesmo se a etapa continuar igual; texto, identidade ou escopo de cadastro diferentes
+iniciam outra intenção. Isso não acrescenta persistência local após recarga: a recuperação
+continua pelo journal autorizado, sem recriar mensagens ou concluir cadastro artificialmente.
+
 ### RQ-5804 — Lembrança com procedência
 
 A IA recebe mensagens pertinentes dos dois lados do mesmo chat autorizado, dentro do orçamento

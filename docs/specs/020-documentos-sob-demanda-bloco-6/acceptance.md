@@ -56,6 +56,15 @@ na conversa; falhas de transporte/provedor usam indicação técnica sem simular
 **E** ao fechar ou trocar o contexto as URLs temporárias são revogadas\
 **E** fonte removida mantém o trecho histórico explicitamente identificado.
 
+Exemplo de revogação concorrente: a sessão e a associação estão válidas ao iniciar
+`GET .../:documentVersionId/file`; durante o `await readOriginal`, a sessão ou associação
+é revogada. Antes de retornar os bytes, a API confere o estado atual e responde 401 ou
+403, sem entregar o original. Se a versão for removida ou o objeto dessa versão mudar
+durante a leitura, responde 404 sem bytes. As mesmas guardas continuam válidas na prévia;
+controle com autorização e versão estáveis retorna o original completo, inclusive PDF e
+Word, sem executar conversão para o download original. Acesso anônimo, de outra conta ou
+condomínio e versão ausente continua negado antes da leitura do storage.
+
 ## AC-2008 — Selecionar, acrescentar e remover arquivos
 
 **Quando** o síndico seleciona vários PDFs/fotos e depois acrescenta outros\

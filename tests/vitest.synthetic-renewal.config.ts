@@ -6,6 +6,7 @@ export default defineConfig({
     maxWorkers: 1,
     fileParallelism: false,
     include: [
+      "tests/unit/synthetic-renewal-gate.test.ts",
       "tests/unit/hosted-call-ledger.test.ts",
       "tests/unit/hosted-document-execution.test.ts",
       "tests/unit/hosted-document-parent-budget.test.ts",

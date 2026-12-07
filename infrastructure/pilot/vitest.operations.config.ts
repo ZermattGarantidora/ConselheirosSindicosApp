@@ -5,6 +5,7 @@ export default defineConfig({
   cacheDir: `.local/pilot-operations/vite-cache-${process.pid}`,
   test: {
     include: [
+      "tests/unit/pilot-recovery-workflow.test.ts",
       "tests/unit/pilot-operations.test.ts",
       "tests/unit/pilot-recovery-docker.test.ts",
       "tests/unit/pilot-observation.test.ts",

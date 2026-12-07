@@ -1445,3 +1445,10 @@ checkout sem credenciais e nenhum secret. PR de head do próprio repo filtrada a
 ou dispatch confirmado podem dispará-lo. Os workflows isolados permanecem independentes;
 passar isoladamente não comprova composição. Nenhum desses ensaios configura a política,
 ativa IA/startup, renova manifesto ou aprova rollout/dados reais.
+
+
+## Fluxos do site e retomada do cadastro - 07/12/2026
+
+`pnpm run test:site:browser` abre o React real em navegador local com HTTP explicitamente simulado, sem IA externa ou credenciais de ambiente. Usa `ALVITRA_TEST_PLAYWRIGHT_MODULE` para um Playwright já instalado; o workflow de preview prepara essa ferramenta e executa o mesmo comando. O runner cobre entrada, cadastro, retomada de condomínio existente, histórico, visualização/download, avaliações, negativas de contexto e retentativa manual após HTTP503 ou ACK perdido. Evidências sintéticas ficam em `.local/site-flows/browser-*/`.
+
+O teste em navegador e o journal RAM conferem comportamento do cliente e idempotência; não substituem autenticação, processamento, modelo, persistência ou recuperação no ambiente publicado. As regressões unitárias vinculadas são `tests/unit/setup-turn-retry-client.test.ts` e `tests/unit/setup-reconciliation-recovery.test.ts` (Spec058/AC5820).

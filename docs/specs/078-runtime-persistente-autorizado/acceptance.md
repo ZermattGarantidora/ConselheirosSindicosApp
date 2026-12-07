@@ -1,5 +1,14 @@
 # Aceitação — Spec 078
 
+- **AC-7814 / RQ-7802/7804:** no CI PostgreSQL 17 efêmero, a fixture v1 com hashes públicos
+  a/b/c exige banco postgres inicialmente vazio, marcador da rodada e confirmação/URL
+  fixas. O positivo muda somente revision com FOR UPDATE/CAS/RETURNING STRICT e mantém
+  integralmente recibos (inclusive unknown), chamadas, agregados e contadores. Revisão,
+  enabled, moeda ou qualquer um dos seis limites divergentes, política ausente, erro após
+  UPDATE e alteração inesperada de outro campo falham atomicamente. ACK perdido seguido
+  de repetição aplica um único UPDATE. Casos só preparam política/auditoria sintéticas;
+  não limpam recibos, não usam manifests/IDs/hashes operacionais, não ativam ambiente ou IA.
+
 - **AC-7811 / RQ-7801 e Spec 080:** manifesto Gemini é recusado antes de pool/listener,
   mesmo com chave, modelo e flags legados. A substituição exige manifesto OpenAI e política
   revisados; não há conversão de recibos, renovação nem chamada de provedor por essa correção.

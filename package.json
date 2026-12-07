@@ -11,6 +11,7 @@
   },
   "scripts": {
     "test:buttons:browser": "node scripts/run-tsx.mjs scripts/verify-button-styles-browser.ts",
+    "test:site:browser": "node scripts/run-tsx.mjs scripts/verify-site-flows-browser.ts",
     "test:pilot:visual:activation": "vitest run --config tests/vitest.pilot-visual-activation.config.ts --coverage",
     "test:pilot:visual": "vitest run --config tests/vitest.pilot-visual.config.ts --coverage",
     "test:pilot:visual:postgres": "pwsh -NoProfile -File scripts/verify-pilot-recovery-container.ps1 -ConfirmSyntheticLocal -Suite visual",

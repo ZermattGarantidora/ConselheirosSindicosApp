@@ -45,7 +45,7 @@ async function fixture() {
   onTestFinished(() => app.close());
   const contexts = new Map<string, AuthorizedCondominiumContext>();
   const creations: string[] = [];
-  const controls = { authorized: true, failBind: false };
+  const controls = { authorized: true, failBind: false, dropSetupAck: false, setupCalls: 0 };
   const statuses: { path: string; status: number }[] = [];
   registerConversationJournal(app, {
     store,
@@ -58,17 +58,17 @@ async function fixture() {
     },
     now: () => new Date("2026-12-03T18:00:00.000Z")
   });
-  app.post<{ Body: { stage: string; message: string } }>(
-    "/v1/chat/setup-turn",
-    async (request) => ({
+  app.post<{ Body: { stage: string; message: string } }>("/v1/chat/setup-turn", async (request) => {
+    controls.setupCalls++;
+    return {
       message: "Resposta sintética confirmada.",
       intent: "answer",
       update:
         request.body.stage === "condominium_name"
           ? { field: "condominium_name", value: request.body.message }
           : { field: "unit_count", value: Number(request.body.message) }
-    })
-  );
+    };
+  });
   app.post<{ Body: { name: string; unitCount: number } }>("/v1/condominiums", async (request) => {
     const id = `fictitious-created-${creations.length + 1}`;
     const context: AuthorizedCondominiumContext = {
@@ -112,10 +112,15 @@ async function fixture() {
     const headers = new Headers();
     for (const [key, value] of Object.entries(response.headers))
       if (typeof value === "string") headers.set(key, value);
-    return new Response(response.statusCode === 204 ? null : response.body, {
-      status: response.statusCode,
-      headers
-    });
+    const dropAck = controls.dropSetupAck && url.endsWith("/setup-turn");
+    if (dropAck) controls.dropSetupAck = false;
+    return new Response(
+      response.statusCode === 204 ? null : dropAck ? '{"message":' : response.body,
+      {
+        status: response.statusCode,
+        headers
+      }
+    );
   };
   const state: Record<string, unknown> = {
     setupStage: "manager_name",
@@ -134,6 +139,7 @@ async function fixture() {
   };
   const setupSession = { current: undefined as string | undefined };
   const pendingReceipts = { current: new Map() };
+  const pendingSetupTurn = { current: undefined };
   const setters = Object.fromEntries(
     [
       "setupManagerName",
@@ -175,6 +181,7 @@ async function fixture() {
       timelineScope: `fictitious:${String(state.setupStage)}:${setupSession.current ?? ""}`,
       setupSession,
       pendingReceipts,
+      pendingSetupTurn,
       requestHeaders: () => ({}),
       fetch: localFetch,
       conversationFetch: (...args: unknown[]) => call("conversationFetch", ...args),
@@ -263,3 +270,31 @@ it.each(["authorization", "bind"] as const)(
     expect(h.setupSession.current).toBeTruthy();
   }
 );
+
+it("AC-5820: ACK perdido depois do journal repete a intenção sem gerar ou gravar outra fala", async () => {
+  const h = await fixture();
+  await h.call("resumeSetup", undefined, h.contexts.get("fictitious-created-1"));
+  const callsBefore = h.controls.setupCalls;
+  h.controls.dropSetupAck = true;
+  await h.call("advanceSetup", "Fictício B");
+  expect(h.state.question).toBe("Fictício B");
+  expect(h.state.setupStage).toBe("condominium_name");
+  expect(h.state.conversationError).toBe(
+    "Não foi possível confirmar a resposta. Tente enviar novamente."
+  );
+  await h.call("advanceSetup", "Fictício B");
+  expect(h.state.setupStage).toBe("unit_count");
+  expect(h.state.conversationError).toBe("");
+  expect(h.controls.setupCalls - callsBefore).toBe(1);
+  const sessionId = await h.store.pendingSetup(h.user);
+  expect(sessionId).toBeTruthy();
+  const journal = await h.store.list({ kind: "setup", userId: h.user, setupSessionId: sessionId! });
+  expect(journal.entries).toHaveLength(1);
+  expect(journal.entries[0]?.messages.filter((message) => message.role === "user")).toHaveLength(1);
+  expect(
+    (h.state.setupMessages as { role: string; text: string }[]).filter(
+      (message) => message.role === "user" && message.text === "Fictício B"
+    )
+  ).toHaveLength(1);
+  expect(h.creations).toEqual(["Fictício A"]);
+});

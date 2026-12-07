@@ -1,5 +1,13 @@
 # Aceitação — Spec 070
 
+- **AC-7025/RQ-7010:** PR interna que altera os insumos do ensaio e despacho manual com
+  `synthetic-ci-only` são elegíveis; fork, push e confirmação diferente não executam o job.
+  Serviço/cliente17 e `server_version_num` major17 são conferidos antes do runner guardado.
+  O runner usa somente loopback sintético, bancos novos próprios e seus marcadores existentes;
+  preserva inventário/ACL/RLS, ledger e reaplicação pós-restore. CI não recebe segredos, não
+  remove guardas e publica somente `result.json` agregado, nunca dump, chave ou conexão.
+  Teste textual/contratual local não aprova a restauração: esta exige PostgreSQL real17 no CI.
+
 - **AC-7021/RQ-7009:** descritor pg_dump aceita somente origem/papéis/caminhos explícitos,
   porta5432, CA/TLS verify-full, passfile e snapshot válidos. Host divergente, runtime/worker,
   papel administrativo comum, porta de transação, caminho relativo/fora do staging ou flag
