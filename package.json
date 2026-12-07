@@ -134,7 +134,10 @@
     "test:pilot:budget:observe": "vitest run --config tests/vitest.observed-consumption.config.ts",
     "test:pilot:budget:observe:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts",
     "test:documents:consumption:guards": "vitest run tests/unit/observed-consumption-rehearsal-mode.test.ts tests/unit/observed-consumption-rehearsal-runner.test.ts tests/unit/sql-consumption-preservation.test.ts --maxWorkers=1 --no-file-parallelism --coverage=false",
-    "test:documents:consumption:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts --include-large-originals"
+    "test:documents:consumption:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts --include-large-originals",
+    "test:pilot:execution:observe": "vitest run --config tests/vitest.observed-execution.config.ts",
+    "test:pilot:execution:observe:guards": "vitest run tests/unit/observed-execution-rehearsal-mode.test.ts tests/unit/observed-execution-rehearsal-runner.test.ts tests/unit/observed-execution-workflow.test.ts --maxWorkers=1 --no-file-parallelism --coverage=false",
+    "test:pilot:execution:observe:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-execution-postgres.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

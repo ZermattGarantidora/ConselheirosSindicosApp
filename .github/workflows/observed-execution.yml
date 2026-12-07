@@ -1,0 +1,83 @@
+name: Observed execution binding - guarded PostgreSQL 17
+
+# Prepared only. Publishing matching paths may run synthetic SQL in this fresh CI service.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/observed-execution.yml
+      - apps/api/app/server.ts
+      - apps/api/app/operation-control.ts
+      - apps/api/security/operation-budget.ts
+      - apps/api/security/persistent-execution.ts
+      - apps/api/security/observed-*.ts
+      - apps/api/security/postgres-observed-*.ts
+      - infrastructure/database/*.sql
+      - infrastructure/database/prepared/052_observed_consumption_usd.sql
+      - infrastructure/database/prepared/053_observed_execution_binding.sql
+      - scripts/observed-execution-rehearsal-mode.ts
+      - scripts/verify-observed-execution-postgres.ts
+      - scripts/database-migrations.ts
+      - scripts/sql-consumption-preservation.ts
+      - scripts/run-tsx.mjs
+      - tests/fixtures/observed-execution.ts
+      - tests/unit/observed-execution*.test.ts
+      - tests/vitest.observed-execution.config.ts
+      - package.json
+      - pnpm-lock.yaml
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Executar 052/053 somente no PostgreSQL 17 sintético efêmero novo deste job
+        required: true
+        type: choice
+        options: [synthetic-execution-binding-only]
+
+permissions:
+  contents: read
+
+jobs:
+  observed-execution-postgres:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'synthetic-execution-binding-only')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify observed execution contracts without a database
+        run: pnpm run test:pilot:execution:observe
+      - name: Verify pure guards and workflow admission without connecting
+        run: pnpm run test:pilot:execution:observe:guards
+      - name: Rehearse 001-050 then prepared 052 and 053 in a new synthetic database
+        run: pnpm run test:pilot:execution:observe:postgres --confirm-synthetic-local
+        env:
+          OBSERVED_EXECUTION_SQL_CONFIRMATION: synthetic-execution-binding-only
+          OBSERVED_EXECUTION_SQL_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+      - name: Upload aggregate synthetic rehearsal receipt
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observed-execution-postgres-${{ github.sha }}
+          path: .local/observed-execution/postgres-*/result.json
+          include-hidden-files: true
+          if-no-files-found: error
