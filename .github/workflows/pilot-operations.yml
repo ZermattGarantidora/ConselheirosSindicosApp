@@ -38,7 +38,7 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg17
         env:
-          POSTGRES_PASSWORD: synthetic-local-only
+          POSTGRES_PASSWORD: synthetic-only
         ports:
           - 5432:5432
         options: >-
@@ -84,7 +84,7 @@ jobs:
       - name: Verify PostgreSQL17 server and tools before fixtures
         shell: bash
         env:
-          PGPASSWORD: synthetic-local-only
+          PGPASSWORD: synthetic-only
         run: |
           set -euo pipefail
           dump_version=$(pg_dump --version)
@@ -101,7 +101,7 @@ jobs:
       - name: Exercise full application restore in disposable local databases
         env:
           PILOT_RECOVERY_CONFIRMATION: synthetic-local-only
-          PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-local-only@127.0.0.1:5432/postgres
+          PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
         run: node scripts/run-tsx.mjs scripts/verify-pilot-recovery.ts
       - name: Upload aggregate synthetic evidence only
         if: always()

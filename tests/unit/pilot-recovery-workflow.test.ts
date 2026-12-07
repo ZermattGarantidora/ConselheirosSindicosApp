@@ -1,9 +1,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { localRecoveryConnection } from "../../scripts/pilot-recovery.js";
+import { syntheticMaintenanceConnection } from "../../apps/api/security/synthetic-data-controls.js";
 
 const workflow = readFileSync(".github/workflows/pilot-operations.yml", "utf8");
 
 describe("AC-7025 - recuperação PostgreSQL17 preparada; sem executar banco ou instalação", () => {
+  it("credenciais públicas do workflow atravessam os dois guardas reais sem conexão", () => {
+    const raw = workflow.match(/PILOT_RECOVERY_ADMIN_URL: (\S+)/u)?.[1];
+    expect(raw).toBeDefined();
+    const url = new URL(raw!);
+    const servicePassword = workflow.match(/POSTGRES_PASSWORD: (\S+)/u)?.[1];
+    const psqlPassword = workflow.match(/PGPASSWORD: (\S+)/u)?.[1];
+    expect(url.password).toBe(servicePassword);
+    expect(url.password).toBe(psqlPassword);
+    url.pathname = `/alvitra_ops_source_${"a".repeat(32)}`;
+    expect(localRecoveryConnection(url.toString(), "source", "synthetic-local-only")).toEqual(url);
+    expect(syntheticMaintenanceConnection(url.toString(), "synthetic-local-only")).toEqual(url);
+    const previousMismatch = new URL(url);
+    previousMismatch.password = "synthetic-local-only";
+    expect(() =>
+      syntheticMaintenanceConnection(previousMismatch.toString(), "synthetic-local-only")
+    ).toThrow();
+  });
   it.each([
     ["pull_request", true, "", true],
     ["pull_request", false, "", false],
@@ -60,7 +79,7 @@ describe("AC-7025 - recuperação PostgreSQL17 preparada; sem executar banco ou 
     expect(workflow).toContain("contents: read");
     expect(workflow).toContain("persist-credentials: false");
     expect(workflow).toContain(
-      "PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-local-only@127.0.0.1:5432/postgres"
+      "PILOT_RECOVERY_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres"
     );
     expect(workflow).not.toMatch(
       /secrets\.|pull_request_target:|\n {2}push:|schedule:|DATABASE_URL|--env-file/u
