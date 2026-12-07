@@ -9,6 +9,7 @@ on:
       - tests/fixtures/synthetic-window-renewal.sql
       - tests/vitest.synthetic-renewal.config.ts
       - tests/unit/hosted-call-ledger.test.ts
+      - tests/unit/synthetic-renewal-gate.test.ts
       - apps/api/documents/hosted-document-execution.ts
   workflow_dispatch:
     inputs:

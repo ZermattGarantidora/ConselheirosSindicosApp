@@ -2,7 +2,7 @@
 
 **Status:** runtime sintético publicado e validado; piloto com usuários externos não liberado  
 **Responsável:** engenharia e operador do piloto  
-**Atualizado em:** 2026-11-27
+**Atualizado em:** 2026-12-07
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -18,6 +18,11 @@
 | Validação e métricas  | §§12–14                  | Verifica continuidade, negativa entre contas e falha segura antes da publicação.        |
 
 ### Limites respeitados
+
+O ensaio de renovação sintética de 07/12 detalha briefing §§8-10 e 12-14: comprova a
+preservação de política e recibos antes de uma operação revisada, sem chamar provedor,
+alterar o destino ou ampliar contas/fontes. Reutiliza o PostgreSQL 17 efêmero do CI e
+fixtures públicas; a prova não autoriza renovação ou reinício da aplicação.
 
 - O pedido explícito de 25/11 autoriza concluir a integração; não aprova política jurídica,
   retenção real ou valores de orçamento ainda não decididos.
@@ -115,6 +120,18 @@ receber acesso direto ao schema. As verificações de identidade e privilégios 
 credenciais/banco/TLS e aceitar novamente a própria saída. Poolers desconhecidos continuam negados.
 
 ### RQ-7804 — Memória e publicação verificáveis
+
+O gate de renovação v1 usa hashes públicos fictícios, banco `postgres` inicialmente vazio
+e marcado em serviço PostgreSQL 17 efêmero do próprio CI. Confirma ambiente/URL fixos e
+marcador da rodada antes dos cenários. A transação obtém a política por `FOR UPDATE`,
+confere revisão, enabled, moeda e todos os limites previstos, muda só a revisão por CAS
+com `RETURNING STRICT` e compara a linha inteira exceto revision. Divergência, ausência,
+falha após UPDATE ou alteração de outro campo exigem rollback sem mudança nos recibos,
+chamadas, agregados e contadores. ACK perdido não autoriza segundo UPDATE.
+Entre cenários, somente a política e auditoria fictícias são preparadas novamente;
+recibos/hosted não são apagados ou resetados. A fixture não contém identificadores ou
+hashes operacionais, não carrega `.env` e não roda fora do CI explicitamente confirmado.
+Inspeção textual ou testes sem banco não substituem esse ensaio PostgreSQL.
 
 Conservar os adaptadores PostgreSQL de conversas, documentos e respostas. Guardas legadas
 continuam negativas sem manifesto; ativação não altera o worker nem inicia chamadas por si só.

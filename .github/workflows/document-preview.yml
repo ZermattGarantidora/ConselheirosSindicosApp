@@ -99,6 +99,7 @@ jobs:
           ALVITRA_TEST_PLAYWRIGHT_MODULE: .local/preview-browser-tools/node_modules/playwright/index.mjs
         run: |
           pnpm run test:buttons:browser
+          pnpm run test:site:browser
           pnpm run test:feedback:browser
           pnpm run test:authoring:general:browser
           pnpm run test:authoring:financial:browser
@@ -121,6 +122,9 @@ jobs:
           path: |
             .local/button-styles/browser-*/*.png
             .local/button-styles/browser-*/result.json
+            .local/site-flows/browser-*/*.png
+            .local/site-flows/browser-*/result.json
+            .local/site-flows/browser-*/failure.json
             .local/message-feedback/browser-*/*.png
             .local/message-feedback/browser-*/result.json
             .local/general-authoring/browser/*.png

@@ -5,19 +5,33 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '10s';
 DO $renewal$
 DECLARE
-  current_policy app.operation_budget_policy%ROWTYPE;
+  prior_policy app.operation_budget_policy%ROWTYPE;
+  renewed_policy app.operation_budget_policy%ROWTYPE;
 BEGIN
-  SELECT * INTO STRICT current_policy
+  IF current_database() <> 'postgres' THEN
+    RAISE EXCEPTION 'synthetic_renewal_database_guard_failed';
+  END IF;
+  SELECT * INTO STRICT prior_policy
     FROM app.operation_budget_policy WHERE singleton = true FOR UPDATE;
-  IF current_policy.revision <> repeat('a',64)
-    OR current_policy.enabled IS DISTINCT FROM true
-    OR current_policy.currency <> 'BRL'
-    OR current_policy.global_daily_cost <> 100000000 THEN
-    RAISE EXCEPTION 'synthetic_window_revision_guard_failed';
+  IF prior_policy.revision <> repeat('a',64)
+    OR prior_policy.enabled IS DISTINCT FROM true
+    OR prior_policy.currency <> 'BRL'
+    OR prior_policy.global_daily_cost <> 100000000
+    OR prior_policy.scope_daily_cost <> 100000000
+    OR prior_policy.scope_daily_operations <> 1000
+    OR prior_policy.global_daily_operations <> 1000
+    OR prior_policy.scope_concurrent <> 1
+    OR prior_policy.global_concurrent <> 2 THEN
+    RAISE EXCEPTION 'synthetic_renewal_policy_guard_failed';
   END IF;
   UPDATE app.operation_budget_policy
     SET revision = repeat('b',64)
-    WHERE singleton = true;
+    WHERE singleton = true AND revision = prior_policy.revision
+    RETURNING * INTO STRICT renewed_policy;
+  IF (to_jsonb(prior_policy) - 'revision') IS DISTINCT FROM
+     (to_jsonb(renewed_policy) - 'revision') THEN
+    RAISE EXCEPTION 'synthetic_renewal_unexpected_policy_change';
+  END IF;
 END;
 $renewal$;
 COMMIT;

@@ -2,7 +2,7 @@
 
 **Status:** validação local executada; revisão da candidata e liberação externas pendentes  
 **Responsável:** engenharia e operador a designar  
-**Atualizado em:** 2026-11-25
+**Atualizado em:** 2026-12-07
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -16,6 +16,10 @@
 | Prioridades do MVP | §7, Blocos 3 e 6; §8, Histórico das conversas | Detalha backup/restauração exigidos antes do lançamento, sem novas telas. |
 | Segurança e confiança | §§8–10 | Confere contas, originais privados, RLS, páginas, vetores, fila e histórico juntos. |
 | Validação e métricas | §§12–14 | Usa somente dados sintéticos e distingue preparação de prova operacional. |
+
+A correção de 07/12 alinha o ensaio de recuperação ao PostgreSQL17 usado no destino e no
+wrapper local. Atende à memória recuperável do §8 e ao isolamento do §10, sem nova capacidade
+de produto, agenda ou integração. CI com fixtures não comprova recuperação do ambiente efetivo.
 
 ### Limites respeitados
 
@@ -93,6 +97,21 @@ volumes ou arquivos. O conteúdo de tmpfs é descartável; `-KeepContainer` cons
 ambiente sintético para diagnóstico. O wrapper exige confirmação antes de qualquer efeito.
 
 ## 7. Requisitos funcionais
+
+### RQ-7010 - Ensaio de recuperação PostgreSQL17 em CI isolado
+
+O workflow de recuperação usa serviço PostgreSQL/pgvector17 descartável do próprio job e
+clientes nativos `pg_dump`/`pg_restore`17. Conferir os três majors antes de executar o runner.
+Instalar somente o pacote cliente oficial com origem assinada, nunca servidor ou plugin de produto.
+Executar automaticamente somente em PR interna para main que altere os insumos do ensaio, ou
+manualmente com confirmação `synthetic-ci-only`. Não usar eventos privilegiados, segredos ou
+conexões remotas; preservar permissões de leitura, checkout sem credencial e URL loopback fixa.
+
+Reutilizar sem remover guardas o runner local de RQ-7002/7003/7005, seus bancos próprios novos,
+marcadores, inventário completo, testes negativos e reaplicação restritiva após restauração.
+Conservar destinos em quarentena até o serviço efêmero ser descartado pelo CI. O workflow não
+ativa backup, agenda, transporte, aplicação, worker ou IA. Artefato publicado contém apenas o
+resultado agregado sintético do runner; dumps, chaves e URLs não entram no upload.
 
 ### RQ-7009 — Adaptadores operacionais inativos e decisão concreta
 
@@ -286,8 +305,9 @@ ambiente real, não escolhe prazo/base legal e não altera o startup persistente
   e seu teste produzem prova agregada exclusiva de ciclo documental, sem transporte externo.
 - `PILOT_RECOVERY_DOCKER_CONTAINER`: opção explícita para as ferramentas de um container local
   `alvitra-ops-<hex>`, inspecionado sem ler `Config.Env`; ausente preserva ferramentas nativas.
-- `.github/workflows/pilot-operations.yml`: execução manual, serviço PostgreSQL sintético efêmero,
-  sem credenciais remotas; não dispara nesta entrega e não é evidência de CI aprovado.
+- `.github/workflows/pilot-operations.yml`: PR interna com filtro de caminhos ou execução manual
+  confirmada, serviço PostgreSQL17 sintético efêmero e clientes17, sem credenciais remotas.
+  A preparação do workflow não é evidência de restauração nem de CI aprovado.
 
 ## 9. Requisitos não funcionais
 

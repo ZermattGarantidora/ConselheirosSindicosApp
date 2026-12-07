@@ -144,6 +144,7 @@ pnpm run test:documents:large:browser
 pnpm run test:document-preview
 pnpm run test:document-preview:conversion
 pnpm run test:document-preview:browser
+pnpm run test:site:browser
 pnpm run access:issue -- --user-id <identidade>
 npm run access:show
 pnpm run test:access:runtime

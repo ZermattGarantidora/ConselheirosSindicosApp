@@ -29,6 +29,19 @@
 
 Cada cenário deve ter vínculo a teste/eval e evidência de execução antes de marcar a spec pronta.
 
+## AC-5820 / RQ-5803 — retentativa do turno de cadastro conserva a intenção
+
+Dado um turno de cadastro enviado na mesma aba, quando houver HTTP503 ou perda do ACK após
+o envio e a pessoa reenviar a mesma resposta na mesma identidade/etapa/escopo, então o cliente
+repete o payload original (inclusive histórico) e o mesmo `x-conversation-request-id`, preserva
+o texto para tentar de novo e mostra uma única bolha de usuário para essa intenção. Nenhum
+reenvio automático é feito. A confirmação válida permite uma nova intenção com novo recibo,
+mesmo quando a resposta não muda de etapa. Outro texto, identidade ou escopo não reutiliza
+o payload anterior. O teste de navegador intercepta HTTP explicitamente; prova de journal
+durável e recuperação após recarga continuam sendo gates separados.
+Falhas nativas de rede ou leitura do ACK recebem aviso operacional em português, sem confirmar
+recebimento; erros HTTP de domínio mantêm a mensagem devolvida pelo servidor.
+
 - **AC-5815 / RQ-5804:** enviar uma convenção fictícia de oito páginas preenchidas, receber
   comentário citado sobre coleta pendente e responder “quero ajuda” ou “sim, por favor”. A
   consulta recupera fontes atuais do assunto, preserva a pergunta original e produz resposta

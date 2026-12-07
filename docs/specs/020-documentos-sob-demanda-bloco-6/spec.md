@@ -2,7 +2,7 @@
 
 **Status:** implementada e aguardando aprovação do usuário  
 **Responsável:** produto e engenharia  
-**Atualizado em:** 2026-10-29
+**Atualizado em:** 2026-12-07
 
 ## 0. Alinhamento com a visão do projeto
 
@@ -35,6 +35,11 @@ ao gate competitivo por reduzir atrito na entrega de evidências para a memória
 sem antecipar blocos, alterar isolamento ou exigir nova confirmação. Reutiliza os estados de
 envio e recuperação existentes, sem dependência, custo de IA ou capacidade adicional; testes de
 renderização verificam seleção, envio e retorno somente dos arquivos não recebidos.
+
+A correção de segurança de 07/12/2026 detalha briefing §§8–10: o download do original,
+assim como a prévia, confere sessão, associação e versão depois da leitura assíncrona e
+antes de entregar os bytes. Conserva o mesmo storage privado, formatos, limites e papéis,
+sem novo serviço, chamada de IA ou capacidade de produto.
 
 ### Limites respeitados
 
@@ -103,6 +108,12 @@ sem limitar o arquivo a um trecho. A leitura binária revalida autorização e v
 não usa URL pública nem identidade na URL. URLs locais temporárias são revogadas ao fechar,
 trocar documento ou condomínio. Fonte removida conserva somente seu trecho histórico;
 fontes legais sem original no catálogo mantêm a referência existente.
+
+Antes de devolver tanto o original (`file`) quanto a prévia (`preview`), a API confere
+novamente a sessão, a associação vigente e a disponibilidade da mesma versão/objeto após
+o `await` de leitura ou conversão. Revogação concorrente não entrega bytes; remoção da
+versão ou substituição do objeto enquanto a leitura aguarda também impede a resposta
+binária. A verificação inicial continua negando acesso antes de ler o storage.
 
 ### RQ-2008 - Word abre em PDF no visualizador
 

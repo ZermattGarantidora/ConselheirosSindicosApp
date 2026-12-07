@@ -2754,34 +2754,34 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
             } else if (document.mediaType !== "application/pdf") {
               return reply.code(415).send({ message: "Este formato não usa prévia em PDF." });
             }
-            if (options.accessCodeAuth) {
-              const credential = await options.accessCodeAuth.authenticate(
-                readAccessCookie(request.headers.cookie)
-              );
-              if (credential?.userId !== userId)
-                return reply.code(401).send({ message: unauthenticatedMessage });
-            } else if (options.accountAuth) {
-              const token = getAccountSessionCookie(request.headers.cookie);
-              const current = token
-                ? await options.accountAuth.authenticate(token, now())
-                : undefined;
-              if (current?.userId !== userId)
-                return reply.code(401).send({ message: unauthenticatedMessage });
-            }
-            const currentContext = await resolveAuthorizedCondominiumContext(
-              options.membershipRepository,
-              {
-                userId,
-                condominiumId: context.condominiumId,
-                now: now()
-              }
-            );
-            const current = (
-              await listRegisteredDocuments(documentCatalogRepository, currentContext)
-            ).find((item) => item.documentVersionId === document.documentVersionId);
-            if (current?.storageObjectId !== document.storageObjectId)
-              return reply.code(404).send({ message: "Documento não está mais disponível." });
           }
+          if (options.accessCodeAuth) {
+            const credential = await options.accessCodeAuth.authenticate(
+              readAccessCookie(request.headers.cookie)
+            );
+            if (credential?.userId !== userId)
+              return reply.code(401).send({ message: unauthenticatedMessage });
+          } else if (options.accountAuth) {
+            const token = getAccountSessionCookie(request.headers.cookie);
+            const current = token
+              ? await options.accountAuth.authenticate(token, now())
+              : undefined;
+            if (current?.userId !== userId)
+              return reply.code(401).send({ message: unauthenticatedMessage });
+          }
+          const currentContext = await resolveAuthorizedCondominiumContext(
+            options.membershipRepository,
+            {
+              userId,
+              condominiumId: context.condominiumId,
+              now: now()
+            }
+          );
+          const current = (
+            await listRegisteredDocuments(documentCatalogRepository, currentContext)
+          ).find((item) => item.documentVersionId === document.documentVersionId);
+          if (current?.storageObjectId !== document.storageObjectId)
+            return reply.code(404).send({ message: "Documento não está mais disponível." });
           return reply
             .type(
               representation === "preview"
