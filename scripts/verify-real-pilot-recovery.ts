@@ -121,6 +121,38 @@ try {
       const difference = summarizeRecoveryInventoryDifference(input.inventory, actual);
       if (!difference.rawEqual)
         process.stderr.write(`Recovery inventory mismatch: ${JSON.stringify(difference)}\n`);
+      // Function definitions below are repository schema metadata in a fresh synthetic
+      // database. Never emit table rows, policies, fixture configuration or dump bytes.
+      if (!difference.rawEqual) {
+        for (let index = 0; index < input.inventory.catalog.length; index++) {
+          const left = input.inventory.catalog[index] as {
+            kind?: string;
+            identity?: string;
+            definition?: { definition?: string };
+          };
+          const right = actual.catalog[index] as typeof left;
+          const a = left?.definition?.definition,
+            b = right?.definition?.definition;
+          if (left?.kind !== "routine" || typeof a !== "string" || typeof b !== "string" || a === b)
+            continue;
+          let first = 0;
+          while (first < Math.min(a.length, b.length) && a[first] === b[first]) first++;
+          process.stderr.write(
+            "Recovery schema metadata difference: " +
+              JSON.stringify({
+                index,
+                kind: left.kind,
+                identity: left.identity,
+                expectedLength: a.length,
+                actualLength: b.length,
+                firstMismatch: first,
+                expectedFragment: a.slice(Math.max(0, first - 45), first + 160),
+                actualFragment: b.slice(Math.max(0, first - 45), first + 160)
+              }) +
+              "\n"
+          );
+        }
+      }
       assertRecoveryInventory(input.inventory, actual);
       await restored.client.query("COMMIT");
     } catch (error) {
