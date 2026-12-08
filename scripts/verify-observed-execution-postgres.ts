@@ -99,9 +99,21 @@ try {
     binding = configuration.binding;
   phase = "empty_prepared_binding_denied";
   await assert.rejects(assertObservedExecutionReady(pool, configuration));
-  await database.query("INSERT INTO app.users(id,auth_subject,status) VALUES($1,$1,'active')", [
-    observedFixtureUser
-  ]);
+  phase = "create_synthetic_identity";
+  const authSubject = `synthetic-execution:${observedFixtureUser}`;
+  await database.query(
+    "INSERT INTO app.users(id,auth_subject,status) VALUES($1::uuid,$2::text,'active')",
+    [observedFixtureUser, authSubject]
+  );
+  assert.deepEqual(
+    (
+      await database.query<{ id: string; auth_subject: string }>(
+        "SELECT id::text AS id,auth_subject FROM app.users WHERE id=$1::uuid",
+        [observedFixtureUser]
+      )
+    ).rows,
+    [{ id: observedFixtureUser, auth_subject: authSubject }]
+  );
   await database.query(
     "INSERT INTO app.condominiums(id,display_name,status) VALUES($1,'FICTICIO. Vinculo de execucao','active')",
     [observedFixtureCondominium]
@@ -315,6 +327,7 @@ try {
     syntheticEffects: effects,
     cases: [
       "prepared-empty-denies",
+      "synthetic-identity-uuid-and-text",
       "private-snapshot-binding",
       "usd-receipt-once",
       "logical-replay-current",
