@@ -25,8 +25,13 @@ import {
 } from "../apps/api/security/real-pilot-configuration.js";
 import { budgetDigest, type BudgetRequest } from "../apps/api/security/operation-budget.js";
 import { createSyntheticPdf } from "../tests/fixtures/synthetic-pdfs.js";
+import { createPostgresOperationBudgetStore } from "../apps/api/security/postgres-operation-budget-store.js";
+import { createPostgresObservedOperationBudgetStore } from "../apps/api/security/postgres-observed-operation-budget-store.js";
+import { createObservedApiOperationControl } from "../apps/api/security/observed-execution.js";
+import { captureRecoveryInventory } from "./pilot-recovery.js";
+import { assertPopulatedPilotLedgers } from "./real-pilot-recovery-contract.js";
 
-// PREPARED, NOT EXECUTED. No .env, remote URLs, existing product database, DROP or TRUNCATE.
+// Explicit synthetic rehearsal only. No .env, remote URLs, existing product database, DROP or TRUNCATE.
 let database: Client | undefined,
   pool: Pool | undefined,
   phase = "guards",
@@ -74,31 +79,10 @@ try {
     );
   phase = "legacy_migrations";
   await migrateDatabase(database, migrations);
-  const before = await captureConsumptionLedgers(database, false);
-  for (const file of [
-    "052_observed_consumption_usd.sql",
-    "053_observed_execution_binding.sql",
-    "054_real_pilot_capabilities.sql"
-  ]) {
-    await writeFile(
-      join(migrations, file),
-      await readFile(join(defaultMigrationsDirectory, "prepared", file)),
-      { flag: "wx" }
-    );
-    phase = `prepared_${file.slice(0, 3)}`;
-    await migrateDatabase(database, migrations);
-  }
-  assertConsumptionLedgersPreserved(before, await captureConsumptionLedgers(database, false));
-  assert.equal(
-    (await database.query("SELECT count(*)::int AS n FROM app.real_pilot_capabilities")).rows[0]?.n,
-    0
-  );
   const f = realPilotFixture(Date.now()),
     policy = f.configuration.observed.consumption,
     binding = f.configuration.observed.binding;
   pool = new Pool({ connectionString: url.toString(), max: 4, connectionTimeoutMillis: 5000 });
-  phase = "empty_configuration_denies";
-  await assert.rejects(assertRealPilotReady({ pool, configuration: f.configuration }));
   for (const user of [...f.capabilities.allowedUserIds, realFixtureAdmin])
     await database.query("INSERT INTO app.users(id,auth_subject,status) VALUES($1,$2,'active')", [
       user,
@@ -112,6 +96,62 @@ try {
     "INSERT INTO app.memberships(id,user_id,condominium_id,role_key,status,valid_from,revision) VALUES($1,$2,$3,'manager','active',now()-interval '1 hour','synthetic-binding-membership')",
     [randomUUID(), observedFixtureUser, observedFixtureCondominium]
   );
+  phase = "seed_nonempty_legacy_brl_evidence";
+  const legacyRevision = "a".repeat(64);
+  await database.query(
+    "UPDATE app.operation_budget_policy SET enabled=true,revision=$1,currency='BRL',scope_daily_cost=1000,global_daily_cost=2000,scope_daily_operations=100,global_daily_operations=200,scope_concurrent=10,global_concurrent=20",
+    [legacyRevision]
+  );
+  const legacyRequest: BudgetRequest = {
+    scope: f.operation.scope,
+    operationId: randomUUID(),
+    kind: "question",
+    payloadHash: budgetDigest("FICTICIO. Recibo legado"),
+    policyRevision: legacyRevision,
+    maximumCostMicrounits: 7
+  };
+  const legacyStore = createPostgresOperationBudgetStore(pool);
+  await legacyStore.mutate("reserve", legacyRequest);
+  await legacyStore.mutate("start", legacyRequest, { token: "a".repeat(43) });
+  await legacyStore.mutate("unknown", legacyRequest, { token: "a".repeat(43) });
+  const oldHash = budgetDigest("FICTICIO. Chamada legada incerta");
+  const oldPeriod = new Date().toISOString().slice(0, 10);
+  await database.query(
+    "INSERT INTO app.hosted_call_daily(period,currency,committed) VALUES($1::date,'BRL',7)",
+    [oldPeriod]
+  );
+  await database.query(
+    "INSERT INTO app.hosted_call_records(condominium_id,request_hash,record) VALUES($1,$2,$3::jsonb)",
+    [
+      observedFixtureCondominium,
+      oldHash,
+      JSON.stringify({
+        condominiumId: observedFixtureCondominium,
+        requestHash: oldHash,
+        policyRevision: legacyRevision,
+        documentVersionIds: [],
+        owner: randomUUID(),
+        status: "uncertain",
+        period: oldPeriod,
+        currency: "BRL",
+        tariffVersion: "synthetic-legacy",
+        commitment: 7,
+        leaseUntil: Date.now() - 1
+      })
+    ]
+  );
+  const before = await captureConsumptionLedgers(database, false);
+  assertPopulatedPilotLedgers(before, false);
+  for (const file of ["052_observed_consumption_usd.sql", "053_observed_execution_binding.sql"]) {
+    await writeFile(
+      join(migrations, file),
+      await readFile(join(defaultMigrationsDirectory, "prepared", file)),
+      { flag: "wx" }
+    );
+    phase = `prepared_${file.slice(0, 3)}`;
+    await migrateDatabase(database, migrations);
+  }
+  assertConsumptionLedgersPreserved(before, await captureConsumptionLedgers(database, false));
   await database.query(
     "INSERT INTO app.observed_consumption_policy(namespace,version,monetary_mode,currency,enabled,revision,approval_reference,data_policy_revision,starts_at,expires_at,allowed_user_ids,scope_daily_operations,global_daily_operations,scope_concurrent,global_concurrent) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
     [
@@ -144,6 +184,36 @@ try {
       JSON.stringify(f.execution)
     ]
   );
+  phase = "seed_nonempty_observed_unknown_before_054";
+  const unknownOperation = { ...f.operation, requestKey: "synthetic-real-pilot-unknown" };
+  const unknownProof = createObservedApiOperationControl({
+    pool,
+    configuration: f.configuration.observed
+  }).replayProof!(unknownOperation);
+  const observedStore = createPostgresObservedOperationBudgetStore(pool);
+  await observedStore.mutate("reserve", unknownProof);
+  await observedStore.mutate("start", unknownProof, { token: "b".repeat(43) });
+  await observedStore.mutate("unknown", unknownProof, { token: "b".repeat(43) });
+  const observedBefore = await captureConsumptionLedgers(database, true);
+  assertPopulatedPilotLedgers(observedBefore, true);
+  phase = "prepared_054_with_existing_receipts";
+  const capabilityMigration = "054_real_pilot_capabilities.sql";
+  await writeFile(
+    join(migrations, capabilityMigration),
+    await readFile(join(defaultMigrationsDirectory, "prepared", capabilityMigration)),
+    { flag: "wx" }
+  );
+  await migrateDatabase(database, migrations);
+  assertConsumptionLedgersPreserved(
+    observedBefore,
+    await captureConsumptionLedgers(database, true)
+  );
+  assert.equal(
+    (await database.query("SELECT count(*)::int AS n FROM app.real_pilot_capabilities")).rows[0]?.n,
+    0
+  );
+  phase = "empty_configuration_denies";
+  await assert.rejects(assertRealPilotReady({ pool, configuration: f.configuration }));
   await database.query(
     "INSERT INTO app.real_pilot_capabilities(consumption_revision,revision,capabilities) VALUES($1,$2,$3::jsonb)",
     [policy.revision, f.capabilities.revision, JSON.stringify(f.capabilities)]
@@ -296,7 +366,43 @@ try {
   await database.query("REVOKE SELECT ON app.real_pilot_capabilities FROM app_runtime");
   await database.query("UPDATE app.users SET status='blocked' WHERE id=$1", [realFixtureAdmin]);
   await assert.rejects(assertRealPilotReady({ pool, configuration: f.configuration }));
+  await database.query("UPDATE app.users SET status='active' WHERE id=$1", [realFixtureAdmin]);
+  await assertRealPilotReady({ pool, configuration: f.configuration });
   assertConsumptionLedgersPreserved(before, await captureConsumptionLedgers(database, false));
+  phase = "prepare_frozen_synthetic_recovery_evidence";
+  const ledgers = await captureConsumptionLedgers(database, true);
+  assertPopulatedPilotLedgers(ledgers, true);
+  await database.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  let inventory;
+  try {
+    inventory = await captureRecoveryInventory(database);
+    await database.query("COMMIT");
+  } catch (error) {
+    await database.query("ROLLBACK");
+    throw error;
+  }
+  const { revalidate: _revalidate, ...completedOperation } = f.operation;
+  void _revalidate;
+  const { revalidate: _unknown, ...unknownReplay } = unknownOperation;
+  void _unknown;
+  await writeFile(
+    join(output, "recovery-input.json"),
+    JSON.stringify(
+      {
+        version: 1,
+        purpose: "synthetic-real-pilot-recovery",
+        sourceDatabase: name,
+        fixtureFile: f.file,
+        inventory,
+        ledgers,
+        completedOperation,
+        unknownOperation: unknownReplay
+      },
+      null,
+      2
+    ),
+    { flag: "wx" }
+  );
   await writeFile(
     join(output, "result.json"),
     JSON.stringify(
@@ -307,6 +413,9 @@ try {
         providerCalls: 0,
         realDataUsed: false,
         databaseKeptInQuarantine: true,
+        sourceDatabase: name,
+        nonemptyLegacyAndObservedEvidence: true,
+        restoreExecuted: false,
         effects
       },
       null,

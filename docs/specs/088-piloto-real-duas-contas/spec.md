@@ -120,6 +120,18 @@ distintas. Nenhuma migração/startup positivo é executado implicitamente pelos
 
 ## 8. Contratos
 
+### RQ-8808 — Ensaio não operacional e recuperação comprovada
+
+O ensaio próprio cria somente PostgreSQL 17 sintético novo e marcado. Antes de aplicar
+052/053, deve conter recibo BRL unknown e chamada legada uncertain; antes de 054, deve
+conter recibo USD unknown. Comparar hashes/contagens não vazios antes e depois das DDLs.
+Gerar backup com pg_dump 17, restaurar em outro banco novo e comparar todas as tabelas,
+catálogo, ACL/RLS e sequências. Após restauração, propostas completed/unknown não produzem
+novo efeito, e acesso cruzado continua negado. Arquivos e bancos ficam em quarentena.
+Nenhum teste usa credencial operacional, IA externa ou SQL no destino publicado.
+O workflow é apenas manual, exige confirmação própria e não executa em push ou PR.
+Preparar seu diff não autoriza publicá-lo ou dispará-lo.
+
 Manifesto privado contém execução v1, consumo v3, binding v1 e capacidades v1. Capacidades
 contêm hashes dos pais, janela/coorte, modelos/limites/estimativas e destinatários, sem segredos.
 Funções SQL devolvem booleano e não concedem leitura/escrita das tabelas privadas.

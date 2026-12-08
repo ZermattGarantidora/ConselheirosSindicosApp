@@ -313,3 +313,11 @@ novo/loopback e o conserva em quarentena. Não executar esse gate implicitamente
 operacionais separadas e só podem ser executadas após aprovação da revisão concreta.
 Não alteram o default; não gerar códigos/nomes/carteiras de sócios durante os testes.
 Nenhum envio/publicação/ativação ou mudança de cobrança foi autorizado nesta rodada.
+
+AC-8810 prepara o ensaio não vazio e a recuperação. `pnpm run test:pilot:real:restore
+--prepare --source=<banco-sintetico-proprio> --confirm-synthetic-local` cria outro banco
+vazio; após pg_dump/pg_restore 17, `pnpm run test:pilot:real:restore --verify
+--source=<banco-sintetico-proprio> --confirm-synthetic-local` compara inventário e replay.
+Exige também `REAL_PILOT_RECOVERY_CONFIRMATION=synthetic-real-pilot-recovery-only`.
+O job `real-pilot-postgres` do CI é manual, somente na branch de validação e com essa
+confirmação. Push/PR não o executam. Preparação local não autoriza publicação/disparo.

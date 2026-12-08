@@ -11,3 +11,4 @@
 | AC-8807 | Cadastro conversacional completo de duas contas vazias; recarga/retorno conserva perfil e histórico. |
 | AC-8808 | PDF 409 antes de confirmar, sucesso depois e acesso cruzado negado; originais preservados. |
 | AC-8809 | Testes de preparação sem provedor/SQL real e sem operação remota repetida; relatório distingue ausência de prova. |
+| AC-8810 | Ensaio guardado preserva BRL unknown/uncertain e USD unknown não vazios em 052/053/054; backup/restore novo conserva inventário/ACL/RLS/sequências e nega replay e acesso cruzado. Workflow manual exige confirmação própria, sem push/PR automático. |
