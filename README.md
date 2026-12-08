@@ -1452,3 +1452,48 @@ ativa IA/startup, renova manifesto ou aprova rollout/dados reais.
 `pnpm run test:site:browser` abre o React real em navegador local com HTTP explicitamente simulado, sem IA externa ou credenciais de ambiente. Usa `ALVITRA_TEST_PLAYWRIGHT_MODULE` para um Playwright já instalado; o workflow de preview prepara essa ferramenta e executa o mesmo comando. O runner cobre entrada, cadastro, retomada de condomínio existente, histórico, visualização/download, avaliações, negativas de contexto e retentativa manual após HTTP503 ou ACK perdido. Evidências sintéticas ficam em `.local/site-flows/browser-*/`.
 
 O teste em navegador e o journal RAM conferem comportamento do cliente e idempotência; não substituem autenticação, processamento, modelo, persistência ou recuperação no ambiente publicado. As regressões unitárias vinculadas são `tests/unit/setup-turn-retry-client.test.ts` e `tests/unit/setup-reconciliation-recovery.test.ts` (Spec058/AC5820).
+
+## Vínculo imutável da execução observada — preparação sem ativação
+
+A Spec 087/ADR 0062 acrescenta uma composição privada opcional que vincula o manifesto
+de execução OpenAI/USD à revisão de consumo v3 persistida. Modelo, estimativas, contas,
+política de dados e janela precisam concordar com o snapshot imutável aprovado. Reserva,
+efeito, replay e entrega revalidam a rota depois da admissão assíncrona. Recibos, IDs e
+compromissos anteriores são conservados; o startup padrão em `main.ts` não seleciona essa
+composição. Não há novo env flag, preço, teto numérico ou mudança de política/caps BRL.
+
+Testes locais puros, sem banco, provider ou leitura de `.env`:
+
+```powershell
+pnpm run test:pilot:execution:observe
+pnpm run test:pilot:execution:observe:guards
+```
+
+O comando separado de PostgreSQL exige operação sintética descartável explicitamente
+autorizada. Não o executar como parte dos testes puros ou apontar para o banco publicado:
+
+```powershell
+pnpm run test:pilot:execution:observe:postgres --confirm-synthetic-local
+```
+
+O runner exige `OBSERVED_EXECUTION_SQL_CONFIRMATION=synthetic-execution-binding-only` e
+`OBSERVED_EXECUTION_SQL_ADMIN_URL` de `/postgres`, em `127.0.0.1`, usuário `postgres`, senha
+pública fictícia `synthetic-only`, porta explícita e sem query/hash. Confere PostgreSQL 17,
+cria banco novo aleatório `alvitra_execution_<uuid>` e só nele aplica 001–050, depois as
+preparadas 052/053. Não aplica 051, não reutiliza banco existente e não remove o banco do
+ensaio; ele fica em quarentena. O recibo registra hashes de migrations, fases, negativas,
+imutabilidade e preservação dos ledgers. A preparação local não é evidência de SQL executado.
+
+O workflow `.github/workflows/observed-execution.yml` prepara o ensaio em serviço pgvector
+PostgreSQL 17 efêmero do CI, sem secrets, com credenciais públicas sintéticas, permissão
+`contents:read` e checkout sem persistir credencial. Admite PR interna filtrada aos paths
+ou disparo manual com `synthetic-execution-binding-only`; fork e push são negados. Exporta
+somente `.local/observed-execution/postgres-*/result.json`. Publicar esses paths pode iniciar
+SQL sintético no CI e exige autorização distinta da preparação; não dispara aqui nem
+autoriza aplicação de 052/053 no destino atual.
+
+A 053 continua em `infrastructure/database/prepared/`, vazia e fora da descoberta do
+migrador normal. Códigos de conta, presença do binding e CI verde não autorizam dados reais,
+carteiras, OCR, imagens, autoria hospedada, suporte, originais grandes, plano/cobrança ou
+rollout. Política real concreta, consentimentos, ensaio no destino e os demais gates do
+piloto continuam separados.

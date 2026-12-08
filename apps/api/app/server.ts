@@ -51,6 +51,12 @@ import {
 } from "../security/persistent-execution.js";
 import { persistentDatabaseConfiguration } from "../security/persistent-database.js";
 import {
+  assertObservedExecutionReady,
+  createObservedApiOperationControl,
+  observedApiExecutionConfiguration,
+  type ObservedApiRuntimeInput
+} from "../security/observed-execution.js";
+import {
   createDevelopmentDocumentSourceReader,
   createPostgresDocumentSourceReader
 } from "../documents/document-source.js";
@@ -124,10 +130,22 @@ function logCodexDiagnostic(diagnostic: CodexDiagnostic): void {
 
 export async function startServer(
   port = 3000,
-  environment: NodeJS.ProcessEnv = process.env
+  environment: NodeJS.ProcessEnv = process.env,
+  runtime: Readonly<{ observedExecution?: ObservedApiRuntimeInput }> = {}
 ): Promise<ReturnType<typeof createApi>> {
+  if (
+    !runtime ||
+    typeof runtime !== "object" ||
+    Array.isArray(runtime) ||
+    Object.keys(runtime).some((key) => key !== "observedExecution")
+  )
+    throw new Error("Configuração de execução observada inválida.");
   const canonicalOrigin = canonicalOriginFromEnvironment(environment);
   const persistentExecution = persistentExecutionConfiguration(environment);
+  const observedExecution = observedApiExecutionConfiguration(
+    environment,
+    runtime.observedExecution
+  );
   const hostedDocumentConfiguration = hostedDocumentPolicyConfiguration(
     environment,
     persistentExecution
@@ -331,6 +349,8 @@ export async function startServer(
   )
     throw new Error("O runtime persistente autorizado exige chave de conta válida.");
   const supportRecipients = supportRecipientsFromEnvironment(environment);
+  if (observedExecution !== undefined && supportRecipients !== undefined)
+    throw new Error("O suporte real exige composição própria aprovada.");
   if (supportRecipients !== undefined && persistentExecution === undefined)
     throw new Error("O suporte exige o manifesto sintético vigente.");
   hostedAuthoringConfiguration(environment, persistentExecution);
@@ -344,6 +364,8 @@ export async function startServer(
   if (persistentExecution !== undefined || supportRecipients !== undefined) {
     try {
       if (persistentExecution !== undefined) await assertPersistentRuntimeReady(pool);
+      if (observedExecution !== undefined)
+        await assertObservedExecutionReady(pool, observedExecution);
       if (supportRecipients !== undefined) await assertSupportChatReady(pool, supportRecipients);
     } catch (error) {
       await Promise.allSettled([chatSessionPool.end(), pool.end()]);
@@ -412,10 +434,13 @@ export async function startServer(
   });
   const app = createApi({
     ...(documentAuthoringModel === undefined ? {} : { documentAuthoringModel }),
-    operationControl: createPersistentApiOperationControl({
-      pool,
-      ...(persistentExecution === undefined ? {} : { configuration: persistentExecution })
-    }),
+    operationControl:
+      observedExecution === undefined
+        ? createPersistentApiOperationControl({
+            pool,
+            ...(persistentExecution === undefined ? {} : { configuration: persistentExecution })
+          })
+        : createObservedApiOperationControl({ pool, configuration: observedExecution }),
     ...(environment.ACCESS_CODE_SECRET === undefined
       ? {}
       : {

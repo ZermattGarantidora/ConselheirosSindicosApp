@@ -2752,3 +2752,18 @@ O comando `test:site:browser` está no package, README, AGENTS e workflow de pre
 | RQ-7010 | AC-7025 | Workflow de recuperação com PostgreSQL/pgvector17, clientes oficiais17 e conferência de majors antes do runner existente; elegibilidade interna/manual confirmada e artefato agregado sintético. |
 
 As verificações textuais e com mocks não substituem as duas execuções PostgreSQL reais no CI. Nenhum desses workflows acessa o banco publicado, aplica migrações operacionais, ativa backup/Drive, modifica planos ou chama IA.
+
+## Vínculo da execução observada — Spec 087, 07/12/2026
+
+| Requisito | Aceitação | Validação preparada |
+|---|---|---|
+| RQ-8701 | AC-8701/8702 | `observed-execution.test.ts`: hashes, modelo/estimativas, contas/janela/dados, snapshots congelados e configuração forjada; 053 preparada vincula snapshot imutável por revisão, sem linha positiva. Prova PostgreSQL permanece gate separado. |
+| RQ-8702 | AC-8703 | `observed-execution.test.ts`, guardas de startup e `observed-execution-workflow.test.ts`: ausência nega/não seleciona observe, primitivos/arrays/flags inválidos negam, preflight somente leitura, PR interna/manual confirmada e negação de fork/push. |
+| RQ-8703 | AC-8704/8705 | `observed-execution.test.ts`: IDs/recibos preservados, revogação no claim e no COMMIT pré-efeito/replay/final nega envio ou entrega, mantendo unknown/completed; janela conferida após callback; controles positivos e sem duplicata. |
+| RQ-8704 | AC-8706 | `observed-execution.test.ts`: filhos hospedados sintéticos e suporte incompatível não são promovidos a reais; ausência de composição mantém default anterior e não concede conta/política/grandes. |
+| RQ-8701/8702/8703 | AC-8702/8703/8705 | `observed-execution-rehearsal-mode.test.ts`, `observed-execution-rehearsal-runner.test.ts`, `observed-execution-workflow.test.ts` e runner guardado: argumentos/confirmação/URL/senha estritos, major 17, banco novo sem reuso, 001–050→052→053, vínculos imutáveis, negativas de escopo/revogação e preservação de ledger. Mocks não equivalem a execução SQL. |
+
+Comandos `test:pilot:execution:observe`, `:guards` e `:postgres` registrados em package,
+README e AGENTS; workflow próprio prepara apenas serviço sintético efêmero e recibo agregado.
+053 permanece preparada e o startup default não muda. Revisão de código, gates locais e
+publicação/ensaio CI não autorizam política real, SQL operacional, dados reais ou ativação.

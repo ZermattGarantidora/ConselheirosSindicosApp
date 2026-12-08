@@ -110,6 +110,9 @@ pnpm run test:pilot:budget
 pnpm run test:pilot:renewal:postgres --confirm-synthetic-ci
 pnpm run test:pilot:renewal:local
 pnpm run test:pilot:budget:observe
+pnpm run test:pilot:execution:observe
+pnpm run test:pilot:execution:observe:guards
+pnpm run test:pilot:execution:observe:postgres --confirm-synthetic-local
 pnpm run test:pilot:budget:observe:postgres --confirm-synthetic-local
 pnpm run test:pilot:integration:local
 pnpm run test:pilot:security:postgres
@@ -283,3 +286,16 @@ de administrador, PostgreSQL 17 e CREATE de banco novo. Executa 001–050→051 
 052 prepared+casos→testes 051 novamente, sem reaplicarDDL 051, TRUNCATE ou reduzir recibos/cercas.
 Publicar os caminhos pode disparar SQL efêmero no CI e exige autorização específica. Preparar,
 testar guardas e obter revisão de código não autoriza execução ou configuração positiva.
+
+Spec 087/ADR 0062: `test:pilot:execution:observe` testa a composição injetável; o comando
+`:guards` verifica somente unidades/mocks e elegibilidade do workflow. O comando separado
+`:postgres --confirm-synthetic-local` exige `OBSERVED_EXECUTION_SQL_CONFIRMATION=synthetic-execution-binding-only`
+e `OBSERVED_EXECUTION_SQL_ADMIN_URL` com o administrador público fictício
+`postgresql://postgres:synthetic-only@127.0.0.1:<porta>/postgres`. Cria banco novo aleatório
+em PostgreSQL 17, aplica 001-050 e depois somente as preparadas 052/053 e conserva os
+ledgers anteriores; não aplica 051 nem aceita banco existente. Não executar implicitamente.
+O workflow `observed-execution.yml` admite PR interna ou dispatch com a mesma confirmação,
+nega fork/push e exporta somente `result.json` sintético. Publicar esses paths pode iniciar
+o ensaio no serviço efêmero do CI e continua sendo ação separada da preparação local.
+053 segue em `prepared`, sem aplicação automática, política positiva, startup observado
+por default, configuração operacional, dados reais ou alteração de planos/caps/recibos BRL.
