@@ -13,6 +13,7 @@ import {
   type AuthorizedCondominiumContext
 } from "../../apps/api/identity/authorized-condominium-context.js";
 import { createCondominiumId } from "../../apps/api/core/condominium-scope.js";
+import type { OperationBudgetStore } from "../../apps/api/security/operation-budget.js";
 function harness() {
   const f = realPilotFixture();
   let current = true;
@@ -68,11 +69,11 @@ function harness() {
   const resolveScope = vi.fn(async () => context),
     sourcesAreCurrent = vi.fn(async () => current),
     authorize = vi.fn(async () => current);
-  const make = () =>
+  const make = (store: OperationBudgetStore = ledger.ports.operationStore) =>
     createRealPilotAuthoringModel({
       configuration: f.configuration,
       apiKey: "synthetic-not-a-key",
-      store: ledger.ports.operationStore,
+      store,
       resolveScope,
       sourcesAreCurrent,
       authorize,
@@ -98,6 +99,56 @@ function harness() {
   };
 }
 describe("Spec 088 — autoria real preparada", () => {
+  it.each([
+    { boundary: "dispatch", revocation: "scope" },
+    { boundary: "dispatch", revocation: "source" },
+    { boundary: "delivery", revocation: "scope" },
+    { boundary: "delivery", revocation: "source" }
+  ])(
+    "AC-8811: revogação $revocation na última admissão de $boundary nega o efeito/entrega",
+    async ({ boundary, revocation }) => {
+      // Discover the last admission at each externally observable boundary, so this
+      // regression does not depend on a fixed implementation-specific call count.
+      const calibration = harness(),
+        transport = calibration.fetch.getMockImplementation()!;
+      let dispatchOrdinal = 0,
+        completeOrdinal = 0;
+      calibration.fetch.mockImplementation(async (...args) => {
+        dispatchOrdinal = calibration.authorize.mock.calls.length;
+        return transport(...args);
+      });
+      const calibrationStore: OperationBudgetStore = {
+        mutate: async (...args) => {
+          const value = await calibration.ledger.ports.operationStore.mutate(...args);
+          if (args[0] === "complete") completeOrdinal = calibration.authorize.mock.calls.length;
+          return value;
+        }
+      };
+      await calibration.make(calibrationStore).complete(calibration.input);
+      const ordinal =
+        boundary === "dispatch" ? dispatchOrdinal : calibration.authorize.mock.calls.length;
+      if (boundary === "delivery") expect(ordinal).toBeGreaterThan(completeOrdinal);
+      const h = harness();
+      let revoked = false;
+      h.authorize.mockImplementation(async () => {
+        // Simulate a true SQL result captured before a revocation at COMMIT.
+        if (h.authorize.mock.calls.length === ordinal) revoked = true;
+        return true;
+      });
+      h.resolveScope.mockImplementation(async () =>
+        revoked && revocation === "scope" ? { ...h.context, permissions: [] } : h.context
+      );
+      h.sourcesAreCurrent.mockImplementation(async () => !(revoked && revocation === "source"));
+      await expect(h.make().complete(h.input)).rejects.toMatchObject({ statusCode: 503 });
+      expect(revoked).toBe(true);
+      expect(h.fetch).toHaveBeenCalledTimes(boundary === "dispatch" ? 0 : 1);
+      expect((await h.ledger.snapshot()).operations[0]?.state).toBe(
+        boundary === "dispatch" ? "unknown" : "completed"
+      );
+      await expect(h.make().complete(h.input)).rejects.toMatchObject({ statusCode: 503 });
+      expect(h.fetch).toHaveBeenCalledTimes(boundary === "dispatch" ? 0 : 1);
+    }
+  );
   it("AC-8805: write/review usam prompts existentes, USD explícito e transporte único por identidade", async () => {
     const h = harness();
     expect(await h.make().complete(h.input)).toEqual({ synthetic: "draft" });

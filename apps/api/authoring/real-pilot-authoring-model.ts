@@ -138,6 +138,10 @@ export function createRealPilotAuthoringModel(options: {
             !matches(await options.resolveScope(input.scope)) ||
             !(await options.sourcesAreCurrent(input, current)) ||
             !(await options.authorize(proof, context)) ||
+            // The last SQL admission can commit after context/source revocation.
+            // Revalidate both after that await before dispatch and before delivery.
+            !matches(await options.resolveScope(input.scope)) ||
+            !(await options.sourcesAreCurrent(input, current)) ||
             !observedPolicyIsCurrent(observed.consumption, now())
           )
             return fail();

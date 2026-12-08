@@ -12,3 +12,4 @@
 | AC-8808 | PDF 409 antes de confirmar, sucesso depois e acesso cruzado negado; originais preservados. |
 | AC-8809 | Testes de preparação sem provedor/SQL real e sem operação remota repetida; relatório distingue ausência de prova. |
 | AC-8810 | Ensaio guardado preserva BRL unknown/uncertain e USD unknown não vazios em 052/053/054; backup/restore novo conserva inventário/ACL/RLS/sequências e nega replay e acesso cruzado. Workflow manual exige confirmação própria, sem push/PR automático. |
+| AC-8811 | Revogação de membership/chat/fontes na última admissão antes do dispatch nega transporte; na última admissão pós-complete nega entrega e mantém completed. Nenhuma tentativa repete o efeito. |

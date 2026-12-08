@@ -96,6 +96,10 @@ Usar ledger USD observe e revalidar após claims/dispatch e antes de entregar. U
 Reutilizar prompts/schema/transporte, fontes autorizadas e IDs de write/review atuais.
 Nenhum cap/tarifa BRL vira USD por rótulo. Estimativas e procedência são entradas revisadas.
 Revalidar fontes, chat, membership e policy após awaits; PDF exige decisão/hash exatos.
+Após a última admissão SQL de cada fronteira, conferir novamente contexto/fontes correntes
+antes do transporte e da entrega. Uma permissão capturada antes do COMMIT não basta se o
+contexto for revogado durante essa admissão. Revogação após complete nega entrega, conserva
+o recibo completed e nunca autoriza repetir a redação.
 
 ### RQ-8805 — Suporte real e relatos
 

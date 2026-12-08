@@ -2779,6 +2779,7 @@ publicação/ensaio CI não autorizam política real, SQL operacional, dados rea
 | RQ-8806 | AC-8807 | real-pilot-registration.e2e.test.ts (adapters sintéticos, sem durabilidade de processo) |
 | RQ-8807 | AC-8809 | real-pilot-sql-guards.test.ts; ensaio PostgreSQL preparado não executado; checkpoint local |
 | RQ-8808 | AC-8810 | real-pilot-recovery-contract.test.ts; verify-real-pilot-postgres.ts; verify-real-pilot-recovery.ts; job manual real-pilot-postgres. Execução SQL/restore ainda pendente. |
+| RQ-8804 | AC-8811 | real-pilot-authoring.test.ts: quatro regressões de revogação na última admissão, antes do transporte e após complete; zero reenvio e compromisso conservado. |
 
 Esta seção não declara ativação, CI, revisão independente, restauração, qualidade de provedor
 ou aprovação operacional. A candidata vive em cópia isolada; a base congelada não foi alterada.
