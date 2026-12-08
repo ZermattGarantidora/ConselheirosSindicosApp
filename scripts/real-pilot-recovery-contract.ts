@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
 import { parseRealPilotRehearsal } from "./real-pilot-rehearsal-mode.js";
 import type { ConsumptionLedgerFingerprint } from "./sql-consumption-preservation.js";
+import { budgetDigest, serializeBudgetValue } from "../apps/api/security/operation-budget.js";
+
+/** Diagnostic paths/hashes only. Keeps the strict inventory assertion unchanged. */
+export function summarizeRecoveryInventoryDifference(expected: unknown, actual: unknown) {
+  const paths: string[] = [];
+  const visit = (left: unknown, right: unknown, at: string) => {
+    if (serializeBudgetValue(left) === serializeBudgetValue(right)) return;
+    if (left && right && typeof left === "object" && typeof right === "object") {
+      const a = left as Record<string, unknown>,
+        b = right as Record<string, unknown>;
+      for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (paths.length >= 30) break;
+        if (!(key in a) || !(key in b)) paths.push(`${at}.${key}`);
+        else visit(a[key], b[key], `${at}.${key}`);
+      }
+    } else paths.push(at);
+  };
+  visit(expected, actual, "inventory");
+  return {
+    rawEqual: JSON.stringify(expected) === JSON.stringify(actual),
+    canonicalEqual: serializeBudgetValue(expected) === serializeBudgetValue(actual),
+    expectedCanonicalSha256: budgetDigest(expected),
+    actualCanonicalSha256: budgetDigest(actual),
+    changedPaths: paths
+  };
+}
 
 export const realPilotRecoveryConfirmation = "synthetic-real-pilot-recovery-only";
 export const realPilotSourcePattern = /^alvitra_real_pilot_[a-f0-9]{32}$/u;

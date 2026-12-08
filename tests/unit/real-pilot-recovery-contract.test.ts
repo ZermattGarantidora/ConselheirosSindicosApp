@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   assertPopulatedPilotLedgers,
-  parseRealPilotRecovery
+  parseRealPilotRecovery,
+  summarizeRecoveryInventoryDifference
 } from "../../scripts/real-pilot-recovery-contract.js";
 const environment = {
   REAL_PILOT_SQL_CONFIRMATION: "synthetic-real-pilot-only",
@@ -13,6 +14,24 @@ const environment = {
 const source = `alvitra_real_pilot_${"a".repeat(32)}`;
 const args = ["--prepare", `--source=${source}`, "--confirm-synthetic-local"];
 describe("Spec 088 / AC-8810: admissão da recuperação sintética", () => {
+  it("diagnóstico diferencia ordem de propriedades de mudança de conteúdo sem expor valores", () => {
+    const a = { rows: [{ name: "FICTICIO", hash: "secret-source", rls: true }] };
+    const reordered = { rows: [{ rls: true, hash: "secret-source", name: "FICTICIO" }] };
+    expect(summarizeRecoveryInventoryDifference(a, reordered)).toMatchObject({
+      rawEqual: false,
+      canonicalEqual: true,
+      changedPaths: []
+    });
+    const changed = { rows: [{ name: "FICTICIO", hash: "secret-restored", rls: false }] };
+    const diagnostic = summarizeRecoveryInventoryDifference(a, changed);
+    expect(diagnostic).toMatchObject({
+      rawEqual: false,
+      canonicalEqual: false,
+      changedPaths: ["inventory.rows.0.hash", "inventory.rows.0.rls"]
+    });
+    expect(JSON.stringify(diagnostic)).not.toContain("secret-source");
+    expect(JSON.stringify(diagnostic)).not.toContain("secret-restored");
+  });
   it("deriva destino novo próprio; nunca recebe nome operacional", () => {
     expect(parseRealPilotRecovery(args, environment).restoreDatabase).toBe(
       `alvitra_real_pilot_restore_${"a".repeat(32)}`

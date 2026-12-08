@@ -23,7 +23,8 @@ import {
 } from "./sql-consumption-preservation.js";
 import {
   assertPopulatedPilotLedgers,
-  parseRealPilotRecovery
+  parseRealPilotRecovery,
+  summarizeRecoveryInventoryDifference
 } from "./real-pilot-recovery-contract.js";
 
 let phase = "guards";
@@ -116,7 +117,11 @@ try {
     phase = "compare_complete_restored_inventory";
     await restored.client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     try {
-      assertRecoveryInventory(input.inventory, await captureRecoveryInventory(restored.client));
+      const actual = await captureRecoveryInventory(restored.client);
+      const difference = summarizeRecoveryInventoryDifference(input.inventory, actual);
+      if (!difference.rawEqual)
+        process.stderr.write(`Recovery inventory mismatch: ${JSON.stringify(difference)}\n`);
+      assertRecoveryInventory(input.inventory, actual);
       await restored.client.query("COMMIT");
     } catch (error) {
       await restored.client.query("ROLLBACK");
