@@ -7,7 +7,9 @@ on:
       - .github/workflows/large-originals-postgres.yml
       - infrastructure/database/*.sql
       - infrastructure/database/prepared/051_controlled_large_originals.sql
+      - infrastructure/database/prepared/055_member_large_originals.sql
       - tests/sql/large-original-admission.sql
+      - tests/sql/member-large-original-admission.sql
   workflow_dispatch:
     inputs:
       confirmation:
@@ -61,3 +63,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f infrastructure/database/prepared/051_controlled_large_originals.sql
       - name: Verify admission, isolation and disabling without deleting originals
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/large-original-admission.sql
+      - name: Verify explicitly authorized member uploads
+        run: |
+          psql -v ON_ERROR_STOP=1 -f infrastructure/database/prepared/055_member_large_originals.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/member-large-original-admission.sql

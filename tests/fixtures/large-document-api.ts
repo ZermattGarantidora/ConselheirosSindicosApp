@@ -76,6 +76,7 @@ export function createLargeSyntheticPdf(): Buffer {
 export async function createLargeDocumentApiFixture(
   options: Readonly<{
     enabled?: boolean;
+    admissionMode?: "exact_original" | "authorized_member";
     timeoutMs?: number;
     residentBytes?: () => number;
     content?: Buffer;
@@ -153,6 +154,7 @@ export async function createLargeDocumentApiFixture(
       return {
         enabled: state.approved,
         maximumBytes: 160 * 1024 * 1024,
+        ...(options.admissionMode === undefined ? {} : { admissionMode: options.admissionMode }),
         originals: [...state.originals]
       };
     }
