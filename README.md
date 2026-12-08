@@ -1,5 +1,10 @@
 # Alvitra
 
+Regressão do leitor PostgreSQL de capacidade (AC-8628):
+`pnpm run test:documents:large-policy:postgres --confirm-synthetic-ci` executa o adapter
+real somente no serviço CI novo e marcado do workflow large-originals-postgres. Exige suas
+variáveis sintéticas e recusa URLs de outros bancos antes de conectar. Não executar no operacional.
+
 PDFs de até 160 MiB (Spec 086, decisão de 08/12): o startup persistente aceita
 `DOCUMENT_LARGE_PDF_ENABLED=true`, `DOCUMENT_LARGE_PDF_MAX_RESIDENT_BYTES` e uma
 raiz absoluta privada em `DOCUMENT_LARGE_PDF_STAGING_ROOT`. Exige instância única,

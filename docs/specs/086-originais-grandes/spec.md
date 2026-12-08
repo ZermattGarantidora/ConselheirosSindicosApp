@@ -315,6 +315,10 @@ de processamento externo permanecem independentes e inalteradas.
 
 ### RQ-8612 — Ligação operacional explícita
 
+AC-8628 exige também executar o leitor PostgreSQL real e a capacidade no serviço CI
+novo/marcado: UUID e alias, política por membro sem hashes e desabilitação. Mocks de
+query ou teste somente do trigger não certificam a sintaxe e o mapeamento desse leitor.
+
 `DOCUMENT_LARGE_PDF_ENABLED=true` conecta o controlador ao startup persistente,
 com staging privado e orçamento de memória configurados. Configuração incompleta,
 demonstração e schema ausente falham. Flag ausente ou política desabilitada conserva

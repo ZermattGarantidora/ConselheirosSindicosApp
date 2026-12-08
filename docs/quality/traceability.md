@@ -1,5 +1,10 @@
 # Matriz de rastreabilidade — Specs 001–078
 
+RQ-8612/AC-8628: a verificação autenticada encontrou42601 no alias SQL reservado
+`authorization`. O leitor usa `approved_original`; verify-large-policy-postgres.ts executa
+o adapter e a capacidade reais em PostgreSQL17 CI novo, cobrindo UUID/alias, política por
+membro sem hashes e desabilitação. large-policy-postgres-guard.test.ts nega destinos indevidos.
+
 ## PDFs de 160 MiB — 08/12/2026
 
 | Requisito | Aceitação | Prova |
