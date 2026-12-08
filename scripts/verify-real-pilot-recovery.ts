@@ -24,7 +24,9 @@ import {
 import {
   assertPopulatedPilotLedgers,
   parseRealPilotRecovery,
-  summarizeRecoveryInventoryDifference
+  summarizeRecoveryInventoryDifference,
+  normalizeKnownRecoveryCheck,
+  allowedUsersCheckPredicate
 } from "./real-pilot-recovery-contract.js";
 
 let phase = "guards";
@@ -118,7 +120,43 @@ try {
     await restored.client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     try {
       const actual = await captureRecoveryInventory(restored.client);
-      const difference = summarizeRecoveryInventoryDifference(input.inventory, actual);
+      const source = await connect(admission.sourceDatabase);
+      assert.deepEqual(
+        (await source.client.query("SELECT purpose FROM real_pilot_control.marker")).rows,
+        [{ purpose: "synthetic-real-pilot-only" }]
+      );
+      const cases: [(string | null)[] | null, boolean | null][] = [
+        [[], false],
+        [[configuration.capabilities.allowedUserIds[0]!], true],
+        [Array.from({ length: 100 }, () => configuration.capabilities.allowedUserIds[0]!), true],
+        [Array.from({ length: 101 }, () => configuration.capabilities.allowedUserIds[0]!), false],
+        [[configuration.capabilities.allowedUserIds[0]!, null], false],
+        [null, null]
+      ];
+      // Both predicates come only from the two exact recognized schema definitions.
+      for (const [client, inventory] of [
+        [source.client, input.inventory],
+        [restored.client, actual]
+      ] as const) {
+        const predicate = allowedUsersCheckPredicate(inventory);
+        const live = (
+          await client.query(
+            "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='app.observed_consumption_policy'::regclass AND conname='observed_consumption_policy_allowed_user_ids_check'"
+          )
+        ).rows;
+        assert.equal(live.length, 1);
+        assert.equal(live[0]?.definition, `CHECK (${predicate})`);
+        for (const [value, expected] of cases) {
+          const result = await client.query(
+            `SELECT (${predicate}) AS accepted FROM (SELECT $1::uuid[] AS allowed_user_ids) probe`,
+            [value]
+          );
+          assert.equal(result.rows[0]?.accepted, expected);
+        }
+      }
+      const expectedInventory = normalizeKnownRecoveryCheck(input.inventory);
+      const actualInventory = normalizeKnownRecoveryCheck(actual);
+      const difference = summarizeRecoveryInventoryDifference(expectedInventory, actualInventory);
       if (!difference.rawEqual)
         process.stderr.write(`Recovery inventory mismatch: ${JSON.stringify(difference)}\n`);
       // Definitions below are repository schema metadata in a fresh synthetic
@@ -152,7 +190,7 @@ try {
           );
         }
       }
-      assertRecoveryInventory(input.inventory, actual);
+      assertRecoveryInventory(expectedInventory, actualInventory);
       await restored.client.query("COMMIT");
     } catch (error) {
       await restored.client.query("ROLLBACK");
@@ -243,6 +281,8 @@ try {
           phase: "complete",
           backupRestored: true,
           inventoryMatched: true,
+          knownCheckSerializationVerified: true,
+          checkTruthCasesPerDatabase: 6,
           legacyAndObservedLedgersPreserved: true,
           replayedEffects: effects,
           crossAccountDenied: true,

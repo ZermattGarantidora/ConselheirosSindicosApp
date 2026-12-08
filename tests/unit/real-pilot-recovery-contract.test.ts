@@ -3,8 +3,13 @@ import { readFileSync } from "node:fs";
 import {
   assertPopulatedPilotLedgers,
   parseRealPilotRecovery,
-  summarizeRecoveryInventoryDifference
+  summarizeRecoveryInventoryDifference,
+  normalizeKnownRecoveryCheck,
+  allowedUsersCheckPredicate,
+  allowedUsersCheckForms,
+  allowedUsersCheckIdentity
 } from "../../scripts/real-pilot-recovery-contract.js";
+import { assertRecoveryInventory, type RecoveryInventory } from "../../scripts/pilot-recovery.js";
 const environment = {
   REAL_PILOT_SQL_CONFIRMATION: "synthetic-real-pilot-only",
   REAL_PILOT_RECOVERY_CONFIRMATION: "synthetic-real-pilot-recovery-only",
@@ -14,6 +19,72 @@ const environment = {
 const source = `alvitra_real_pilot_${"a".repeat(32)}`;
 const args = ["--prepare", `--source=${source}`, "--confirm-synthetic-local"];
 describe("Spec 088 / AC-8810: admissão da recuperação sintética", () => {
+  const inventory = (definition: string): RecoveryInventory => ({
+    tables: [],
+    sequences: [],
+    roles: [],
+    extension: { name: "vector", schema: "public", version: "synthetic" },
+    catalog: [
+      {
+        kind: "constraint",
+        identity: allowedUsersCheckIdentity,
+        definition: { definition, validated: true }
+      },
+      {
+        kind: "column",
+        identity: "observed_consumption_policy.allowed_user_ids",
+        definition: { notNull: true, type: "uuid[]" }
+      }
+    ]
+  });
+  it("normaliza somente as duas formas completas conhecidas, conservando o inventário original", () => {
+    const before = inventory(allowedUsersCheckForms[0]!),
+      after = inventory(allowedUsersCheckForms[1]!);
+    expect(() => assertRecoveryInventory(before, after)).toThrow();
+    expect(() =>
+      assertRecoveryInventory(
+        normalizeKnownRecoveryCheck(before),
+        normalizeKnownRecoveryCheck(after)
+      )
+    ).not.toThrow();
+    expect(before.catalog[0]!.definition).toEqual({
+      definition: allowedUsersCheckForms[0],
+      validated: true
+    });
+    expect(allowedUsersCheckPredicate(before)).toBe(allowedUsersCheckForms[0]!.slice(7, -1));
+  });
+  it.each([
+    allowedUsersCheckForms[1]!.replace("<= 100", "<= 99"),
+    allowedUsersCheckForms[1]!.replace(" AND ", " OR "),
+    "CHECK (((cardinality(allowed_user_ids) >= 1) AND (cardinality(allowed_user_ids) <= 100)))"
+  ])("mudança real na regra continua reprovada: %s", (definition) => {
+    const changed = inventory(definition);
+    expect(() => allowedUsersCheckPredicate(changed)).toThrow();
+    expect(() =>
+      assertRecoveryInventory(
+        normalizeKnownRecoveryCheck(inventory(allowedUsersCheckForms[0]!)),
+        normalizeKnownRecoveryCheck(changed)
+      )
+    ).toThrow();
+  });
+  it.each(["identity", "validated", "notNull"])("não ignora divergência de %s", (field) => {
+    const before = inventory(allowedUsersCheckForms[0]!),
+      after = inventory(allowedUsersCheckForms[1]!);
+    if (field === "identity") {
+      before.catalog[0]!.identity = "another_check";
+      after.catalog[0]!.identity = "another_check";
+    }
+    if (field === "validated")
+      (after.catalog[0]!.definition as { validated: boolean }).validated = false;
+    if (field === "notNull") (after.catalog[1]!.definition as { notNull: boolean }).notNull = false;
+    expect(() => allowedUsersCheckPredicate(after)).toThrow();
+    expect(() =>
+      assertRecoveryInventory(
+        normalizeKnownRecoveryCheck(before),
+        normalizeKnownRecoveryCheck(after)
+      )
+    ).toThrow();
+  });
   it("diagnóstico diferencia ordem de propriedades de mudança de conteúdo sem expor valores", () => {
     const a = { rows: [{ name: "FICTICIO", hash: "secret-source", rls: true }] };
     const reordered = { rows: [{ rls: true, hash: "secret-source", name: "FICTICIO" }] };

@@ -2,6 +2,51 @@ import assert from "node:assert/strict";
 import { parseRealPilotRehearsal } from "./real-pilot-rehearsal-mode.js";
 import type { ConsumptionLedgerFingerprint } from "./sql-consumption-preservation.js";
 import { budgetDigest, serializeBudgetValue } from "../apps/api/security/operation-budget.js";
+import type { RecoveryInventory } from "./pilot-recovery.js";
+
+export const allowedUsersCheckIdentity =
+  "observed_consumption_policy.observed_consumption_policy_allowed_user_ids_check";
+export const allowedUsersCheckForms = Object.freeze([
+  "CHECK ((((cardinality(allowed_user_ids) >= 1) AND (cardinality(allowed_user_ids) <= 100)) AND (array_position(allowed_user_ids, NULL::uuid) IS NULL)))",
+  "CHECK (((cardinality(allowed_user_ids) >= 1) AND (cardinality(allowed_user_ids) <= 100) AND (array_position(allowed_user_ids, NULL::uuid) IS NULL)))"
+]);
+
+/** Only the two fully recognized PostgreSQL 17 serializations are equivalent. */
+export function normalizeKnownRecoveryCheck(inventory: RecoveryInventory): RecoveryInventory {
+  const copy = structuredClone(inventory);
+  for (const row of copy.catalog) {
+    const definition = row.definition as { definition?: unknown; validated?: unknown } | undefined;
+    if (
+      row.kind === "constraint" &&
+      row.identity === allowedUsersCheckIdentity &&
+      definition?.validated === true &&
+      typeof definition.definition === "string" &&
+      allowedUsersCheckForms.includes(definition.definition)
+    )
+      definition.definition = allowedUsersCheckForms[1];
+  }
+  return copy;
+}
+
+/** Never evaluate arbitrary catalog text: exact identity, validity, definition and NOT NULL. */
+export function allowedUsersCheckPredicate(inventory: RecoveryInventory): string {
+  const rows = inventory.catalog.filter(
+    (row) => row.kind === "constraint" && row.identity === allowedUsersCheckIdentity
+  );
+  assert.equal(rows.length, 1);
+  const definition = rows[0]!.definition as { definition?: unknown; validated?: unknown };
+  assert.equal(definition.validated, true);
+  assert.ok(
+    typeof definition.definition === "string" &&
+      allowedUsersCheckForms.includes(definition.definition)
+  );
+  const column = inventory.catalog.find(
+    (row) =>
+      row.kind === "column" && row.identity === "observed_consumption_policy.allowed_user_ids"
+  );
+  assert.equal((column?.definition as { notNull?: boolean } | undefined)?.notNull, true);
+  return definition.definition.slice("CHECK (".length, -1);
+}
 
 /** Diagnostic paths/hashes only. Keeps the strict inventory assertion unchanged. */
 export function summarizeRecoveryInventoryDifference(expected: unknown, actual: unknown) {
