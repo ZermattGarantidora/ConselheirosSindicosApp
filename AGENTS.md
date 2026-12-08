@@ -1,5 +1,10 @@
 # Instruções para agentes de desenvolvimento
 
+Regressão AC-8628: `pnpm run test:documents:large-policy:postgres --confirm-synthetic-ci`
+executa o leitor PostgreSQL real da capacidade somente no serviço CI novo, local e marcado
+do workflow large-originals-postgres. Exige confirmação, flagsCI/Actions e variáveisPG fixas;
+recusa URLs de outros bancos antes de conectar. Não executar implicitamente no operacional.
+
 ## Objetivo do projeto
 
 Construir um conselheiro documental para síndicos que responda com evidências dos documentos autorizados do condomínio, preserve o isolamento de dados e reconheça quando não há base suficiente.

@@ -10,6 +10,7 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
+    "test:documents:large-policy:postgres": "node scripts/run-tsx.mjs scripts/verify-large-policy-postgres.ts",
     "test:buttons:browser": "node scripts/run-tsx.mjs scripts/verify-button-styles-browser.ts",
     "test:site:browser": "node scripts/run-tsx.mjs scripts/verify-site-flows-browser.ts",
     "test:pilot:visual:activation": "vitest run --config tests/vitest.pilot-visual-activation.config.ts --coverage",

@@ -2,6 +2,11 @@
 
 ## Liberação autorizada em 08/12/2026
 
+AC-8628 (P0, RQ-8612): o gate PostgreSQL 17 novo executa o leitor real da política e o
+controlador de capacidade, sem mocks de SQL. Política por membro habilitada sem hashes
+retorna 167772160; desabilitada retorna 26214400. Identidade UUID e alias devem funcionar.
+O ensaio recusa ambiente não confirmado antes da conexão e não usa banco operacional.
+
 | ID | Prioridade | Cenário e resultado esperado |
 |---|---|---|
 | AC-8624 | P0 | Modo ausente/exato exige SHA aprovado; modo por membro é explícito e preserva ingresso, integridade e revalidação. |
