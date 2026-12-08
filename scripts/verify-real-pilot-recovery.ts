@@ -121,7 +121,7 @@ try {
       const difference = summarizeRecoveryInventoryDifference(input.inventory, actual);
       if (!difference.rawEqual)
         process.stderr.write(`Recovery inventory mismatch: ${JSON.stringify(difference)}\n`);
-      // Function definitions below are repository schema metadata in a fresh synthetic
+      // Definitions below are repository schema metadata in a fresh synthetic
       // database. Never emit table rows, policies, fixture configuration or dump bytes.
       if (!difference.rawEqual) {
         for (let index = 0; index < input.inventory.catalog.length; index++) {
@@ -133,8 +133,7 @@ try {
           const right = actual.catalog[index] as typeof left;
           const a = left?.definition?.definition,
             b = right?.definition?.definition;
-          if (left?.kind !== "routine" || typeof a !== "string" || typeof b !== "string" || a === b)
-            continue;
+          if (typeof a !== "string" || typeof b !== "string" || a === b) continue;
           let first = 0;
           while (first < Math.min(a.length, b.length) && a[first] === b[first]) first++;
           process.stderr.write(
