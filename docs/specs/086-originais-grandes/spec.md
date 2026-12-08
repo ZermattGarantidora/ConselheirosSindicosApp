@@ -296,6 +296,30 @@ Adapters/codificador pg injetados não certificam SQL/RLS; mock de OCR não cert
 AC-8610 SQL, HTTP real e capacidade do destino continuam gates antes de configurar grandes.
 Não confundir esse avanço local com publicação ou leitura completa das 287 páginas restantes.
 
+## 13. Liberação de 160 MiB por PDF — decisão de 08/12/2026
+
+O usuário autorizou liberar 160 MB para o teste. O máximo técnico é 167.772.160 bytes
+por PDF; JPEG/PNG e Word permanecem em 10 MiB. A mudança atende §§6.6, 7/Bloco 6,
+8 e 10 do briefing e o gate competitivo: conserva o chat, o original privado e a memória
+documental isolada. Não autoriza OCR/provedores, cobrança, contas ou convites.
+
+### RQ-8611 — Admissão pelo membro autorizado
+
+Conservar `exact_original` como modo padrão. O modo explícito `authorized_member`,
+administrado somente pelo proprietário de migrations, admite PDFs novos de membros
+com permissão atual de upload, sem cadastrar previamente o SHA. Conserva assinatura,
+hash incremental, tamanho/EOF, revalidação de sessão/membership/chat, recibo, semáforo,
+memória e prazo. A migration 055 não habilita a política. Revogar/desabilitar durante
+o fluxo impede gravação; originais anteriores permanecem legíveis. As autorizações
+de processamento externo permanecem independentes e inalteradas.
+
+### RQ-8612 — Ligação operacional explícita
+
+`DOCUMENT_LARGE_PDF_ENABLED=true` conecta o controlador ao startup persistente,
+com staging privado e orçamento de memória configurados. Configuração incompleta,
+demonstração e schema ausente falham. Flag ausente ou política desabilitada conserva
+25 MiB. A publicação exige prova HTTP/persistência e não comprova leitura integral/OCR.
+
 ## Gate para mudar o status
 
 Não declarar entregue ou online antes de concluir essas partes, executar gates contra a candidata

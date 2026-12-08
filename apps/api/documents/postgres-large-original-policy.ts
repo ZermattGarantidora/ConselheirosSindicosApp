@@ -28,11 +28,12 @@ export function createPostgresLargeOriginalPolicyRepository(
         const result = await client.query<{
           enabled: boolean;
           maximum_bytes: string | number;
+          admission_mode: "exact_original" | "authorized_member";
           content_sha256: string | null;
           size_bytes: string | number | null;
           valid_until: Date | string | null;
         }>(`
-          SELECT policy.enabled, policy.maximum_bytes, authorization.content_sha256,
+          SELECT policy.enabled, policy.maximum_bytes, policy.admission_mode, authorization.content_sha256,
             authorization.size_bytes, authorization.valid_until
           FROM app.large_original_policy AS policy
           LEFT JOIN app.large_original_authorizations AS authorization
@@ -49,6 +50,7 @@ export function createPostgresLargeOriginalPolicyRepository(
         const first = result.rows[0];
         return Object.freeze({
           enabled: first?.enabled === true,
+          admissionMode: first?.admission_mode ?? "exact_original",
           maximumBytes: Number(first?.maximum_bytes ?? 167772160),
           originals: Object.freeze(
             result.rows

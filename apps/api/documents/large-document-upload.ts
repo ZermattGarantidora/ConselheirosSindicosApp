@@ -29,6 +29,7 @@ export type LargeOriginalApproval = Readonly<{
 export type LargeOriginalPolicy = Readonly<{
   enabled: boolean;
   maximumBytes: number;
+  admissionMode?: "exact_original" | "authorized_member";
   originals: readonly LargeOriginalApproval[];
 }>;
 export interface LargeOriginalPolicyRepository {
@@ -165,6 +166,9 @@ export function createLargeDocumentUploadController(
       if (
         typeof value.enabled !== "boolean" ||
         !Number.isSafeInteger(value.maximumBytes) ||
+        (value.admissionMode !== undefined &&
+          value.admissionMode !== "exact_original" &&
+          value.admissionMode !== "authorized_member") ||
         value.maximumBytes < standardPdfUploadBytes ||
         value.maximumBytes > maximumLargePdfUploadBytes ||
         value.originals.length > 32
@@ -185,6 +189,7 @@ export function createLargeDocumentUploadController(
       return Object.freeze({
         enabled: value.enabled,
         maximumBytes: value.maximumBytes,
+        admissionMode: value.admissionMode ?? "exact_original",
         originals: Object.freeze(originals)
       });
     } catch {
@@ -199,7 +204,8 @@ export function createLargeDocumentUploadController(
         const current = await policy(context);
         if (
           current.enabled &&
-          current.originals.some((item) => Date.parse(item.validUntil) > now())
+          (current.admissionMode === "authorized_member" ||
+            current.originals.some((item) => Date.parse(item.validUntil) > now()))
         )
           maximumPdfBytes = current.maximumBytes;
       }
@@ -295,6 +301,7 @@ export function createLargeDocumentUploadController(
         await authorize();
         if (!value.enabled || value.maximumBytes < input.expectedBytes)
           throw new LargeDocumentUploadError("large_upload_disabled", 413);
+        if (value.admissionMode === "authorized_member") return undefined;
         const candidates = value.originals.filter(
           (item) =>
             item.sizeBytes === input.expectedBytes &&
@@ -324,6 +331,7 @@ export function createLargeDocumentUploadController(
           check();
           storage = createBoundedLocalPdfStorage({
             enabled: true,
+            allowUnlistedOriginals: hashes === undefined,
             rootDirectory: ownDirectory,
             authorize: async () => {
               await authorize();
@@ -336,7 +344,7 @@ export function createLargeDocumentUploadController(
           try {
             reference = await storage.admit(context, {
               expectedBytes: input.expectedBytes,
-              expectedSha256: hashes,
+              ...(hashes === undefined ? {} : { expectedSha256: hashes }),
               blocks: boundedBlocks(payload),
               signal: abort.signal
             });

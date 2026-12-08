@@ -22,6 +22,7 @@ export default defineConfig({
       reportsDirectory: `.local/large-document-upload/${process.pid}/coverage`,
       include: [
         "apps/api/documents/large-document-upload.ts",
+        "apps/api/documents/large-document-startup.ts",
         "apps/api/documents/postgres-large-original-policy.ts",
         "apps/api/documents/upload-document.ts",
         "apps/api/documents/bounded-private-pdf.ts",

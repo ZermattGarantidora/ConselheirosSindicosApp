@@ -1,4 +1,8 @@
 import { createHostedAuthoringModel } from "../authoring/hosted-authoring-model.js";
+import {
+  largeDocumentUploadConfiguration,
+  createPublishedLargeDocumentUploads
+} from "../documents/large-document-startup.js";
 import { hostedAuthoringConfiguration } from "../authoring/hosted-authoring-policy.js";
 import {
   resolveAuthorizedCondominiumContext,
@@ -141,6 +145,7 @@ export async function startServer(
   )
     throw new Error("Configuração de execução observada inválida.");
   const canonicalOrigin = canonicalOriginFromEnvironment(environment);
+  const largeUploadConfiguration = largeDocumentUploadConfiguration(environment);
   const persistentExecution = persistentExecutionConfiguration(environment);
   const observedExecution = observedApiExecutionConfiguration(
     environment,
@@ -372,6 +377,15 @@ export async function startServer(
       throw error;
     }
   }
+  let largeDocumentUploads;
+  try {
+    largeDocumentUploads = largeUploadConfiguration
+      ? await createPublishedLargeDocumentUploads(pool, largeUploadConfiguration)
+      : undefined;
+  } catch (error) {
+    await Promise.allSettled([chatSessionPool.end(), pool.end()]);
+    throw error;
+  }
   const accountActionDelivery = createAccountActionDeliveryFromEnvironment(environment);
   const identityQueryPool = createRuntimeIdentityQueryPool(pool);
   const accountSecurity = createPostgresAccountSecurity(
@@ -434,6 +448,7 @@ export async function startServer(
   });
   const app = createApi({
     ...(documentAuthoringModel === undefined ? {} : { documentAuthoringModel }),
+    ...(largeDocumentUploads === undefined ? {} : { largeDocumentUploads }),
     operationControl:
       observedExecution === undefined
         ? createPersistentApiOperationControl({

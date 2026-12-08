@@ -1,5 +1,14 @@
 # Aceitação - Spec 086
 
+## Liberação autorizada em 08/12/2026
+
+| ID | Prioridade | Cenário e resultado esperado |
+|---|---|---|
+| AC-8623 | P0 | Modo ausente/exato exige SHA aprovado; modo por membro é explícito e preserva ingresso, integridade e revalidação. |
+| AC-8624 | P0 | PDF de 160 MiB é admitido; +1 byte e demais formatos acima de 10 MiB são recusados. Revogação ou desabilitação impede publicação. |
+| AC-8625 | P0 | Startup sem flag conserva 25 MiB; flag inválida, demo, memória inválida e schema ausente falham. Configuração positiva liga política PostgreSQL ao controlador. |
+| AC-8626 | P0 | SQL sintético prova modo exato/membro, isolamento, falta de membership, desabilitação e negativa de alteração da política pelo runtime. |
+
 | ID | Prioridade | Cenário e resultado esperado |
 |---|---|---|
 | AC-8601 | P0 | Política ausente/desabilitada, advisor, outro condomínio ou revogação impedem admissão/leitura; nenhum arquivo é publicado. |

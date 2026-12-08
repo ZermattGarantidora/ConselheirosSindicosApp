@@ -22,6 +22,19 @@ afterEach(async () => {
 });
 
 describe("Spec 086 — ingresso conectado de original grande", () => {
+  it("AC-8623: membro envia novo original sem pré-cadastrar hash, com recibo único", async () => {
+    const f = await fixture({ admissionMode: "authorized_member" });
+    f.state.originals.length = 0;
+    const response = await f.app.inject({
+      method: "POST",
+      url: f.url,
+      headers: f.headers(),
+      payload: f.stream()
+    });
+    expect(response.statusCode, response.body).toBe(202);
+    expect(f.state.writes).toBe(1);
+    expect(response.json().documentVersionId).toBeTruthy();
+  });
   it("capacidade não retorna sucesso se a permissão revogar durante consulta da política", async () => {
     let revoke = () => {};
     const f = await fixture({ onPolicyRead: () => revoke() });
