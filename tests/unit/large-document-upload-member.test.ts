@@ -31,7 +31,7 @@ const configuration = {
   DOCUMENT_LARGE_PDF_STAGING_ROOT: join(tmpdir(), "synthetic-large-member")
 };
 
-describe("AC-8623/8624 — upload do membro autorizado", () => {
+describe("AC-8624/8625 — upload do membro autorizado", () => {
   it.each([26, 160])(
     "recebe %i MiB em fluxo sem SHA pré-cadastrado",
     async (size) => {
@@ -124,7 +124,7 @@ describe("AC-8623/8624 — upload do membro autorizado", () => {
   });
 });
 
-describe("AC-8625 — configuração e schema do startup", () => {
+describe("AC-8626 — configuração e schema do startup", () => {
   it("default negativo e configuração positiva explícita", () => {
     expect(largeDocumentUploadConfiguration({})).toBeUndefined();
     expect(

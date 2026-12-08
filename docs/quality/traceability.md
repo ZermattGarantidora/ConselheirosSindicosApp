@@ -4,9 +4,9 @@
 
 | Requisito | Aceitação | Prova |
 |---|---|---|
-| RQ-8611 | AC-8623/8624 | large-document-upload-member.test.ts: ingresso real de 26/160 MiB, limite +1 byte, SHA e desabilitação; regressões legadas de revogação/isolation |
-| RQ-8612 | AC-8625 | large-document-upload-member.test.ts: configuração explícita, default negativo, schema ausente e conexão sob runtime |
-| RQ-8611 | AC-8626 | member-large-original-admission.sql em PostgreSQL 17 efêmero guardado; migrations 051/055 preparadas, sem ativação implícita |
+| RQ-8611 | AC-8624/8625 | large-document-upload-member.test.ts: ingresso real de 26/160 MiB, limite +1 byte, SHA e desabilitação; regressões legadas de revogação/isolation |
+| RQ-8612 | AC-8626 | large-document-upload-member.test.ts: configuração explícita, default negativo, schema ausente e conexão sob runtime |
+| RQ-8611 | AC-8627 | member-large-original-admission.sql em PostgreSQL 17 efêmero guardado; migrations 051/055 preparadas, sem ativação implícita |
 
 As provas locais não certificam HTTP, SQL, backup ou OCR do destino publicado.
 

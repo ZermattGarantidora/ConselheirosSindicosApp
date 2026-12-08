@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 
 describe("Spec 086 — ingresso conectado de original grande", () => {
-  it("AC-8623: membro envia novo original sem pré-cadastrar hash, com recibo único", async () => {
+  it("AC-8624: membro envia novo original sem pré-cadastrar hash, com recibo único", async () => {
     const f = await fixture({ admissionMode: "authorized_member" });
     f.state.originals.length = 0;
     const response = await f.app.inject({
