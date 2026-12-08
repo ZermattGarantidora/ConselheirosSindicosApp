@@ -101,8 +101,22 @@ jobs:
           path: reports/documentary-semantic-synthetic.json
           if-no-files-found: error
 
+      - name: Verify local HTTP test environment
+        run: node scripts/verify-loopback-http.mjs
+
       - name: Run end-to-end tests
-        run: pnpm run test:e2e
+        run: >-
+          pnpm exec vitest run --config tests/vitest.real-pilot-release.config.ts
+          tests/e2e --coverage=false --reporter=default --reporter=json
+          --outputFile=reports/e2e-release-${{ github.sha }}.json
+
+      - name: Upload E2E result for the exact candidate commit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-release-${{ github.sha }}
+          path: reports/e2e-release-${{ github.sha }}.json
+          if-no-files-found: ignore
 
       - name: Build web client
         run: pnpm run build:web

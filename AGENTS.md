@@ -299,3 +299,17 @@ nega fork/push e exporta somente `result.json` sintético. Publicar esses paths 
 o ensaio no serviço efêmero do CI e continua sendo ação separada da preparação local.
 053 segue em `prepared`, sem aplicação automática, política positiva, startup observado
 por default, configuração operacional, dados reais ou alteração de planos/caps/recibos BRL.
+
+## Preparação real para duas contas — Spec 088
+
+`pnpm run test:pilot:real` executa somente unidades/E2E com adapters e dados fictícios,
+sem `.env`, SQL ou IA externa. `pnpm run test:pilot:real:postgres --confirm-synthetic-local`
+exige, adicionalmente às confirmações da Spec 087,
+`REAL_PILOT_SQL_CONFIRMATION=synthetic-real-pilot-only`; cria banco PostgreSQL 17
+novo/loopback e o conserva em quarentena. Não executar esse gate implicitamente.
+054 permanece preparada, sem configuração positiva e fora da descoberta automática.
+`pnpm run start:pilot:real --configuration=<JSON-privado-absoluto>` e
+`pnpm run worker:start:pilot:real --configuration=<JSON-privado-absoluto>` são entradas
+operacionais separadas e só podem ser executadas após aprovação da revisão concreta.
+Não alteram o default; não gerar códigos/nomes/carteiras de sócios durante os testes.
+Nenhum envio/publicação/ativação ou mudança de cobrança foi autorizado nesta rodada.

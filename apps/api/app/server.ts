@@ -1,4 +1,16 @@
 import { createHostedAuthoringModel } from "../authoring/hosted-authoring-model.js";
+import { createRealPilotAuthoringModel } from "../authoring/real-pilot-authoring-model.js";
+import {
+  assertRealPilotConfiguration,
+  type RealPilotConfiguration
+} from "../security/real-pilot-configuration.js";
+import {
+  assertRealPilotReady,
+  createRealPilotAuthorization,
+  createRealPilotApiOperationControl
+} from "../security/real-pilot-authorization.js";
+import { createPostgresObservedOperationBudgetStore } from "../security/postgres-observed-operation-budget-store.js";
+import { budgetDigest, serializeBudgetValue } from "../security/operation-budget.js";
 import { hostedAuthoringConfiguration } from "../authoring/hosted-authoring-policy.js";
 import {
   resolveAuthorizedCondominiumContext,
@@ -131,21 +143,33 @@ function logCodexDiagnostic(diagnostic: CodexDiagnostic): void {
 export async function startServer(
   port = 3000,
   environment: NodeJS.ProcessEnv = process.env,
-  runtime: Readonly<{ observedExecution?: ObservedApiRuntimeInput }> = {}
+  runtime: Readonly<{
+    observedExecution?: ObservedApiRuntimeInput;
+    realPilot?: RealPilotConfiguration;
+  }> = {}
 ): Promise<ReturnType<typeof createApi>> {
   if (
     !runtime ||
     typeof runtime !== "object" ||
     Array.isArray(runtime) ||
-    Object.keys(runtime).some((key) => key !== "observedExecution")
+    Object.keys(runtime).some((key) => !["observedExecution", "realPilot"].includes(key))
   )
     throw new Error("Configuração de execução observada inválida.");
   const canonicalOrigin = canonicalOriginFromEnvironment(environment);
   const persistentExecution = persistentExecutionConfiguration(environment);
-  const observedExecution = observedApiExecutionConfiguration(
-    environment,
-    runtime.observedExecution
-  );
+  const realPilot = runtime.realPilot;
+  if (realPilot) {
+    assertRealPilotConfiguration(realPilot);
+    if (
+      persistentExecution?.revision !== realPilot.observed.execution.revision ||
+      (runtime.observedExecution &&
+        budgetDigest(runtime.observedExecution) !== budgetDigest(realPilot.input))
+    )
+      throw new Error("Configuração real incompatível com a execução.");
+  }
+  const observedExecution =
+    realPilot?.observed ??
+    observedApiExecutionConfiguration(environment, runtime.observedExecution);
   const hostedDocumentConfiguration = hostedDocumentPolicyConfiguration(
     environment,
     persistentExecution
@@ -348,8 +372,21 @@ export async function startServer(
     !/^[a-f0-9]{64}$/iu.test(environment.AUTH_ACCOUNT_SECRET_KEY ?? "")
   )
     throw new Error("O runtime persistente autorizado exige chave de conta válida.");
-  const supportRecipients = supportRecipientsFromEnvironment(environment);
-  if (observedExecution !== undefined && supportRecipients !== undefined)
+  const legacySupportRecipients = supportRecipientsFromEnvironment(environment);
+  const supportRecipients = realPilot?.capabilities.supportRecipientIds ?? legacySupportRecipients;
+  if (realPilot) {
+    const same = (ids: readonly string[]) =>
+      serializeBudgetValue([...ids].sort()) ===
+      serializeBudgetValue([...realPilot.capabilities.supportRecipientIds].sort());
+    if (
+      (legacySupportRecipients && !same(legacySupportRecipients)) ||
+      ((environment.FEEDBACK_REVIEWER_USER_IDS !== undefined ||
+        environment.FEEDBACK_REVIEWER_USER_ID !== undefined) &&
+        !same(feedbackReviewers(environment)))
+    )
+      throw new Error("Os destinatários não correspondem à revisão real.");
+  }
+  if (observedExecution !== undefined && supportRecipients !== undefined && realPilot === undefined)
     throw new Error("O suporte real exige composição própria aprovada.");
   if (supportRecipients !== undefined && persistentExecution === undefined)
     throw new Error("O suporte exige o manifesto sintético vigente.");
@@ -366,6 +403,7 @@ export async function startServer(
       if (persistentExecution !== undefined) await assertPersistentRuntimeReady(pool);
       if (observedExecution !== undefined)
         await assertObservedExecutionReady(pool, observedExecution);
+      if (realPilot) await assertRealPilotReady({ pool, configuration: realPilot });
       if (supportRecipients !== undefined) await assertSupportChatReady(pool, supportRecipients);
     } catch (error) {
       await Promise.allSettled([chatSessionPool.end(), pool.end()]);
@@ -418,24 +456,60 @@ export async function startServer(
   };
   const authoringMemberships = createPostgresMembershipRepository(pool);
   const authoringChats = createPostgresChatRepository(pool);
-  const documentAuthoringModel = createHostedAuthoringModel({
-    environment,
-    parent: persistentExecution,
-    pool,
-    resolveScope: async (scope) => {
-      const current = await resolveAuthorizedCondominiumContext(authoringMemberships, {
-        userId: scope.userId,
-        condominiumId: createCondominiumId(scope.condominiumId),
-        now: new Date()
+  const resolveAuthoringScope: Parameters<
+    typeof createHostedAuthoringModel
+  >[0]["resolveScope"] = async (scope) => {
+    const current = await resolveAuthorizedCondominiumContext(authoringMemberships, {
+      userId: scope.userId,
+      condominiumId: createCondominiumId(scope.condominiumId),
+      now: new Date()
+    });
+    if (!(await authoringChats.find(current, scope.chatId))) throw new AccessDeniedError();
+    return current;
+  };
+  const realAuthorization = realPilot
+    ? createRealPilotAuthorization({ pool, configuration: realPilot })
+    : undefined;
+  const documentAuthoringModel = realPilot
+    ? createRealPilotAuthoringModel({
+        configuration: realPilot,
+        apiKey: environment.OPENAI_API_KEY!,
+        store: createPostgresObservedOperationBudgetStore(pool),
+        resolveScope: resolveAuthoringScope,
+        authorize: realAuthorization!.authorize,
+        sourcesAreCurrent: async (input, current) => {
+          if (!Array.isArray(input.data.sources)) return false;
+          const reader = createPostgresDocumentSourceReader(pool);
+          for (const source of input.data.sources) {
+            if (source.kind === "user_report") continue;
+            if (
+              source.kind !== "document" ||
+              typeof source.documentId !== "string" ||
+              typeof source.documentVersionId !== "string" ||
+              !Number.isSafeInteger(source.page)
+            )
+              return false;
+            const page = await reader.getAuthorizedPage(current, {
+              documentId: source.documentId,
+              documentVersionId: source.documentVersionId,
+              page: source.page
+            });
+            if (!page || page.content !== source.text) return false;
+          }
+          return true;
+        }
+      })
+    : createHostedAuthoringModel({
+        environment,
+        parent: persistentExecution,
+        pool,
+        resolveScope: resolveAuthoringScope
       });
-      if (!(await authoringChats.find(current, scope.chatId))) throw new AccessDeniedError();
-      return current;
-    }
-  });
   const app = createApi({
     ...(documentAuthoringModel === undefined ? {} : { documentAuthoringModel }),
-    operationControl:
-      observedExecution === undefined
+    operationControl: realPilot
+      ? createRealPilotApiOperationControl({ pool, configuration: realPilot })
+      : observedExecution === undefined
         ? createPersistentApiOperationControl({
             pool,
             ...(persistentExecution === undefined ? {} : { configuration: persistentExecution })
@@ -457,16 +531,19 @@ export async function startServer(
           supportChatStore: createPostgresSupportChatStore(pool),
           supportRecipientUserIds: supportRecipients,
           supportPolicy: {
-            dataPolicyRevision: "synthetic-only",
+            dataPolicyRevision: realPilot?.capabilities.dataPolicyRevision ?? "synthetic-only",
             allowedUserIds: persistentExecution!.policy.allowedUserIds,
             expiresAt: persistentExecution!.policy.expiresAt
-          }
+          },
+          ...(realAuthorization ? { supportPolicyAuthorizer: realAuthorization.current } : {})
         }),
 
     messageFeedbackStore: createPostgresMessageFeedbackStore(pool),
-    ...(environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
-      ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
-      : {}),
+    ...(realPilot
+      ? { feedbackReviewerUserIds: realPilot.capabilities.supportRecipientIds }
+      : environment.FEEDBACK_REVIEWER_USER_IDS !== undefined
+        ? { feedbackReviewerUserIds: feedbackReviewers(environment) }
+        : {}),
     ...(feedbackRecipient(environment)
       ? { feedbackReviewerUserId: feedbackRecipient(environment)! }
       : {}),
@@ -485,10 +562,11 @@ export async function startServer(
     ...(codexDocumentBatchGateway === undefined ? {} : { codexDocumentBatchGateway }),
     documentStorage,
     imageUploadsEnabled:
-      hostedDocumentConfiguration?.policy.documents.some(
+      realPilot !== undefined ||
+      (hostedDocumentConfiguration?.policy.documents.some(
         (document) => document.mediaType !== "application/pdf"
       ) ??
-      (imageAnalysisAdapter !== undefined && imageEmbeddingAdapter !== undefined),
+        (imageAnalysisAdapter !== undefined && imageEmbeddingAdapter !== undefined)),
     documentAnalysisReader: createPostgresDocumentAnalysisReader(pool),
     documentUploadRepository: documentRepository,
     documentCatalogRepository: documentRepository,

@@ -2767,3 +2767,17 @@ Comandos `test:pilot:execution:observe`, `:guards` e `:postgres` registrados em 
 README e AGENTS; workflow próprio prepara apenas serviço sintético efêmero e recibo agregado.
 053 permanece preparada e o startup default não muda. Revisão de código, gates locais e
 publicação/ensaio CI não autorizam política real, SQL operacional, dados reais ou ativação.
+
+## Spec 088 — duas contas comuns, preparação de 08/12/2026
+
+| Requisito | Aceitação | Evidência local preparada |
+|---|---|---|
+| RQ-8801/8802 | AC-8801/8802 | real-pilot-configuration.test.ts; real-pilot-startup.test.ts; 054 preparada |
+| RQ-8803 | AC-8803/8804 | real-pilot-document-executor.test.ts; real-pilot-worker-source.test.ts |
+| RQ-8804 | AC-8805/8808 | real-pilot-authoring.test.ts; real-pilot-authoring.e2e.test.ts (aceite, confirmação, PDF e isolamento); prova publicada ainda pendente |
+| RQ-8805 | AC-8806 | real-pilot-support.test.ts; support-chat.test.ts |
+| RQ-8806 | AC-8807 | real-pilot-registration.e2e.test.ts (adapters sintéticos, sem durabilidade de processo) |
+| RQ-8807 | AC-8809 | real-pilot-sql-guards.test.ts; ensaio PostgreSQL preparado não executado; checkpoint local |
+
+Esta seção não declara ativação, CI, revisão independente, restauração, qualidade de provedor
+ou aprovação operacional. A candidata vive em cópia isolada; a base congelada não foi alterada.

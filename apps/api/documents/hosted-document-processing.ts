@@ -15,6 +15,7 @@ import {
   hostedDocumentDestination,
   hostedDocumentTransportConfigured,
   type HostedDocumentCallControl,
+  type HostedDocumentExecutor,
   type HostedDocumentTransferAuthorizer
 } from "./hosted-document-execution.js";
 
@@ -38,6 +39,7 @@ export function createHostedDocumentProcessingAdapters(
     syntheticContractOnly?: boolean;
     maximumOutputTokens?: number;
     standardProcessing?: boolean;
+    executor?: HostedDocumentExecutor;
   }> = {}
 ): Readonly<{
   ocrAdapter: OcrAdapter;
@@ -47,16 +49,20 @@ export function createHostedDocumentProcessingAdapters(
   const maximumOutputTokens = options.maximumOutputTokens ?? hostedOcrLimits.maximumOutputTokens;
   if (
     !options.apiKey?.trim() ||
-    !hostedDocumentTransportConfigured(options) ||
+    (!options.executor && !hostedDocumentTransportConfigured(options)) ||
+    (options.executor !== undefined &&
+      (typeof options.executor.execute !== "function" || options.callControl !== undefined)) ||
     !Number.isInteger(maximumOutputTokens) ||
     maximumOutputTokens < 1 ||
     maximumOutputTokens > hostedOcrLimits.maximumOutputTokens
   )
     return Object.freeze({ ocrAdapter: unavailableOcrAdapter });
-  const executor = createHostedDocumentExecutor({
-    ...(options.callControl === undefined ? {} : { callControl: options.callControl }),
-    ...(options.authorize === undefined ? {} : { authorize: options.authorize })
-  });
+  const executor =
+    options.executor ??
+    createHostedDocumentExecutor({
+      ...(options.callControl === undefined ? {} : { callControl: options.callControl }),
+      ...(options.authorize === undefined ? {} : { authorize: options.authorize })
+    });
   const ocrModel = options.ocrModel?.trim() || "gpt-5.6-luna";
   const imageModel = options.imageModel?.trim() || "gpt-6.1-sol";
   const transportOptions = {

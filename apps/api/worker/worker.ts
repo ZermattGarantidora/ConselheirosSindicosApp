@@ -1,4 +1,10 @@
 import { Pool } from "pg";
+import {
+  assertRealPilotConfiguration,
+  type RealPilotConfiguration
+} from "../security/real-pilot-configuration.js";
+import { assertRealPilotReady } from "../security/real-pilot-authorization.js";
+import { createRealPilotPostgresDocumentProcessor } from "./real-pilot-document-worker.js";
 
 import { createPostgresPrivateDocumentStorage } from "../documents/postgres-private-document-storage.js";
 import { createHostedDocumentProcessingAdapters } from "../documents/hosted-document-processing.js";
@@ -21,8 +27,17 @@ import { createHostedPostgresDocumentProcessor } from "./hosted-document-worker.
 export async function startContinuousWorkerFromEnvironment(
   signal: AbortSignal,
   environment: NodeJS.ProcessEnv = process.env,
-  onDiagnostic?: (diagnostic: WorkerDiagnostic) => void
+  onDiagnostic?: (diagnostic: WorkerDiagnostic) => void,
+  realPilot?: RealPilotConfiguration
 ): Promise<number> {
+  if (realPilot) {
+    assertRealPilotConfiguration(realPilot);
+    if (
+      persistentExecutionConfiguration(environment)?.revision !==
+      realPilot.observed.execution.revision
+    )
+      throw new Error("Configuração real incompatível com o worker.");
+  }
   const configuration = continuousWorkerConfiguration(environment);
   const documentConfiguration = hostedDocumentPolicyConfiguration(
     environment,
@@ -31,7 +46,7 @@ export async function startContinuousWorkerFromEnvironment(
       : persistentExecutionConfiguration(environment)
   );
   const database =
-    documentConfiguration === undefined
+    documentConfiguration === undefined && realPilot === undefined
       ? {
           connectionString: configuration.databaseUrl,
           ...(configuration.ssl === undefined ? {} : { ssl: configuration.ssl })
@@ -53,7 +68,7 @@ export async function startContinuousWorkerFromEnvironment(
   });
   let ledgerPool: Pool | undefined;
   try {
-    if (documentConfiguration !== undefined) {
+    if (documentConfiguration !== undefined || realPilot !== undefined) {
       ledgerPool = new Pool({
         ...database,
         max: 2,
@@ -61,26 +76,60 @@ export async function startContinuousWorkerFromEnvironment(
         query_timeout: 30_000,
         application_name: "alvitra-hosted-ledger"
       });
-      await assertHostedDocumentWorkerDatabase(ledgerPool, documentConfiguration);
+      if (realPilot) {
+        await assertRealPilotReady({ pool, configuration: realPilot, role: "app_worker" });
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN READ ONLY");
+          const result = await client.query<{ ready: boolean }>(`SELECT
+            EXISTS(SELECT 1 FROM pg_roles r WHERE r.rolname=session_user AND NOT
+              (r.rolsuper OR r.rolinherit OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication))
+            AND pg_has_role(session_user,'app_runtime','MEMBER') AND pg_has_role(session_user,'app_worker','MEMBER')
+            AND pg_has_role(session_user,'app_observed_ai_executor','MEMBER')
+            AND NOT EXISTS(SELECT 1 FROM pg_roles r WHERE (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication) AND pg_has_role(session_user,r.oid,'MEMBER'))
+            AND NOT EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname='app' AND pg_has_role(session_user,n.nspowner,'MEMBER'))
+            AND EXISTS(SELECT 1 FROM pg_roles r WHERE r.rolname='app_observed_ai_executor'
+              AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)
+              AND NOT EXISTS(SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid))
+            AND NOT pg_has_role('app_runtime','app_observed_ai_executor','MEMBER')
+            AND NOT pg_has_role('app_worker','app_observed_ai_executor','MEMBER') AS ready`);
+          if (result.rows.length !== 1 || result.rows[0]?.ready !== true)
+            throw new Error("O worker não comprovou os papéis reais delimitados.");
+          await client.query("COMMIT");
+        } catch (error) {
+          await client.query("ROLLBACK").catch(() => undefined);
+          throw error;
+        } finally {
+          client.release();
+        }
+      } else await assertHostedDocumentWorkerDatabase(ledgerPool, documentConfiguration!);
     }
     const storage = createPostgresPrivateDocumentStorage(pool);
     // Sem manifesto documental, conservar os adaptadores negativos e as flags antigas inertes.
     const documents = createHostedDocumentProcessingAdapters();
     const processor =
-      documentConfiguration !== undefined && ledgerPool !== undefined
-        ? createHostedPostgresDocumentProcessor({
+      realPilot !== undefined && ledgerPool !== undefined
+        ? createRealPilotPostgresDocumentProcessor({
             pool,
             ledgerPool,
             storage,
-            configuration: documentConfiguration,
+            configuration: realPilot,
             apiKey: environment.OPENAI_API_KEY!
           })
-        : createScopedPostgresDocumentProcessor(
-            pool,
-            storage,
-            documents.ocrAdapter,
-            documents.imageAnalysisAdapter
-          );
+        : documentConfiguration !== undefined && ledgerPool !== undefined
+          ? createHostedPostgresDocumentProcessor({
+              pool,
+              ledgerPool,
+              storage,
+              configuration: documentConfiguration,
+              apiKey: environment.OPENAI_API_KEY!
+            })
+          : createScopedPostgresDocumentProcessor(
+              pool,
+              storage,
+              documents.ocrAdapter,
+              documents.imageAnalysisAdapter
+            );
     return await runContinuousDocumentWorker(
       createPostgresProcessingJobQueue(pool, { leaseSeconds: configuration.leaseSeconds }),
       processor,

@@ -243,6 +243,7 @@ export type CreateApiOptions = Readonly<{
   supportRecipientUserId?: string;
   supportRecipientUserIds?: readonly string[];
   supportPolicy?: SupportChatPolicy;
+  supportPolicyAuthorizer?: () => Promise<boolean>;
   syntheticSupportReview?: boolean;
   messageFeedbackStore?: MessageFeedbackStore;
   feedbackReviewerUserId?: string;
@@ -1076,6 +1077,9 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     service: createSupportChatService({
       store: options.supportChatStore ?? createInMemorySupportChatStore(),
       ...(options.supportPolicy === undefined ? {} : { policy: options.supportPolicy }),
+      ...(options.supportPolicyAuthorizer === undefined
+        ? {}
+        : { authorizePolicy: options.supportPolicyAuthorizer }),
       ...((accountAuth || accessCodeAuth || options.syntheticSupportReview) &&
       options.supportRecipientUserIds !== undefined
         ? { recipientIds: options.supportRecipientUserIds }

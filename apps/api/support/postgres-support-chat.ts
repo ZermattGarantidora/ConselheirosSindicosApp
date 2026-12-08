@@ -79,13 +79,17 @@ export function createPostgresSupportChatStore(pool: Pick<Pool, "connect">): Sup
         ).rows[0];
         return row ? threadValue(row) : undefined;
       }),
-    inbox: (userId, before) =>
+    inbox: (userId, before, participantIds) =>
       transaction(userId, undefined, async (client) => {
         const [time, id] = before?.split("|") ?? [];
         return (
           await client.query<ThreadRow>(
-            "SELECT * FROM app.support_threads WHERE EXISTS (SELECT 1 FROM app.support_thread_recipients r WHERE r.thread_id=support_threads.id AND r.recipient_user_id=app.current_user_id()) AND ($1::timestamptz IS NULL OR (created_at,id)<($1::timestamptz,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT 51",
-            [time ?? null, id ?? null]
+            "SELECT * FROM app.support_threads WHERE EXISTS (SELECT 1 FROM app.support_thread_recipients r WHERE r.thread_id=support_threads.id AND r.recipient_user_id=app.current_user_id()) AND ($1::timestamptz IS NULL OR (created_at,id)<($1::timestamptz,$2::uuid))" +
+              (participantIds === undefined ? "" : " AND participant_id=ANY($3::uuid[])") +
+              " ORDER BY created_at DESC,id DESC LIMIT 51",
+            participantIds === undefined
+              ? [time ?? null, id ?? null]
+              : [time ?? null, id ?? null, [...participantIds]]
           )
         ).rows.map(threadValue);
       }),
