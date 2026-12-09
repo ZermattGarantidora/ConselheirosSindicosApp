@@ -5,6 +5,15 @@
 
 ## Contexto
 
+### Continuação autorizada em 08/12/2026
+
+O usuário pediu a liberação de 160 MB. Preparar o modo `authorized_member` mantendo
+`exact_original` como padrão. O administrador seleciona o modo no banco; somente
+membros com upload autorizado podem enviar ao próprio condomínio. A API conserva
+staging em fluxo, SHA incremental, EOF, semáforo, recibos e revalidação. A ligação ao
+startup é explícita e exige schema preparado. Os controles de processamento/IA são
+independentes. Nenhum plano, cobrança ou acesso entre condomínios muda.
+
 O financeiro fictício de 399 páginas tem 130.158.750 bytes. API e cliente recusam acima de
 25 MiB. A primeira prova via TSX atingiu cerca de 773 MiB de RSS e não é baseline de runtime
 compilado; 287 páginas são imagens e OCR não foi autorizado. Elevar bodyLimit e o teto hospedado

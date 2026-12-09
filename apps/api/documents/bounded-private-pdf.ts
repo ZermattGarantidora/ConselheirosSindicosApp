@@ -40,6 +40,7 @@ export function createBoundedLocalPdfStorage(
     rootDirectory: string;
     enabled?: boolean;
     authorize?: Authorize;
+    allowUnlistedOriginals?: boolean;
   }>
 ) {
   const root = resolve(options.rootDirectory);
@@ -75,7 +76,7 @@ export function createBoundedLocalPdfStorage(
       context: AuthorizedCondominiumContext,
       input: Readonly<{
         expectedBytes: number;
-        expectedSha256: string | readonly string[];
+        expectedSha256?: string | readonly string[];
         blocks: AsyncIterable<Uint8Array>;
         signal?: AbortSignal;
       }>
@@ -83,6 +84,8 @@ export function createBoundedLocalPdfStorage(
       if (activeUpload) throw new BoundedPdfError("busy");
       activeUpload = true;
       const expectedBytes = input.expectedBytes;
+      const unlisted =
+        input.expectedSha256 === undefined && options.allowUnlistedOriginals === true;
       const expectedHashes =
         typeof input.expectedSha256 === "string"
           ? [input.expectedSha256]
@@ -98,7 +101,7 @@ export function createBoundedLocalPdfStorage(
           !Number.isSafeInteger(expectedBytes) ||
           expectedBytes < 5 ||
           expectedBytes > maximumBoundedPdfBytes ||
-          expectedHashes.length < 1 ||
+          (!unlisted && expectedHashes.length < 1) ||
           expectedHashes.length > 32 ||
           !expectedHashes.every((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/u.test(hash))
         )
@@ -151,7 +154,7 @@ export function createBoundedLocalPdfStorage(
         if (blockBytes > 0) blockHashes.push(blockHash.digest("hex"));
         if (
           total !== expectedBytes ||
-          !expectedHashes.includes(contentSha256) ||
+          (!unlisted && !expectedHashes.includes(contentSha256)) ||
           signature.toString("ascii") !== "%PDF-"
         )
           throw new BoundedPdfError("integrity");

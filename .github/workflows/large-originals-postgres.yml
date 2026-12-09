@@ -7,7 +7,13 @@ on:
       - .github/workflows/large-originals-postgres.yml
       - infrastructure/database/*.sql
       - infrastructure/database/prepared/051_controlled_large_originals.sql
+      - infrastructure/database/prepared/055_member_large_originals.sql
       - tests/sql/large-original-admission.sql
+      - tests/sql/member-large-original-admission.sql
+      - apps/api/documents/postgres-large-original-policy.ts
+      - scripts/large-policy-postgres-guard.ts
+      - scripts/verify-large-policy-postgres.ts
+      - tests/unit/large-policy-postgres-guard.test.ts
   workflow_dispatch:
     inputs:
       confirmation:
@@ -61,3 +67,17 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f infrastructure/database/prepared/051_controlled_large_originals.sql
       - name: Verify admission, isolation and disabling without deleting originals
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/large-original-admission.sql
+      - name: Verify explicitly authorized member uploads
+        run: |
+          psql -v ON_ERROR_STOP=1 -f infrastructure/database/prepared/055_member_large_originals.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/member-large-original-admission.sql
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Exercise the real PostgreSQL policy reader and capability
+        run: pnpm run test:documents:large-policy:postgres --confirm-synthetic-ci

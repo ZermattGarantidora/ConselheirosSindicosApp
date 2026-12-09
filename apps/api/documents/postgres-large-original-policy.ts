@@ -28,27 +28,29 @@ export function createPostgresLargeOriginalPolicyRepository(
         const result = await client.query<{
           enabled: boolean;
           maximum_bytes: string | number;
+          admission_mode: "exact_original" | "authorized_member";
           content_sha256: string | null;
           size_bytes: string | number | null;
           valid_until: Date | string | null;
         }>(`
-          SELECT policy.enabled, policy.maximum_bytes, authorization.content_sha256,
-            authorization.size_bytes, authorization.valid_until
+          SELECT policy.enabled, policy.maximum_bytes, policy.admission_mode, approved_original.content_sha256,
+            approved_original.size_bytes, approved_original.valid_until
           FROM app.large_original_policy AS policy
-          LEFT JOIN app.large_original_authorizations AS authorization
-            ON authorization.condominium_id = app.current_condominium_id()
-            AND authorization.uploaded_by_user_id = app.current_user_id()
-            AND authorization.valid_from <= clock_timestamp()
-            AND authorization.valid_until > clock_timestamp()
-            AND authorization.size_bytes <= policy.maximum_bytes
+          LEFT JOIN app.large_original_authorizations AS approved_original
+            ON approved_original.condominium_id = app.current_condominium_id()
+            AND approved_original.uploaded_by_user_id = app.current_user_id()
+            AND approved_original.valid_from <= clock_timestamp()
+            AND approved_original.valid_until > clock_timestamp()
+            AND approved_original.size_bytes <= policy.maximum_bytes
           WHERE policy.singleton
-          ORDER BY authorization.content_sha256
+          ORDER BY approved_original.content_sha256
           LIMIT 33
         `);
         await client.query("COMMIT");
         const first = result.rows[0];
         return Object.freeze({
           enabled: first?.enabled === true,
+          admissionMode: first?.admission_mode ?? "exact_original",
           maximumBytes: Number(first?.maximum_bytes ?? 167772160),
           originals: Object.freeze(
             result.rows

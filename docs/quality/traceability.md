@@ -1,5 +1,20 @@
 # Matriz de rastreabilidade — Specs 001–078
 
+RQ-8612/AC-8628: a verificação autenticada encontrou42601 no alias SQL reservado
+`authorization`. O leitor usa `approved_original`; verify-large-policy-postgres.ts executa
+o adapter e a capacidade reais em PostgreSQL17 CI novo, cobrindo UUID/alias, política por
+membro sem hashes e desabilitação. large-policy-postgres-guard.test.ts nega destinos indevidos.
+
+## PDFs de 160 MiB — 08/12/2026
+
+| Requisito | Aceitação | Prova |
+|---|---|---|
+| RQ-8611 | AC-8624/8625 | large-document-upload-member.test.ts: ingresso real de 26/160 MiB, limite +1 byte, SHA e desabilitação; regressões legadas de revogação/isolation |
+| RQ-8612 | AC-8626 | large-document-upload-member.test.ts: configuração explícita, default negativo, schema ausente e conexão sob runtime |
+| RQ-8611 | AC-8627 | member-large-original-admission.sql em PostgreSQL 17 efêmero guardado; migrations 051/055 preparadas, sem ativação implícita |
+
+As provas locais não certificam HTTP, SQL, backup ou OCR do destino publicado.
+
 ## Reconciliação de setup e carteira — 03/12/2026
 
 | Requisito | Aceitação | Implementação e prova local |

@@ -1,5 +1,19 @@
 # Alvitra
 
+Regressão do leitor PostgreSQL de capacidade (AC-8628):
+`pnpm run test:documents:large-policy:postgres --confirm-synthetic-ci` executa o adapter
+real somente no serviço CI novo e marcado do workflow large-originals-postgres. Exige suas
+variáveis sintéticas e recusa URLs de outros bancos antes de conectar. Não executar no operacional.
+
+PDFs de até 160 MiB (Spec 086, decisão de 08/12): o startup persistente aceita
+`DOCUMENT_LARGE_PDF_ENABLED=true`, `DOCUMENT_LARGE_PDF_MAX_RESIDENT_BYTES` e uma
+raiz absoluta privada em `DOCUMENT_LARGE_PDF_STAGING_ROOT`. Exige instância única,
+capacidade efetiva, migrations 051/055 revisadas e política administrativa habilitada.
+O modo `authorized_member` admite originais novos somente no condomínio autorizado;
+o padrão `exact_original` conserva aprovações por SHA. Não habilita OCR/IA, dados reais
+fora da política vigente, planos ou cobrança. `pnpm run test:documents:large-api` inclui
+limite real de 160 MiB e testes do startup. Desabilitar conserva originais já gravados.
+
 Adaptadores operacionais de backup em preparação (Spec070/RQ-7009, ADR0060):
 `pnpm run test:backup:adapters` usa somente arquivos fictícios e transporte HTTP simulado,
 sem conexão PostgreSQL/Drive. O descritor pg_dump fixa passfile, CA/TLS e snapshot; o
