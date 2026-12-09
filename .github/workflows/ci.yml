@@ -9,6 +9,13 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Qualidade normal ou ensaio próprio PostgreSQL 17 com backup e restauração sintéticos
+        required: true
+        default: quality-only
+        type: choice
+        options: [quality-only, synthetic-real-pilot-recovery-only]
 
 permissions:
   contents: read
@@ -101,8 +108,22 @@ jobs:
           path: reports/documentary-semantic-synthetic.json
           if-no-files-found: error
 
+      - name: Verify local HTTP test environment
+        run: node scripts/verify-loopback-http.mjs
+
       - name: Run end-to-end tests
-        run: pnpm run test:e2e
+        run: >-
+          pnpm exec vitest run --config tests/vitest.real-pilot-release.config.ts
+          tests/e2e --coverage=false --reporter=default --reporter=json
+          --outputFile=reports/e2e-release-${{ github.sha }}.json
+
+      - name: Upload E2E result for the exact candidate commit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-release-${{ github.sha }}
+          path: reports/e2e-release-${{ github.sha }}.json
+          if-no-files-found: ignore
 
       - name: Build web client
         run: pnpm run build:web
@@ -164,5 +185,86 @@ jobs:
         with:
           name: feedback-postgres-${{ github.sha }}
           path: .local/pilot-operations/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  real-pilot-postgres:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/codex/validacao-e2e-20261208-227ef254' &&
+      inputs.confirmation == 'synthetic-real-pilot-recovery-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      REAL_PILOT_SQL_CONFIRMATION: synthetic-real-pilot-only
+      REAL_PILOT_RECOVERY_CONFIRMATION: synthetic-real-pilot-recovery-only
+      OBSERVED_EXECUTION_SQL_CONFIRMATION: synthetic-execution-binding-only
+      OBSERVED_EXECUTION_SQL_ADMIN_URL: postgresql://postgres:synthetic-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify pure rehearsal and recovery guards
+        run: pnpm exec vitest run --config tests/vitest.real-pilot.config.ts tests/unit/real-pilot-sql-guards.test.ts tests/unit/real-pilot-recovery-contract.test.ts --coverage=false
+      - name: Rehearse 001-050 then prepared 052, 053 and 054 with nonempty receipts
+        run: pnpm run test:pilot:real:postgres --confirm-synthetic-local
+      - name: Identify the single owned synthetic source
+        id: source
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const names=fs.readdirSync('.local/real-pilot').filter(n=>/^alvitra_real_pilot_[a-f0-9]{32}$/.test(n));
+          if(names.length!==1)throw Error('Expected one owned rehearsal database');
+          const result=JSON.parse(fs.readFileSync(`.local/real-pilot/${names[0]}/result.json`,'utf8'));
+          if(result.passed!==true || result.sourceDatabase!==names[0])throw Error('Rehearsal did not finish');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,`database=${names[0]}\n`);
+          NODE
+      - name: Create a distinct empty restore destination
+        env:
+          SOURCE_DATABASE: ${{ steps.source.outputs.database }}
+        run: pnpm run test:pilot:real:restore --prepare --source="$SOURCE_DATABASE" --confirm-synthetic-local
+      - name: Back up and restore only the owned synthetic application schema
+        env:
+          SOURCE_DATABASE: ${{ steps.source.outputs.database }}
+          SYNTHETIC_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_DATABASE" =~ ^alvitra_real_pilot_[a-f0-9]{32}$ ]]
+          [[ "$SYNTHETIC_CONTAINER_ID" =~ ^[a-f0-9]{64}$ ]]
+          RESTORE_DATABASE="${SOURCE_DATABASE/alvitra_real_pilot_/alvitra_real_pilot_restore_}"
+          [[ "$(docker exec "$SYNTHETIC_CONTAINER_ID" pg_dump --version)" == "pg_dump (PostgreSQL) 17."* ]]
+          [[ "$(docker exec "$SYNTHETIC_CONTAINER_ID" pg_restore --version)" == "pg_restore (PostgreSQL) 17."* ]]
+          docker exec "$SYNTHETIC_CONTAINER_ID" pg_dump --no-password -U postgres --dbname="$SOURCE_DATABASE" --format=custom --schema=app --strict-names --file=/tmp/alvitra-real-pilot.dump
+          docker exec "$SYNTHETIC_CONTAINER_ID" pg_restore --no-password -U postgres --dbname="$RESTORE_DATABASE" --single-transaction --exit-on-error --no-owner /tmp/alvitra-real-pilot.dump
+      - name: Verify restored inventory, permissions, isolation and no-repeat receipts
+        env:
+          SOURCE_DATABASE: ${{ steps.source.outputs.database }}
+        run: pnpm run test:pilot:real:restore --verify --source="$SOURCE_DATABASE" --confirm-synthetic-local
+      - name: Export aggregate synthetic evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-pilot-postgres-${{ github.sha }}
+          path: |
+            .local/real-pilot/*/result.json
+            .local/real-pilot/*/failure.json
+            .local/real-pilot/*/recovery-result.json
           include-hidden-files: true
           if-no-files-found: error

@@ -25,7 +25,11 @@ export interface SupportChatStore {
   readonly durable: boolean;
   findParticipant(userId: string, condominiumId: string): Promise<SupportThread | undefined>;
   find(userId: string, id: string, condominiumId?: string): Promise<SupportThread | undefined>;
-  inbox(userId: string, before?: string): Promise<readonly SupportThread[]>;
+  inbox(
+    userId: string,
+    before?: string,
+    participantIds?: readonly string[]
+  ): Promise<readonly SupportThread[]>;
   messages(
     userId: string,
     id: string,
@@ -39,7 +43,7 @@ export interface SupportChatStore {
   ): Promise<SupportMessage>;
 }
 export type SupportChatPolicy = Readonly<{
-  dataPolicyRevision: "synthetic-only";
+  dataPolicyRevision: string;
   allowedUserIds: readonly string[];
   expiresAt: string;
 }>;
@@ -75,6 +79,7 @@ export function createSupportChatService(options: {
   recipientId?: string;
   recipientIds?: readonly string[];
   policy?: SupportChatPolicy;
+  authorizePolicy?: () => Promise<boolean>;
   now(): Date;
   authorize(thread: SupportThread): Promise<void>;
 }) {
@@ -94,12 +99,15 @@ export function createSupportChatService(options: {
   if (
     enabled &&
     (!policy ||
-      policy.dataPolicyRevision !== "synthetic-only" ||
+      (policy.dataPolicyRevision !== "synthetic-only" &&
+        (!policy.dataPolicyRevision.trim() || options.authorizePolicy === undefined)) ||
       !Number.isFinite(Date.parse(policy.expiresAt)) ||
       !policy.allowedUserIds.length ||
       policy.allowedUserIds.some((id) => typeof id !== "string" || !id.trim()))
   )
-    throw new Error("O suporte exige autorização sintética delimitada.");
+    throw new Error(
+      "O suporte exige autorização sintética delimitada ou composição real revisada."
+    );
   const reviewer = (userId: string) => recipients.includes(userId.toLowerCase());
   function configured(): readonly string[] {
     if (!enabled) throw new SupportChatError(503, "O suporte humano ainda não está configurado.");
@@ -107,10 +115,17 @@ export function createSupportChatService(options: {
       throw new SupportChatError(503, "A autorização do suporte humano está expirada.");
     return recipients;
   }
+  async function configuredCurrent(): Promise<readonly string[]> {
+    configured();
+    if (options.authorizePolicy && !(await options.authorizePolicy()))
+      throw new SupportChatError(503, "A autorização do suporte humano não está vigente.");
+    return configured();
+  }
   async function participant(context: AuthorizedCondominiumContext): Promise<SupportThread> {
-    const recipients = configured();
+    const recipients = await configuredCurrent();
     if (!policy!.allowedUserIds.includes(context.userId)) throw new SupportChatError(403);
     const existing = await options.store.findParticipant(context.userId, context.condominiumId);
+    await configuredCurrent();
     if (existing) return existing;
     return {
       id: threadId(context.userId, context.condominiumId),
@@ -122,7 +137,7 @@ export function createSupportChatService(options: {
     };
   }
   async function access(userId: string, id: unknown) {
-    configured();
+    await configuredCurrent();
     if (typeof id !== "string" || !uuid.test(id)) throw new SupportChatError(400);
     const thread = await options.store.find(userId, id);
     if (
@@ -132,6 +147,7 @@ export function createSupportChatService(options: {
     )
       throw new SupportChatError(404);
     await options.authorize(thread);
+    await configuredCurrent();
     return thread;
   }
   async function write(userId: string, thread: SupportThread, input: unknown) {
@@ -151,7 +167,7 @@ export function createSupportChatService(options: {
       throw new SupportChatError(400, "Escreva uma mensagem de até 2.000 caracteres.");
     await options.authorize(thread);
     const text = value.text.trim();
-    configured();
+    await configuredCurrent();
     const message: StoredSupportMessage = {
       id: randomUUID(),
       threadId: thread.id,
@@ -162,7 +178,9 @@ export function createSupportChatService(options: {
       text,
       createdAt: options.now().toISOString()
     };
-    return options.store.append(userId, thread, message);
+    const saved = await options.store.append(userId, thread, message);
+    await configuredCurrent();
+    return saved;
   }
   return {
     durable: options.store.durable,
@@ -176,7 +194,7 @@ export function createSupportChatService(options: {
         candidate = await participant(context);
       await options.authorize(candidate);
       const thread = await options.store.find(context.userId, candidate.id, context.condominiumId);
-      return {
+      const result = {
         threadId: candidate.id,
         ...page(
           thread
@@ -189,14 +207,19 @@ export function createSupportChatService(options: {
             : []
         )
       };
+      await configuredCurrent();
+      return result;
     },
     async send(context: AuthorizedCondominiumContext, input: unknown) {
       return write(context.userId, await participant(context), input);
     },
     async inbox(userId: string, before?: unknown) {
-      configured();
+      await configuredCurrent();
       if (!reviewer(userId)) throw new SupportChatError(403);
-      const items = await options.store.inbox(userId, validateSupportCursor(before));
+      const cursor = validateSupportCursor(before);
+      const items = options.authorizePolicy
+        ? await options.store.inbox(userId, cursor, policy!.allowedUserIds)
+        : await options.store.inbox(userId, cursor);
       for (const item of items) {
         if (!policy!.allowedUserIds.includes(item.participantId)) throw new SupportChatError(503);
         try {
@@ -207,15 +230,18 @@ export function createSupportChatService(options: {
           throw error;
         }
       }
+      await configuredCurrent();
       return page(items);
     },
     async review(userId: string, id: unknown, after?: unknown) {
       if (!reviewer(userId)) throw new SupportChatError(403);
       const thread = await access(userId, id);
-      return {
+      const result = {
         threadId: thread.id,
         ...page(await options.store.messages(userId, thread.id, validateSupportCursor(after)))
       };
+      await configuredCurrent();
+      return result;
     },
     async reply(userId: string, id: unknown, input: unknown) {
       if (!reviewer(userId)) throw new SupportChatError(403);
@@ -250,11 +276,12 @@ export function createInMemorySupportChatStore(): SupportChatStore {
       const thread = threads.get(id);
       return allowed(userId, thread) ? thread : undefined;
     },
-    async inbox(userId, before) {
+    async inbox(userId, before, participantIds) {
       return [...threads.values()]
         .filter(
           (t) =>
             (t.recipientIds ?? (t.recipientId ? [t.recipientId] : [])).includes(userId) &&
+            (participantIds === undefined || participantIds.includes(t.participantId)) &&
             (!before || supportCursor(t) < before)
         )
         .sort((a, b) => compare(b, a))

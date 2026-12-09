@@ -138,7 +138,12 @@
     "test:documents:consumption:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-consumption-postgres.ts --include-large-originals",
     "test:pilot:execution:observe": "vitest run --config tests/vitest.observed-execution.config.ts",
     "test:pilot:execution:observe:guards": "vitest run tests/unit/observed-execution-rehearsal-mode.test.ts tests/unit/observed-execution-rehearsal-runner.test.ts tests/unit/observed-execution-workflow.test.ts --maxWorkers=1 --no-file-parallelism --coverage=false",
-    "test:pilot:execution:observe:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-execution-postgres.ts"
+    "test:pilot:execution:observe:postgres": "node scripts/run-tsx.mjs scripts/verify-observed-execution-postgres.ts",
+    "test:pilot:real": "vitest run --config tests/vitest.real-pilot.config.ts",
+    "test:pilot:real:postgres": "node scripts/run-tsx.mjs scripts/verify-real-pilot-postgres.ts",
+    "test:pilot:real:restore": "node scripts/run-tsx.mjs scripts/verify-real-pilot-recovery.ts",
+    "start:pilot:real": "node dist/api/app/real-pilot-main.js",
+    "worker:start:pilot:real": "node dist/api/worker/real-pilot-main.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

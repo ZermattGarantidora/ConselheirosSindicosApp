@@ -14,7 +14,8 @@ export default defineConfig({
         "apps/shared/conversation-intent.ts",
         "apps/shared/large-document-upload.ts",
         "scripts/observed-consumption-rehearsal-mode.ts",
-        "scripts/sql-consumption-preservation.ts"
+        "scripts/sql-consumption-preservation.ts",
+        "scripts/real-pilot-rehearsal-mode.ts"
       ],
       thresholds: {
         statements: 80,

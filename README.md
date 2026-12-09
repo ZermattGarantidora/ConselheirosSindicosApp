@@ -1511,3 +1511,50 @@ migrador normal. Códigos de conta, presença do binding e CI verde não autoriz
 carteiras, OCR, imagens, autoria hospedada, suporte, originais grandes, plano/cobrança ou
 rollout. Política real concreta, consentimentos, ensaio no destino e os demais gates do
 piloto continuam separados.
+
+## Preparação para duas contas comuns — Spec 088
+
+`pnpm run test:pilot:real` usa contas/documentos fictícios, adapters locais e transportes
+simulados, com rede externa recusada e sem carregar `.env`. Verifica cadastro completo,
+retomada entre instâncias dos adapters, isolamento, OCR, autoria e suporte. Não comprova
+durabilidade PostgreSQL, qualidade dos modelos, backup/restore ou funcionamento publicado.
+
+Entradas operacionais separadas, **não executadas nesta preparação**:
+`pnpm run start:pilot:real --configuration=<arquivo-privado-absoluto>` e
+`pnpm run worker:start:pilot:real --configuration=<arquivo-privado-absoluto>`.
+O arquivo completo precisa de execução v1, consumo v3, binding v1 e capacidades v1,
+coorte de exatamente duas contas e destinatários administrativos distintos. Nenhum
+segredo, nome ou endereço real integra exemplos/fixtures. Ausência ou divergência nega;
+contas devem ser provisionadas vazias, com cadastro pela conversa. O default não muda.
+
+`pnpm run test:pilot:real:postgres --confirm-synthetic-local` é um ensaio separado
+**preparado e não executado implicitamente**. Além das guardas da Spec 087, requer
+`REAL_PILOT_SQL_CONFIRMATION=synthetic-real-pilot-only`; aceita somente PostgreSQL 17
+em `127.0.0.1`, `/postgres` e credencial pública fictícia `postgres:synthetic-only`.
+Cria banco aleatório novo e o conserva em quarentena; não reutiliza produto nem faz
+DROP/TRUNCATE. Aplica 001–050 e 052/053/054 preparadas, sem 051 ou política operacional.
+A migration 054 continua em `prepared`, fora da descoberta automática.
+
+Nenhum comando de teste cria contas reais, envia convites, ativa serviços ou muda planos,
+preços/caps legados. Estimativas USD exigem procedência revisada e não representam fatura.
+Aprovação do diff, ensaio SQL, restauração e aprovação operacional precedem a abertura.
+
+AC-8810: o ensaio semeia BRL unknown/uncertain antes de 052/053 e USD unknown antes de 054,
+comparando fingerprints não vazios. A recuperação usa dois bancos novos no mesmo serviço
+PostgreSQL 17 sintético, backup pg_dump 17 e pg_restore 17. Com a confirmação adicional
+`REAL_PILOT_RECOVERY_CONFIRMATION=synthetic-real-pilot-recovery-only`:
+
+```powershell
+pnpm run test:pilot:real:restore --prepare --source=<banco-sintetico-proprio> --confirm-synthetic-local
+pnpm run test:pilot:real:restore --verify --source=<banco-sintetico-proprio> --confirm-synthetic-local
+```
+
+Entre os dois comandos, o job próprio faz backup/restauração somente de `app`, usando o
+container sintético criado pelo mesmo job. Verifica todas as tabelas, catálogo, ACL/RLS,
+sequências e recibos. Depois testa que completed/unknown não causam novo efeito e que
+outra conta é negada. Um replay pode avançar apenas updated_at; os demais campos dos
+recibos e os outros ledgers permanecem iguais. Não há reaplicação da DDL após restaurar.
+Os bancos/dump ficam em quarentena até o fim do serviço efêmero; exportam-se só agregados.
+`CI / real-pilot-postgres` aceita somente workflow_dispatch na branch de validação, com
+a confirmação própria. Push/PR não executam esse job. Preparar esse diff não autoriza
+publicar, disparar, tocar no banco operacional ou ativar o aplicativo.

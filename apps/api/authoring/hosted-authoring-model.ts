@@ -185,37 +185,7 @@ export function createHostedAuthoringModel(options: {
           },
           async () => {
             input.signal.throwIfAborted();
-            const response = await fetcher(endpoint, {
-              method: "POST",
-              redirect: "error",
-              headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-              body: payload,
-              signal: input.signal
-            });
-            if (!response.ok) return fail();
-            // Bound response bytes even when the upstream omits Content-Length.
-            if (!response.body) return fail();
-            const reader = response.body.getReader();
-            const chunks: Uint8Array[] = [];
-            let size = 0;
-            try {
-              for (;;) {
-                const part = await reader.read();
-                if (part.done) break;
-                size += part.value.byteLength;
-                if (size > 256000) {
-                  await reader.cancel();
-                  return fail();
-                }
-                chunks.push(part.value);
-              }
-            } finally {
-              reader.releaseLock();
-            }
-            input.signal.throwIfAborted();
-            const value = readOutput(
-              JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)))
-            );
+            const value = await sendHostedAuthoringRequest(payload, apiKey, input.signal, fetcher);
             return {
               value,
               outputHash: budgetDigest(value),
@@ -228,4 +198,43 @@ export function createHostedAuthoringModel(options: {
       }
     }
   });
+}
+
+/** Shared bounded transport; caller owns admission and durable execution. Never retries. */
+export async function sendHostedAuthoringRequest(
+  payload: string,
+  apiKey: string,
+  signal: AbortSignal,
+  fetcher: typeof globalThis.fetch
+): Promise<unknown> {
+  signal.throwIfAborted();
+  const response = await fetcher(endpoint, {
+    method: "POST",
+    redirect: "error",
+    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    body: payload,
+    signal
+  });
+  if (!response.ok || !response.body) return fail();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > 256000) {
+        await reader.cancel();
+        return fail();
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  signal.throwIfAborted();
+  return readOutput(
+    JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)))
+  );
 }
