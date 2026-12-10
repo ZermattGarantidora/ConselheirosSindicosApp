@@ -93,7 +93,7 @@ try {
     await migrateDatabase(database);
     if (suite === "rls") {
       await database.query(
-        await readFile("infrastructure/database/prepared/056_feedback_rating_summary.sql", "utf8")
+        await readFile("infrastructure/database/prepared/058_feedback_rating_summary.sql", "utf8")
       );
     }
     if (suite === "worker") {
