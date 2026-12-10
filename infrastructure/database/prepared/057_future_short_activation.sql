@@ -14,7 +14,7 @@ REVOKE ALL ON app.future_activation_invites FROM PUBLIC,app_runtime,app_worker;
 
 -- O bloqueio da linha serializa o consumo e a contagem de erros entre processos.
 -- A resposta serve apenas à ativação. Nenhuma credencial, autorização ou sessão é criada.
-CREATE FUNCTION app.consume_future_activation(p_invite uuid,p_digest bytea)
+CREATE FUNCTION app.consume_future_activation(p_invite uuid,p_verified_user uuid,p_digest bytea)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,app SET row_security=off AS $$
 DECLARE
@@ -22,7 +22,7 @@ DECLARE
   checked_at timestamptz;
   matched boolean;
 BEGIN
-  SELECT * INTO invitation FROM app.future_activation_invites WHERE id=p_invite FOR UPDATE;
+  SELECT * INTO invitation FROM app.future_activation_invites WHERE id=p_invite AND user_id=p_verified_user FOR UPDATE;
   checked_at := clock_timestamp();
   IF invitation.id IS NULL OR invitation.consumed_at IS NOT NULL OR
      invitation.remaining_attempts=0 OR invitation.expires_at<=checked_at THEN
@@ -34,5 +34,5 @@ BEGIN
   RETURN matched;
 END;
 $$;
-REVOKE ALL ON FUNCTION app.consume_future_activation(uuid,bytea) FROM PUBLIC,app_runtime,app_worker;
+REVOKE ALL ON FUNCTION app.consume_future_activation(uuid,uuid,bytea) FROM PUBLIC,app_runtime,app_worker;
 COMMIT;
