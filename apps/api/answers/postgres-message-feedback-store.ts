@@ -99,6 +99,12 @@ export function createPostgresMessageFeedbackStore(
               [value.feedbackId, recipientId]
             );
         }
+        if (inserted.rowCount === 1 && value.summaryRecipients?.length) {
+          await client.query(
+            "INSERT INTO app.feedback_positive_recipients(feedback_id, recipient_user_id) SELECT $1, unnest($2::uuid[])",
+            [value.feedbackId, value.summaryRecipients]
+          );
+        }
         const saved = (
           await client.query<Row>(
             "SELECT * FROM app.message_feedback WHERE user_id=app.current_user_id() AND request_id=$1",
@@ -124,6 +130,16 @@ export function createPostgresMessageFeedbackStore(
           )
         ).rows[0];
         return row ? map(row) : undefined;
+      }),
+    summary: (userId) =>
+      transaction(userId, undefined, async (client) => {
+        const result = await client.query<{
+          correct: number;
+          incomplete: number;
+          incorrect: number;
+        }>("SELECT * FROM app.feedback_rating_summary()");
+        if (!result.rows[0]) throw new ConversationStoreError(503);
+        return result.rows[0];
       }),
     inbox: (userId, before) =>
       transaction(userId, undefined, async (client) => {

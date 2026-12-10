@@ -73,6 +73,21 @@ describe("avaliação do journal — Spec 082", () => {
         expect(service.isReviewer(id)).toBe(true);
         expect((await service.inbox(id)).reports).toEqual([saved]);
       }
+      for (const id of ids)
+        expect((await service.inbox(id)).summary).toEqual({
+          incorrect: 1,
+          incomplete: 0,
+          correct: 0
+        });
+      const partial = { ...input, classification: "incomplete" as const, requestId: randomUUID() };
+      await service.submit(h.scope, partial);
+      await service.submit(h.scope, partial);
+      for (const id of ids)
+        expect((await service.inbox(id)).summary).toEqual({
+          incorrect: 0,
+          incomplete: 1,
+          correct: 0
+        });
       const outsider = randomUUID();
       ids.push(outsider);
       expect(service.isReviewer(outsider)).toBe(false);
@@ -102,7 +117,12 @@ describe("avaliação do journal — Spec 082", () => {
         comment: null
       });
       for (const id of ids.slice(0, 6)) {
-        expect((await service.inbox(id)).reports).toHaveLength(1);
+        expect((await service.inbox(id)).reports).toHaveLength(2);
+        expect((await service.inbox(id)).summary).toEqual({
+          incorrect: 0,
+          incomplete: 0,
+          correct: 1
+        });
       }
     } finally {
       await h.app.close();

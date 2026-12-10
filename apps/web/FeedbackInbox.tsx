@@ -6,6 +6,7 @@ export function FeedbackInbox({
   onClose
 }: Readonly<{ headers: Readonly<Record<string, string>>; onClose(): void }>) {
   const [reports, setReports] = useState<readonly SavedMessageFeedback[]>([]);
+  const [summary, setSummary] = useState<Record<SavedMessageFeedback["classification"], number>>();
   const [cursor, setCursor] = useState<string | null>(null);
   const [pending, setPending] = useState(false),
     [error, setError] = useState("");
@@ -25,6 +26,7 @@ export function FeedbackInbox({
       );
       if (!response.ok) throw new Error();
       const body = (await response.json()) as {
+        summary: Record<SavedMessageFeedback["classification"], number>;
         reports: readonly SavedMessageFeedback[];
         nextCursor: string | null;
       };
@@ -38,6 +40,7 @@ export function FeedbackInbox({
               ]
             : body.reports
         );
+        setSummary(body.summary);
         setCursor(body.nextCursor);
       }
     } catch {
@@ -50,6 +53,12 @@ export function FeedbackInbox({
     <section className="feedback-inbox" aria-label="Relatos para revisão humana">
       <h2>Relatos recebidos</h2>
       <p>Comentários enviados para triagem humana. Nenhuma correção é aplicada automaticamente.</p>
+      {summary && !error && (
+        <p>
+          Corretas: {summary.correct} · Incompletas: {summary.incomplete} · Incorretas:{" "}
+          {summary.incorrect}
+        </p>
+      )}
       <div className="feedback-actions">
         <button type="button" onClick={onClose}>
           Voltar à conversa
