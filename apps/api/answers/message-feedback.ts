@@ -20,9 +20,11 @@ export type StoredMessageFeedback = SavedMessageFeedback &
     userId: string;
     recipientId: string | null;
     recipientIds?: readonly string[];
+    summaryRecipients?: readonly string[];
     requestId: string;
     inputHash: string;
   }>;
+export type RatingSummary = Record<SavedMessageFeedback["classification"], number>;
 export interface MessageFeedbackStore {
   readonly durable: boolean;
   save(scope: ConversationScope, value: StoredMessageFeedback): Promise<StoredMessageFeedback>;
@@ -31,6 +33,7 @@ export interface MessageFeedbackStore {
     entryId: string,
     messageId: string
   ): Promise<StoredMessageFeedback | undefined>;
+  summary(userId: string): Promise<RatingSummary>;
   inbox(userId: string, before?: string): Promise<readonly StoredMessageFeedback[]>;
 }
 
@@ -154,6 +157,7 @@ export function createMessageFeedbackService(options: {
         ...(options.recipientIds !== undefined && input.classification !== "correct"
           ? { recipientIds: recipients }
           : {}),
+        ...(input.classification === "correct" ? { summaryRecipients: recipients } : {}),
         inputHash: conversationHash([
           input.entryId,
           input.messageId,
@@ -177,6 +181,7 @@ export function createMessageFeedbackService(options: {
       const page = rows.slice(0, 50);
       const last = page.at(-1);
       return {
+        summary: await options.store.summary(userId),
         reports: page.map(publicMessageFeedback),
         nextCursor: rows.length > 50 && last ? `${last.createdAt}|${last.feedbackId}` : null
       };
@@ -210,6 +215,18 @@ export function createInMemoryMessageFeedbackStore(): MessageFeedbackStore {
             row.userId === scope.userId && row.entryId === entryId && row.messageId === messageId
         )
       );
+    },
+    async summary(userId) {
+      const latest = new Map<string, StoredMessageFeedback>();
+      for (const row of values)
+        latest.set(JSON.stringify([row.userId, row.entryId, row.messageId]), row);
+      const counts = { correct: 0, incomplete: 0, incorrect: 0 };
+      for (const row of latest.values()) {
+        const recipients =
+          row.summaryRecipients ?? row.recipientIds ?? (row.recipientId ? [row.recipientId] : []);
+        if (recipients.includes(userId)) counts[row.classification]++;
+      }
+      return counts;
     },
     async inbox(userId, before) {
       return structuredClone(

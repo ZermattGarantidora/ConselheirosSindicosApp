@@ -91,6 +91,11 @@ try {
       ]);
     } else await assertLocalIntegrationTarget(database, suite);
     await migrateDatabase(database);
+    if (suite === "rls") {
+      await database.query(
+        await readFile("infrastructure/database/prepared/058_feedback_rating_summary.sql", "utf8")
+      );
+    }
     if (suite === "worker") {
       const login = `ops_exec_worker_${runId}`;
       await database.query(
