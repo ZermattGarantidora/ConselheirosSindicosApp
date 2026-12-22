@@ -1,4 +1,16 @@
-import { developmentIdentityStorageKey } from "./development-identity.js";
+import { developmentIdentityStorageKey, type DevelopmentIdentity } from "./development-identity.js";
+
+export async function readHolderIdentity(
+  request: typeof fetch,
+  signal: AbortSignal
+): Promise<DevelopmentIdentity> {
+  const response = await request("/v1/auth/session", { signal, cache: "no-store" });
+  if (!response.ok) throw new Error("Sessão de titular indisponível.");
+  const { user } = await response.json();
+  if (typeof user?.userId !== "string" || !user.userId || typeof user.displayName !== "string")
+    throw new Error("Identidade de titular inválida.");
+  return user;
+}
 
 export async function signOut(
   authMode: "development" | "real",

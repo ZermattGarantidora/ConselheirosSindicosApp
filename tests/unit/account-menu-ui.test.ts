@@ -26,7 +26,9 @@ describe("menu contextual da conta", () => {
     expect(app).toContain('<option value="dark">Escuro</option>');
     expect(app).toContain('{signOutPending ? "Saindo..." : "Sair da conta"}');
     expect(app).toContain("disabled={signOutPending}");
-    expect(app).toContain("await signOut(authMode, getBrowserStorage(), fetch, accessCodeEnabled)");
+    expect(app).toContain(
+      "await signOut(authMode, getBrowserStorage(), fetch, accessCodeEnabled && !holderChat)"
+    );
     expect(app).toContain("<AccessCodeConnection />");
     expect(app).toContain("window.location.reload()");
   });

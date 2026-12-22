@@ -16,7 +16,7 @@ import {
   getInitialAppearance,
   saveAppearance
 } from "./appearance.js";
-import { signOut } from "./profile-session.js";
+import { readHolderIdentity, signOut } from "./profile-session.js";
 import { requestAccessSession } from "./access-session.js";
 import { AccessCodeConnection } from "./AccessCodeConnection.js";
 import {
@@ -992,10 +992,8 @@ export function App() {
     if (holderChat) {
       const controller = new AbortController();
       setRestorePending(true);
-      void fetch("/v1/auth/session", { signal: controller.signal, cache: "no-store" })
-        .then(async (response) => {
-          if (!response.ok) throw Error();
-          const { user } = await response.json();
+      void readHolderIdentity(fetch, controller.signal)
+        .then(async (user) => {
           if (!controller.signal.aborted) await enterConversation(user);
         })
         .catch(() => {
