@@ -81,7 +81,10 @@ import { createPostgresMembershipRepository } from "../identity/postgres-identit
 import { createPostgresAccountAuth } from "../identity/postgres-account-auth.js";
 import { createAccountActionDeliveryFromEnvironment } from "../identity/account-action-delivery.js";
 import { createAccountSecretCipherFromEnvironment } from "../identity/account-security.js";
-import { createPostgresAccountSecurity } from "../identity/postgres-account-security.js";
+import {
+  createPostgresAccountSecurity,
+  createActivatedHolderSecurity
+} from "../identity/postgres-account-security.js";
 import { createPostgresCondominiumDirectory } from "../identity/postgres-condominium-directory.js";
 import { createPostgresCondominiumProfileRepository } from "../identity/postgres-condominium-profile.js";
 import { createInMemoryCondominiumProfileRepository } from "../identity/in-memory-condominium-profile.js";
@@ -426,10 +429,15 @@ export async function startServer(
   }
   const accountActionDelivery = createAccountActionDeliveryFromEnvironment(environment);
   const identityQueryPool = createRuntimeIdentityQueryPool(pool);
-  const accountSecurity = createPostgresAccountSecurity(
-    identityQueryPool,
-    createAccountSecretCipherFromEnvironment(environment)
-  );
+  const cipher = createAccountSecretCipherFromEnvironment(environment);
+  const security =
+    environment.HOLDER_ACCOUNT_RETURN === "true"
+      ? createActivatedHolderSecurity(
+          identityQueryPool,
+          createRuntimeIdentityQueryPool(pool, "app_holder_mfa"),
+          cipher
+        )
+      : { accountSecurity: createPostgresAccountSecurity(identityQueryPool, cipher) };
   const documentStorage = createPostgresPrivateDocumentStorage(pool);
   // Nenhuma chave/flag autoriza transferência real nesta preparação (Spec 071/ADR 0043).
   const hostedDocuments = createHostedDocumentProcessingAdapters();
@@ -564,7 +572,7 @@ export async function startServer(
       : {}),
     chatRepository: createPostgresChatRepository(pool),
     accountAuth: createPostgresAccountAuth(identityQueryPool),
-    accountSecurity,
+    ...security,
     ...(accountActionDelivery === undefined ? {} : { accountActionDelivery }),
     ...(googleOAuth === undefined ? {} : { googleOAuth }),
     condominiumDirectory: createPostgresCondominiumDirectory(pool),

@@ -83,3 +83,5 @@ Não são evidência de entrega nem alteram a aceitação implementada do códig
   mutação são recusados. A conexão remota verifica TLS; consultas são parametrizadas em
   transação READ ONLY, com app_runtime, timeout e ROLLBACK. Ajuda e falhas não imprimem
   variáveis de ambiente nem detalhes do banco. O comando só aparece no destino após deploy.
+
+- O mesmo convite só pode ser consumido uma vez; expirado ou esgotado, recusa até o valor correto. Falha de formato em convite válido também consome tentativa. A confirmação isolada não cria sessão nem recupera credenciais.

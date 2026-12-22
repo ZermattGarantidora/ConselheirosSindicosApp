@@ -208,3 +208,5 @@ parâmetros e timeout. Ausência de conta, código ou configuração não provoc
 A saída privada não deve ser encaminhada a logs, CI ou documentação. O comando requer a
 versão compilada da API que contém esta capacidade; testes locais não certificam sua presença
 no Render. O manifesto não é renovado nem autoriza testes por esta leitura.
+
+Preparação da ativação futura: convite individual separado da credencial permanente, seis caracteres, expiração e limite de tentativas por convite. A confirmação consome o convite e ainda exige login forte da conta vinculada. A emissão e a integração à entrada pública dependem de liberação própria.

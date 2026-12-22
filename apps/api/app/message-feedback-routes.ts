@@ -20,6 +20,7 @@ export function registerMessageFeedbackRoutes(
     service: ReturnType<typeof createMessageFeedbackService>;
     user(request: FastifyRequest): UserId | undefined;
     memberships: MembershipRepository;
+    permitsCondominium(request: FastifyRequest, condominiumId: string): boolean;
     chats: ChatRepository;
     now(): Date;
   }
@@ -41,6 +42,7 @@ export function registerMessageFeedbackRoutes(
       !chatIdPattern.test(scope.chatId)
     )
       throw new ConversationStoreError(400, "Referência de mensagem inválida.");
+    if (!options.permitsCondominium(request, scope.condominiumId)) throw new AccessDeniedError();
     const context = await resolveAuthorizedCondominiumContext(options.memberships, {
       userId,
       condominiumId: createCondominiumId(scope.condominiumId),

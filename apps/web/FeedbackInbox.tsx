@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch } from "./account-aware-fetch.js";
 import { useEffect, useState } from "react";
 import type { SavedMessageFeedback } from "../shared/message-feedback.js";
 

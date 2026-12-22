@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { AccountCredentials } from "../../apps/api/identity/account-auth.js";
-import { createSecretCipher } from "../../apps/api/identity/account-security-crypto.js";
 import {
+  createSecretCipher,
+  createTotpCode,
+  createTotpSecret
+} from "../../apps/api/identity/account-security-crypto.js";
+import {
+  createActivatedHolderSecurity,
   createPostgresAccountSecurity,
   createPostgresAccountSecurityStore
 } from "../../apps/api/identity/postgres-account-security.js";
@@ -107,9 +112,9 @@ describe("adaptador PostgreSQL da segurança da conta", () => {
     nextRows = [{ saved: true }];
     await expect(store.setPendingMfaSecret("c".repeat(64), "ciphertext")).resolves.toBe(true);
     nextRows = [{ enabled: true }];
-    await expect(store.enableMfa("c".repeat(64), ["e".repeat(64), "f".repeat(64)])).resolves.toBe(
-      true
-    );
+    await expect(
+      store.enableMfa("c".repeat(64), ["e".repeat(64), "f".repeat(64)], "ciphertext")
+    ).resolves.toBe(true);
     nextRows = [{ consumed: true }];
     await expect(store.consumeRecoveryCode(userId, "e".repeat(64))).resolves.toBe(true);
     nextRows = [{ disabled: true }];
@@ -171,4 +176,53 @@ describe("adaptador PostgreSQL da segurança da conta", () => {
       createPostgresAccountSecurityStore(failingPool).createAccount(account)
     ).rejects.toBe(failure);
   });
+});
+
+it("conclui cada desafio em uma chamada ao papel MFA e consulta o vínculo pelo papel de leitura", async () => {
+  const secret = createTotpSecret(),
+    cipher = createSecretCipher("11".repeat(32));
+  const calls: { sql: string; args?: unknown[] | undefined }[] = [];
+  let accepted = true;
+  type Pool = Parameters<typeof createActivatedHolderSecurity>[0];
+  const reader = {
+    async query(sql: string) {
+      if (sql.includes("find_mfa_challenge"))
+        return {
+          rows: [
+            {
+              ...accountRow,
+              mfa_secret_ciphertext: cipher.seal(secret),
+              device_label: "Fixture",
+              attempts: 0,
+              expires_at: new Date(Date.now() + 60000)
+            }
+          ]
+        };
+      expect(sql).toContain("resolve_activated_holder");
+      return { rows: [] };
+    }
+  } as unknown as Pool;
+  const writer = {
+    async query(sql: string, args?: unknown[]) {
+      calls.push({ sql, args });
+      return { rows: [{ accepted }] };
+    }
+  } as unknown as Pool;
+  const { accountSecurity, authenticateHolder } = createActivatedHolderSecurity(
+    reader,
+    writer,
+    cipher
+  );
+  const challenge = "x".repeat(40);
+  await accountSecurity.completeMfaChallenge(challenge, createTotpCode(secret));
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.sql).toContain("finish_account_mfa_session");
+  expect(calls[0]?.args?.[4]).toBeNull();
+  accepted = false;
+  await expect(
+    accountSecurity.completeMfaChallenge(challenge, "recuperacao sintetica")
+  ).rejects.toMatchObject({ code: "invalid_mfa" });
+  expect(calls).toHaveLength(2);
+  expect(calls[1]?.args?.[4]).toMatch(/^[0-9a-f]{64}$/u);
+  await expect(authenticateHolder("sessao ficticia")).resolves.toBeUndefined();
 });

@@ -148,3 +148,24 @@
 **Quando** usam verificação, recuperação, MFA ou sessões
 **Então** cada ação alcança somente a própria identidade
 **E** nenhum controle de conta concede membership ou acesso documental adicional.
+
+### Retorno do titular já ativado
+
+Ao entrar em um aparelho novo com senha e MFA, o titular pode abrir a conversa de um condomínio autorizado com a sessão de conta. O servidor exige prova de MFA daquela sessão, convite consumido e associação vigente. Expiração ou revogação interrompe o acesso. A entrada legada por código conserva sua autorização própria.
+
+### Candidata de homologação de entrega HTTPS
+
+Com AUTH_EMAIL_DELIVERY=resend, a composição exige origem HTTPS canônica, remetente, chave e destinatário único de homologação. Cadastro, reenvio e recuperação usam o mesmo adaptador. O cliente recebe apenas respostas públicas, e os links de ação levam o token em fragmento até a confirmação explícita ou a redefinição de senha. A ativação de um novo fator continua fechada nesta candidata de e-mail. Rejeição e timeout encerram a tentativa; o reenvio depende de solicitação explícita. A recuperação e o reenvio respondem genericamente sem aguardar o provedor. O teste substitui a chamada HTTPS por transporte injetado.
+
+### Candidata local — primeiro cadastro de síndico convidado
+- Antes do cadastro, um dos seis administradores com sessão MFA recente pré-autoriza a reserva para um e-mail canônico e um condomínio aprovado. O banco armazena o verificador do código de seis caracteres.
+- A interface oferece cadastro no link do convite. O modo de convite exige reserva vigente também quando o cliente omite o cabeçalho de cadastro; os pedidos sem reserva compatível recebem resposta genérica.
+- O convidado confirma o e-mail, cadastra o segundo fator, guarda os códigos de recuperação e entra de novo. O resgate usa a identidade atestada pelo servidor e cria a associação de síndico somente ao destino reservado, sem nova aprovação.
+- Uma reserva admite até três solicitações de cadastro e cinco tentativas de código. O resgate é atômico, vence em 24 horas e registra a associação e a auditoria na mesma transação. A revogação do vínculo ao destino impede o retorno por esse convite.
+
+### Revisão da candidata pré-autorizada
+
+- A sessão de titular usa a interseção entre os destinos resgatados e as associações de síndico vigentes em condomínios ativos. A entrada inicial prioriza o último resgate vigente. Um recibo sem destino exige reconciliação explícita para uso nessa modalidade.
+- Encerrar a associação invalida intenções anteriores naquele destino. Associação concedida por outro canal não reativa o recibo antigo. Remover o condomínio encerra reservas pendentes e preserva o identificador histórico e a auditoria.
+- Uma confirmação de MFA substituída durante a inscrição deve ser recusada. A confirmação do fator vigente revoga outras sessões na mesma transação.
+- Se falhar a gravação da auditoria, o cadastro de associação e o consumo são revertidos. A interface oferece nova autenticação. Reenvio de verificação exige ação explícita e usa o orçamento de cadastro do convite.

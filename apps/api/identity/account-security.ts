@@ -86,6 +86,12 @@ export interface AccountSecurityStore {
       deviceLabel: string;
     }>
   ): Promise<void>;
+  createVerifiedMfaSession?(
+    input: { userId: UserId; tokenHash: string; expiresAt: Date; deviceLabel: string },
+    challengeHash: string,
+    now: Date,
+    recoveryHash?: string
+  ): Promise<boolean>;
   createMfaChallenge(
     input: Readonly<{
       userId: UserId;
@@ -98,7 +104,17 @@ export interface AccountSecurityStore {
   recordMfaFailure(tokenHash: string, maximumAttempts: number): Promise<void>;
   consumeMfaChallenge(tokenHash: string): Promise<void>;
   setPendingMfaSecret(currentTokenHash: string, ciphertext: string): Promise<boolean>;
-  enableMfa(currentTokenHash: string, recoveryCodeHashes: readonly string[]): Promise<boolean>;
+  enableMfa(
+    currentTokenHash: string,
+    recoveryCodeHashes: readonly string[],
+    checkedFactor: string
+  ): Promise<boolean>;
+  // This operation compares the exact pending factor and revokes other sessions atomically.
+  enableBoundMfa?(
+    tokenHash: string,
+    expectedCiphertext: string,
+    recoveryHashes: readonly string[]
+  ): Promise<boolean>;
   consumeRecoveryCode(userId: UserId, codeHash: string): Promise<boolean>;
   disableMfa(currentTokenHash: string): Promise<boolean>;
   listSessions(currentTokenHash: string, now: Date): Promise<readonly ManagedSession[]>;
@@ -225,16 +241,25 @@ export function createAccountSecurityService(
   async function issueSession(
     account: SecureAccount,
     deviceLabel: string,
-    now: Date
+    now: Date,
+    challengeHash?: string,
+    recoveryHash?: string
   ): Promise<Extract<SecureLoginResult, { mfaRequired: false }>> {
     const token = actionToken();
     const expiresAt = new Date(now.getTime() + accountSessionTtlMs);
-    await store.createSession({
+    const input = {
       userId: account.userId,
       tokenHash: hashToken(token),
       expiresAt,
       deviceLabel: normalizeDeviceLabel(deviceLabel)
-    });
+    };
+    if (challengeHash && store.createVerifiedMfaSession) {
+      if (!(await store.createVerifiedMfaSession(input, challengeHash, now, recoveryHash)))
+        throw new AccountAuthError("invalid_mfa", "O desafio não está disponível.");
+    } else {
+      if (challengeHash) await store.consumeMfaChallenge(challengeHash);
+      await store.createSession(input);
+    }
     return Object.freeze({ mfaRequired: false, account: publicAccount(account), token, expiresAt });
   }
 
@@ -376,12 +401,29 @@ export function createAccountSecurityService(
       if (challenge === undefined || challenge.attempts >= maximumMfaAttempts) {
         throw new AccountAuthError("invalid_mfa", "O código é inválido ou expirou.");
       }
+      if (store.createVerifiedMfaSession) {
+        const account = challenge.account;
+        if (account.mfaSecretCiphertext === null || account.mfaEnabledAt === null)
+          throw new AccountAuthError("invalid_mfa", "O desafio não está disponível.");
+        const normalized = code.trim();
+        const totp = verifyTotpCode(
+          secretCipher.open(account.mfaSecretCiphertext),
+          normalized,
+          now
+        );
+        return issueSession(
+          account,
+          challenge.deviceLabel,
+          now,
+          tokenHash,
+          totp ? undefined : recoveryCodeHash(normalized)
+        );
+      }
       if (!(await verifySecondFactor(challenge.account, code, now))) {
         await store.recordMfaFailure(tokenHash, maximumMfaAttempts);
         throw new AccountAuthError("invalid_mfa", "O código é inválido ou expirou.");
       }
-      await store.consumeMfaChallenge(tokenHash);
-      return issueSession(challenge.account, challenge.deviceLabel, now);
+      return issueSession(challenge.account, challenge.deviceLabel, now, tokenHash);
     },
 
     async beginMfaSetup(sessionToken, now = new Date()) {
@@ -402,7 +444,7 @@ export function createAccountSecurityService(
     async enableMfa(sessionToken, code, now = new Date()) {
       const normalizedToken = normalizeToken(sessionToken);
       const account = await requireSession(normalizedToken, now);
-      if (account.mfaSecretCiphertext === null) {
+      if (account.mfaEnabledAt !== null || account.mfaSecretCiphertext === null) {
         throw new AccountAuthError("invalid_mfa", "Inicie a configuração do autenticador.");
       }
       const secret = secretCipher.open(account.mfaSecretCiphertext);
@@ -410,12 +452,17 @@ export function createAccountSecurityService(
         throw new AccountAuthError("invalid_mfa", "O código do autenticador é inválido.");
       }
       const recoveryCodes = createRecoveryCodes();
-      const enabled = await store.enableMfa(
-        hashToken(normalizedToken),
-        recoveryCodes.map(recoveryCodeHash)
-      );
-      if (!enabled) throw new AccountAuthError("invalid_credentials", "Sessão não autenticada.");
-      await store.revokeOtherSessions(hashToken(normalizedToken));
+      const tokenHash = hashToken(normalizedToken);
+      const hashes = recoveryCodes.map(recoveryCodeHash);
+      const enabled = store.enableBoundMfa
+        ? await store.enableBoundMfa(tokenHash, account.mfaSecretCiphertext, hashes)
+        : await store.enableMfa(tokenHash, hashes, account.mfaSecretCiphertext);
+      if (!enabled)
+        throw new AccountAuthError(
+          "invalid_mfa",
+          "Configuração expirada. Recomece no autenticador."
+        );
+      if (!store.enableBoundMfa) await store.revokeOtherSessions(tokenHash);
       return Object.freeze({ recoveryCodes });
     },
 

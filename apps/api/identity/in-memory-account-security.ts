@@ -231,7 +231,7 @@ export function createInMemoryAccountSecurityBundle(): Readonly<{
     async setPendingMfaSecret(currentTokenHash, ciphertext) {
       const session = activeSession(currentTokenHash, new Date());
       const account = session === undefined ? undefined : accountByUserId(session.userId);
-      if (account === undefined) return false;
+      if (account === undefined || account.mfaEnabledAt !== null) return false;
       accounts.set(
         account.email,
         Object.freeze({ ...account, mfaSecretCiphertext: ciphertext, mfaEnabledAt: null })
@@ -239,10 +239,15 @@ export function createInMemoryAccountSecurityBundle(): Readonly<{
       recoveryCodes.delete(account.userId);
       return true;
     },
-    async enableMfa(currentTokenHash, recoveryCodeHashes) {
+    async enableMfa(currentTokenHash, recoveryCodeHashes, checkedFactor) {
       const session = activeSession(currentTokenHash, new Date());
       const account = session === undefined ? undefined : accountByUserId(session.userId);
-      if (account === undefined || account.mfaSecretCiphertext === null) return false;
+      if (
+        account === undefined ||
+        account.mfaEnabledAt !== null ||
+        account.mfaSecretCiphertext !== checkedFactor
+      )
+        return false;
       accounts.set(account.email, Object.freeze({ ...account, mfaEnabledAt: new Date() }));
       recoveryCodes.set(
         account.userId,
