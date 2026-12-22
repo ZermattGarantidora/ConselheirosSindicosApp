@@ -34,6 +34,7 @@ describe("seleção de condomínio", () => {
       googleAuthEnabled: false,
       authSessionRestore: false,
       accountSecurityEnabled: false,
+      holderReturnEnabled: false,
       developmentAuthActions: false
     });
 
