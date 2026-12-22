@@ -190,3 +190,5 @@ reutiliza journal/autenticação/PostgreSQL sem dependência ou serviço adicion
 
 Spec, aceitação, rastreabilidade, testes aplicáveis e revisão coerentes. Integração SQL real,
 review independente/CI e destino validado continuam requisitos para abertura persistente.
+
+O resumo administrativo conta a última nota por autor, entrada e mensagem. Cada destinatário da nota vê apenas totais. Os relatos continuam disponíveis para triagem.

@@ -1,3 +1,5 @@
+import type { createAdminInvites } from "../identity/admin-invites.js";
+import type { completeActivationExchange } from "../identity/activation-exchange.js";
 import { createHash, randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { readAccessCookie, accessCookie, type AccessCodeService } from "../identity/access-code.js";
@@ -156,8 +158,10 @@ import {
   getAccountSessionCookie,
   serializeAccountSessionCookie,
   serializeClearedAccountSessionCookie,
-  type AccountAuthService
+  type AccountAuthService,
+  type PublicAccount
 } from "../identity/account-auth.js";
+import type { AccountAction } from "../identity/account-security.js";
 import type { AccountActionDelivery } from "../identity/account-action-delivery.js";
 import type { AccountSecurityService } from "../identity/account-security.js";
 import {
@@ -269,6 +273,14 @@ export type CreateApiOptions = Readonly<{
   documentSourceReader?: DocumentSourceReader;
   developmentMembershipRegistry?: DevelopmentMembershipRegistry;
   developmentDocumentMemory?: DevelopmentDocumentMemory;
+  adminInvites?: ReturnType<typeof createAdminInvites>;
+  reserveInvitedRegistration?: (invite: string, email: string) => Promise<boolean>;
+  activationExchange?: (
+    input: Parameters<typeof completeActivationExchange>[1]
+  ) => ReturnType<typeof completeActivationExchange>;
+  authenticateHolder?: (
+    token: string
+  ) => Promise<(PublicAccount & { readonly condominiumIds: readonly string[] }) | undefined>;
   accountAuth?: AccountAuthService;
   accessCodeAuth?: AccessCodeService;
   accountSecurity?: AccountSecurityService;
@@ -625,16 +637,11 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
         : { kind: "account", userId },
       revalidate: async () => {
         if (requestUserId(request) !== userId) return false;
-        if (options.accessCodeAuth) {
-          const current = await options.accessCodeAuth.authenticate(
-            readAccessCookie(request.headers.cookie)
-          );
-          if (current?.userId !== userId) return false;
-        } else if (options.accountAuth) {
-          const token = getAccountSessionCookie(request.headers.cookie);
-          const current = token ? await options.accountAuth.authenticate(token, now()) : undefined;
-          if (current?.userId !== userId) return false;
-        }
+        if (
+          (options.accessCodeAuth || options.accountAuth) &&
+          (await resolveRequestAccount(request))?.userId !== userId
+        )
+          return false;
         if (!context) return true;
         try {
           const current = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
@@ -886,9 +893,22 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
   >();
   const accountAuth = options.accountAuth;
   const accessCodeAuth = options.accessCodeAuth;
+  if (options.authenticateHolder && (!accountAuth || !accessCodeAuth || !options.accountSecurity))
+    throw new Error("O retorno do titular exige os serviços de conta, MFA e acesso por código.");
+  if (options.activationExchange && !options.authenticateHolder)
+    throw new Error("A ativação exige o verificador de sessão do titular.");
   const accountSecurity = options.accountSecurity;
-  const mfaEnrollmentAvailable = options.accountActionDelivery?.channel === "external_email";
+  const mfaEnrollmentAvailable =
+    options.accountActionDelivery?.channel === "external_email" &&
+    options.accountActionDelivery.mfaEnrollmentAvailable !== false;
   const secureCookies = options.secureCookies ?? false;
+  const holderScopes = new WeakMap<FastifyRequest, ReadonlySet<string>>();
+  function permitsCondominium(request: FastifyRequest, condominiumId: string) {
+    return (
+      request.headers["x-alvitra-session"] !== "holder" ||
+      holderScopes.get(request)?.has(condominiumId) === true
+    );
+  }
   const authSessionRestore = options.authSessionRestore ?? true;
   const unauthenticatedMessage =
     accountAuth === undefined && accessCodeAuth === undefined
@@ -909,35 +929,64 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       ) {
         return;
       }
-      if (accessCodeAuth !== undefined) {
-        const deviceToken = readAccessCookie(request.headers.cookie);
-        let credential;
-        try {
-          credential = await accessCodeAuth.authenticate(deviceToken);
-        } catch {
-          return reply
-            .code(503)
-            .send({ message: "O acesso está temporariamente indisponível. Tente novamente." });
+      try {
+        const account = await resolveRequestAccount(request);
+        if (request.headers["x-alvitra-session"] === "holder") {
+          if (!account) {
+            const authorizedSession = holderScopes.has(request);
+            return reply.code(authorizedSession ? 403 : 401).send({
+              message: authorizedSession
+                ? "Condomínio fora do escopo do convite."
+                : unauthenticatedMessage
+            });
+          }
+          if (
+            (routeUrl === "/v1/condominiums" && request.method === "POST") ||
+            routeUrl.startsWith("/v1/development/")
+          ) {
+            return reply.code(403).send({ message: "Operação fora do escopo do convite." });
+          }
         }
-        authenticatedAccounts.set(
-          request,
-          credential === undefined
-            ? undefined
-            : {
-                userId: credential.userId,
-                email: "",
-                displayName: ""
-              }
-        );
-        if (credential !== undefined)
-          reply.header("set-cookie", accessCookie(deviceToken!, secureCookies));
-        return;
+        authenticatedAccounts.set(request, account);
+        const deviceToken = readAccessCookie(request.headers.cookie);
+        if (
+          account &&
+          accessCodeAuth &&
+          deviceToken &&
+          request.headers["x-alvitra-session"] === undefined
+        )
+          reply.header("set-cookie", accessCookie(deviceToken, secureCookies));
+      } catch {
+        return reply
+          .code(503)
+          .send({ message: "O acesso está temporariamente indisponível. Tente novamente." });
       }
-      const token = getAccountSessionCookie(request.headers.cookie);
-      const account =
-        token === undefined ? undefined : await accountAuth!.authenticate(token, now());
-      authenticatedAccounts.set(request, account);
     });
+  }
+
+  async function resolveRequestAccount(request: FastifyRequest) {
+    const mode = request.headers["x-alvitra-session"];
+    const token = getAccountSessionCookie(request.headers.cookie);
+    if (mode !== undefined) {
+      holderScopes.delete(request);
+      if (mode !== "holder" || !token || !options.authenticateHolder) return undefined;
+      const holder = await options.authenticateHolder(token);
+      const deviceToken = readAccessCookie(request.headers.cookie);
+      if (holder && deviceToken && accessCodeAuth) {
+        const device = await accessCodeAuth.authenticate(deviceToken);
+        if (device && device.userId !== holder.userId) return undefined;
+      }
+      if (!holder?.condominiumIds.length) return undefined;
+      holderScopes.set(request, new Set(holder.condominiumIds));
+      const target = (request.params as { condominiumId?: string } | undefined)?.condominiumId;
+      if (target !== undefined && !permitsCondominium(request, target)) return undefined;
+      return holder;
+    }
+    if (accessCodeAuth) {
+      const device = await accessCodeAuth.authenticate(readAccessCookie(request.headers.cookie));
+      return device && { userId: device.userId, email: "", displayName: "" };
+    }
+    return token ? accountAuth?.authenticate(token, now()) : undefined;
   }
 
   function requestUserId(request: FastifyRequest): ReturnType<typeof createUserId> | undefined {
@@ -957,21 +1006,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
   ): Promise<AuthorizedCondominiumContext> => {
     if (refresh && (accessCodeAuth || accountAuth)) {
       try {
-        if (accessCodeAuth) {
-          const credential = await accessCodeAuth.authenticate(
-            readAccessCookie(request.headers.cookie)
-          );
-          authenticatedAccounts.set(
-            request,
-            credential ? { userId: credential.userId, email: "", displayName: "" } : undefined
-          );
-        } else {
-          const token = getAccountSessionCookie(request.headers.cookie);
-          authenticatedAccounts.set(
-            request,
-            token ? await accountAuth!.authenticate(token, now()) : undefined
-          );
-        }
+        authenticatedAccounts.set(request, await resolveRequestAccount(request));
       } catch {
         throw new LargeDocumentUploadError("large_upload_unavailable", 503);
       }
@@ -1116,6 +1151,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       now
     }),
     user: requestUserId,
+    permitsCondominium,
     memberships: options.membershipRepository,
     chats: chatRepository,
     now
@@ -1468,6 +1504,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     aiProvider,
     authMode: accountAuth === undefined ? "development" : "real",
     accessCodeEnabled: accessCodeAuth !== undefined,
+    holderReturnEnabled: options.authenticateHolder !== undefined,
     googleAuthEnabled: accountAuth !== undefined && options.googleOAuth !== undefined,
     authSessionRestore: accountAuth !== undefined && authSessionRestore,
     accountSecurityEnabled: accountSecurity !== undefined,
@@ -1546,7 +1583,11 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
               (item) => item.condominiumId
             );
 
-      for (const candidate of [...new Set(condominiumIds)]) {
+      const directoryIds = new Set(condominiumIds);
+      const holderIds = holderScopes.get(request);
+      // O banco ordena destinos elegíveis pelo resgate mais recente.
+      for (const candidate of holderIds ?? directoryIds) {
+        if (!directoryIds.has(candidate)) continue;
         try {
           const context = await resolveAuthorizedCondominiumContext(options.membershipRepository, {
             userId,
@@ -1619,6 +1660,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
         }>;
 
         for (const candidate of candidates) {
+          if (!permitsCondominium(request, candidate.condominiumId)) continue;
           try {
             const context = await resolveAuthorizedCondominiumContext(
               options.membershipRepository,
@@ -1649,7 +1691,43 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     }
   );
 
+  async function deliverRequestedAction(action: AccountAction | undefined) {
+    const delivery = options.accountActionDelivery;
+    if (!action || !delivery) return {};
+    if (delivery.channel === "development_preview") return delivery.deliver(action);
+    // A resposta pública não depende da latência nem do resultado do provedor.
+    void delivery.deliver(action).catch(() => console.warn("Falha na entrega de ação de conta."));
+    return {};
+  }
+
+  function requiresInvitation(request: FastifyRequest) {
+    return (
+      options.reserveInvitedRegistration !== undefined ||
+      request.headers["x-alvitra-registration"] === "invited"
+    );
+  }
+
+  const invitedRegistrationAvailable = Boolean(
+    options.reserveInvitedRegistration &&
+    options.activationExchange &&
+    accountSecurity &&
+    mfaEnrollmentAvailable
+  );
+  async function claimInvitedAction(request: FastifyRequest, email: string) {
+    const invitation = request.headers["x-alvitra-invite"];
+    if (
+      typeof invitation !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invitation)
+    )
+      return false;
+    return (await options.reserveInvitedRegistration?.(invitation, email)) === true;
+  }
+
   app.post<{ Body: unknown }>("/v1/auth/register", async (request, reply) => {
+    const invitedRegistration = requiresInvitation(request);
+    if (invitedRegistration && !invitedRegistrationAvailable) {
+      return reply.code(503).send({ message: "Cadastro por convite indisponível." });
+    }
     if (accountAuth === undefined) {
       return reply
         .code(404)
@@ -1659,6 +1737,9 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       return reply.code(400).send({ message: "Informe nome, e-mail e senha." });
     }
     try {
+      if (invitedRegistration && !(await claimInvitedAction(request, request.body.email))) {
+        return reply.code(202).send({ verificationRequired: true });
+      }
       if (accountSecurity !== undefined) {
         if (options.accountActionDelivery === undefined) {
           return reply.code(503).send({
@@ -1666,12 +1747,16 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
           });
         }
         const registration = await accountSecurity.register(request.body);
+        if (invitedRegistration) {
+          await deliverRequestedAction(registration.action);
+          return reply.code(202).send({ verificationRequired: true });
+        }
         const delivery = await options.accountActionDelivery.deliver(registration.action);
         return reply.code(202).send({
           user: publicAccountResponse(registration.account),
           verificationRequired: true,
           expiresAt: registration.action.expiresAt.toISOString(),
-          ...delivery
+          ...(options.accountActionDelivery.channel === "development_preview" ? delivery : {})
         });
       }
       const session = await accountAuth.register(request.body);
@@ -1683,6 +1768,8 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
           expiresAt: session.expiresAt.toISOString()
         });
     } catch (error: unknown) {
+      if (invitedRegistration && error instanceof AccountAuthError && error.code === "email_taken")
+        return reply.code(202).send({ verificationRequired: true });
       return accountAuthErrorResponse(error, reply);
     }
   });
@@ -1737,16 +1824,21 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
             : "Informe o e-mail."
       });
     }
+    const invitedRegistration = requiresInvitation(request);
+    if (invitedRegistration && !invitedRegistrationAvailable)
+      return reply.code(503).send({ message: "Cadastro por convite indisponível." });
+    const acknowledgement = {
+      message: "Se a conta puder ser verificada, enviaremos as instruções."
+    };
     try {
+      if (invitedRegistration && !(await claimInvitedAction(request, request.body.email))) {
+        return reply.code(202).send(acknowledgement);
+      }
       const action = await accountSecurity.requestEmailVerification(request.body.email);
-      const delivery =
-        action === undefined || options.accountActionDelivery === undefined
-          ? {}
-          : await options.accountActionDelivery.deliver(action);
-      return reply.code(202).send({
-        message: "Se a conta puder ser verificada, enviaremos as instruções.",
-        ...delivery
-      });
+      const delivery = await deliverRequestedAction(action);
+      return reply
+        .code(202)
+        .send(invitedRegistration ? acknowledgement : { ...acknowledgement, ...delivery });
     } catch (error: unknown) {
       return accountAuthErrorResponse(error, reply);
     }
@@ -1776,10 +1868,7 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
     }
     try {
       const action = await accountSecurity.requestPasswordReset(request.body.email);
-      const delivery =
-        action === undefined || options.accountActionDelivery === undefined
-          ? {}
-          : await options.accountActionDelivery.deliver(action);
+      const delivery = await deliverRequestedAction(action);
       return reply.code(202).send({
         message: "Se existir uma conta compatível, enviaremos as instruções.",
         ...delivery
@@ -1811,6 +1900,70 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
       return accountAuthErrorResponse(error, reply);
     }
   });
+
+  if (options.adminInvites) {
+    const invites = options.adminInvites;
+    const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+    app.get("/v1/admin/invitations/access", async (request, reply) => {
+      reply.header("cache-control", "no-store");
+      const token = getAccountSessionCookie(request.headers.cookie);
+      return { allowed: Boolean(token && (await invites.canIssue(token))) };
+    });
+    app.post<{ Body: unknown }>("/v1/admin/invitations", async (request, reply) => {
+      reply.header("cache-control", "no-store");
+      const token = getAccountSessionCookie(request.headers.cookie);
+      if (!token || request.headers["x-alvitra-invite-action"] !== "issue")
+        return reply.code(403).send();
+      const body = request.body;
+      if (
+        !hasStringFields(body, ["email", "condominiumId"] as const) ||
+        body.email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) ||
+        !uuid.test(body.condominiumId)
+      )
+        return reply.code(400).send();
+      const result = await invites.issue(token, body.email, body.condominiumId);
+      return result ? reply.code(201).send(result) : reply.code(403).send();
+    });
+    app.post<{ Params: { id: string } }>(
+      "/v1/admin/invitations/:id/revoke",
+      async (request, reply) => {
+        reply.header("cache-control", "no-store");
+        const token = getAccountSessionCookie(request.headers.cookie);
+        const allowed =
+          token &&
+          request.headers["x-alvitra-invite-action"] === "revoke" &&
+          uuid.test(request.params.id) &&
+          (await invites.revoke(token, request.params.id));
+        return reply.code(allowed ? 204 : 403).send();
+      }
+    );
+  }
+
+  if (options.activationExchange) {
+    const exchange = options.activationExchange;
+    app.post<{ Body: unknown }>("/v1/auth/activation/complete", async (request, reply) => {
+      if (
+        !hasStringFields(request.body, [
+          "invitationId",
+          "attempt",
+          "challengeId",
+          "factor"
+        ] as const)
+      )
+        return reply.code(400).send({ message: "Ativação indisponível." });
+      try {
+        const session = await exchange(request.body);
+        if (!session) return reply.code(401).send({ message: "Ativação indisponível." });
+        return reply
+          .header("cache-control", "no-store")
+          .header("set-cookie", serializeAccountSessionCookie(session.token, secureCookies))
+          .send({ user: publicAccountResponse(session.account) });
+      } catch {
+        return reply.code(401).send({ message: "Ativação indisponível." });
+      }
+    });
+  }
 
   app.post<{ Body: unknown }>("/v1/auth/mfa/challenge", async (request, reply) => {
     if (
@@ -2090,7 +2243,11 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
 
       try {
         const condominiums = await condominiumDirectory.listAuthorized(userId);
-        return reply.send({ condominiums });
+        return reply.send({
+          condominiums: condominiums.filter((item) =>
+            permitsCondominium(request, item.condominiumId)
+          )
+        });
       } catch {
         return reply.code(500).send({ message: "Não foi possível carregar os condomínios." });
       }
@@ -2759,20 +2916,11 @@ export function createApi(options: CreateApiOptions): FastifyInstance {
               return reply.code(415).send({ message: "Este formato não usa prévia em PDF." });
             }
           }
-          if (options.accessCodeAuth) {
-            const credential = await options.accessCodeAuth.authenticate(
-              readAccessCookie(request.headers.cookie)
-            );
-            if (credential?.userId !== userId)
-              return reply.code(401).send({ message: unauthenticatedMessage });
-          } else if (options.accountAuth) {
-            const token = getAccountSessionCookie(request.headers.cookie);
-            const current = token
-              ? await options.accountAuth.authenticate(token, now())
-              : undefined;
-            if (current?.userId !== userId)
-              return reply.code(401).send({ message: unauthenticatedMessage });
-          }
+          if (
+            (options.accessCodeAuth || options.accountAuth) &&
+            (await resolveRequestAccount(request))?.userId !== userId
+          )
+            return reply.code(401).send({ message: unauthenticatedMessage });
           const currentContext = await resolveAuthorizedCondominiumContext(
             options.membershipRepository,
             {

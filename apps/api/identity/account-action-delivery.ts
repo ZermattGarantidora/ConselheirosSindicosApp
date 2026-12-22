@@ -1,3 +1,4 @@
+import { createResendAccountDelivery } from "./resend-account-delivery.js";
 import type { AccountAction } from "./account-security.js";
 
 export type AccountActionDeliveryResult = Readonly<{
@@ -6,6 +7,7 @@ export type AccountActionDeliveryResult = Readonly<{
 
 export interface AccountActionDelivery {
   readonly channel: "development_preview" | "external_email";
+  readonly mfaEnrollmentAvailable?: boolean;
   deliver(action: AccountAction): Promise<AccountActionDeliveryResult>;
 }
 
@@ -26,14 +28,14 @@ export function createDevelopmentAccountActionDelivery(baseUrl: string): Account
 }
 
 export function createAccountActionDeliveryFromEnvironment(
-  environment: NodeJS.ProcessEnv
+  environment: NodeJS.ProcessEnv,
+  request: typeof fetch = globalThis.fetch
 ): AccountActionDelivery | undefined {
   const mode = environment.AUTH_EMAIL_DELIVERY?.trim().toLowerCase();
   if (mode === undefined || mode.length === 0 || mode === "disabled") return undefined;
+  if (mode === "resend") return createResendAccountDelivery(environment, request);
   if (mode !== "development") {
-    throw new Error(
-      "AUTH_EMAIL_DELIVERY aceita somente 'development' enquanto nenhum provedor foi aprovado."
-    );
+    throw new Error("AUTH_EMAIL_DELIVERY aceita somente 'development', 'resend' ou 'disabled'.");
   }
   if (environment.APP_ENV?.trim().toLowerCase() === "production") {
     throw new Error("A prévia local de e-mail não pode ser ativada em produção.");

@@ -21,7 +21,7 @@ import { createSyntheticTextPdf } from "../fixtures/synthetic-pdfs.js";
 import { createCondominiumId } from "../../apps/api/core/condominium-scope.js";
 import { createUserId } from "../../apps/api/identity/authorized-condominium-context.js";
 
-function fixture(chatMemoryEnabled = true) {
+function fixture(chatMemoryEnabled = true, users = ["gestor-a", "gestor-b"]) {
   const revoked = new Set<string>();
   const repository = createInMemoryChatRepository();
   const persistence = createInMemoryAnswerPersistence();
@@ -37,7 +37,7 @@ function fixture(chatMemoryEnabled = true) {
     chatRepository: repository,
     membershipRepository: {
       async findMembership(input) {
-        return ["gestor-a", "gestor-b"].includes(input.userId) &&
+        return users.includes(input.userId) &&
           ["alameda", "bosque"].includes(input.condominiumId) &&
           !revoked.has(input.userId)
           ? {
@@ -89,6 +89,29 @@ function fixture(chatMemoryEnabled = true) {
 }
 
 describe("novo chat a cada reentrada — Spec 038", () => {
+  it("mantém os chats privados de 20 síndicos sintéticos no mesmo condomínio", async () => {
+    const users = Array.from({ length: 20 }, (_, i) => `sindico-sintetico-${i + 1}`);
+    const f = fixture(false, users);
+    const participants = users.map((user) => ({
+      scope: { condominiumId: "alameda", headers: { "x-development-user-id": user } },
+      id: randomUUID(),
+      title: `Conversa privada de ${user}`
+    }));
+    try {
+      await Promise.all(
+        participants.map(({ scope, id, title }) => saveChat(f.request, scope, { id, title }))
+      );
+      await Promise.all(
+        participants.map(async ({ scope, id, title }) => {
+          const { chats } = await openChatSession(f.request, scope);
+          expect(chats.filter((chat) => chat.persisted)).toMatchObject([{ id, title }]);
+        })
+      );
+    } finally {
+      await f.app.close();
+    }
+  });
+
   it("AC-3804: lista e histórico com mais de 100 itens e datas iguais não perdem nem repetem registros", async () => {
     // Mantém datas iguais para exercitar o desempate de paginação, separadamente da memória.
     const f = fixture(false);

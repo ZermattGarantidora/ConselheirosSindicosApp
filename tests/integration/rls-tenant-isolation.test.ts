@@ -255,6 +255,28 @@ describe("RLS de isolamento por condomínio", () => {
     ]);
     expect(failedRows.rowCount).toBe(0);
     expect(await store.inbox(outsider)).toEqual([]);
+    for (const classification of ["incorrect", "incomplete", "correct"] as const) {
+      if (classification !== "incorrect") {
+        const rating = {
+          ...input,
+          requestId: randomUUID(),
+          classification,
+          comment: classification === "correct" ? null : "FICTÍCIO. Incompleto."
+        };
+        expect(await service.submit(scope, rating)).toEqual(await service.submit(scope, rating));
+      }
+      for (const id of reviewers)
+        expect((await service.inbox(id)).summary).toEqual({
+          correct: Number(classification === "correct"),
+          incomplete: Number(classification === "incomplete"),
+          incorrect: Number(classification === "incorrect")
+        });
+      expect((await changed.inbox(outsider)).summary).toEqual({
+        correct: 0,
+        incomplete: 0,
+        incorrect: 0
+      });
+    }
     await expect(
       service.latest({ ...scope, condominiumId: bosqueId }, id, messageId)
     ).rejects.toThrow();
@@ -280,7 +302,7 @@ describe("RLS de isolamento por condomínio", () => {
           "SELECT set_config('app.user_id',$1,true),set_config('app.condominium_id',$2,true)",
           [reader, alamedaId]
         );
-        const expected = reader === outsider ? 0 : 1;
+        const expected = reader === outsider ? 0 : 2;
         expect((await client.query("SELECT * FROM app.message_feedback")).rowCount).toBe(expected);
         const recipientRows = await client.query("SELECT * FROM app.message_feedback_recipients");
         expect(recipientRows.rowCount).toBe(expected);
@@ -297,12 +319,16 @@ describe("RLS de isolamento por condomínio", () => {
       [userId, alamedaId]
     );
     await expect(service.submit(scope, { ...input, requestId: randomUUID() })).rejects.toThrow();
-    expect((await service.inbox(reviewer)).reports).toHaveLength(1);
+    expect((await service.inbox(reviewer)).reports).toHaveLength(2);
     const primary = [...reviewers].sort()[0]!;
     await pool.query("DELETE FROM app.users WHERE id=$1", [primary]);
     expect(await store.inbox(primary)).toEqual([]);
-    for (const id of reviewers.filter((id) => id !== primary))
-      expect((await service.inbox(id)).reports).toEqual([saved]);
+    for (const id of reviewers.filter((id) => id !== primary)) {
+      const inbox = await service.inbox(id);
+      expect(inbox.reports).toHaveLength(2);
+      expect(inbox.reports).toContainEqual(saved);
+      expect(inbox.summary).toEqual({ correct: 1, incomplete: 0, incorrect: 0 });
+    }
     await pool.query("DELETE FROM app.conversation_entries WHERE id=$1", [id]);
     for (const id of reviewers) {
       expect((await service.inbox(id)).reports).toHaveLength(0);

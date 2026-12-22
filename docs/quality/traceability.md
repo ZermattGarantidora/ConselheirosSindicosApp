@@ -2798,3 +2798,5 @@ publicação/ensaio CI não autorizam política real, SQL operacional, dados rea
 
 Esta seção não declara ativação, CI, revisão independente, restauração, qualidade de provedor
 ou aprovação operacional. A candidata vive em cópia isolada; a base congelada não foi alterada.
+
+RQ-1504 — Retorno de titular ativado: roteiro local em `scripts/holder-return-browser.mts` e contrato do adaptador em `tests/unit/postgres-account-security.test.ts`. Migração candidata depende de validação PostgreSQL nativa.

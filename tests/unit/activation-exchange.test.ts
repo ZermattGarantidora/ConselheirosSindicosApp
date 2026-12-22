@@ -44,7 +44,8 @@ describe("troca futura para contas com MFA já ativo", () => {
     expect(f.query.mock.calls[0]?.[1]).toEqual([
       f.input.invitationId,
       f.first.account.userId,
-      expect.any(Buffer)
+      expect.any(Buffer),
+      expect.stringMatching(/^[a-f0-9]{64}$/)
     ]);
     expect((await f.accountAuth.authenticate(session!.token))?.userId).toBe(f.first.account.userId);
     expect(f.dependencies.auth.logout).not.toHaveBeenCalled();

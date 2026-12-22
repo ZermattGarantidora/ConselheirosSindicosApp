@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch } from "./account-aware-fetch.js";
 import { useEffect, useRef, useState } from "react";
 
 const wordMediaType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";

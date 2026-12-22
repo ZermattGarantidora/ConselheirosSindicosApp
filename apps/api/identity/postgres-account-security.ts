@@ -2,6 +2,7 @@ import type { IdentityQueryPool } from "./postgres-runtime-query.js";
 
 import { AccountAuthError, type AccountCredentials } from "./account-auth.js";
 import {
+  hashAccountSecurityToken,
   createAccountSecurityService,
   type AccountActionPurpose,
   type AccountSecurityService,
@@ -174,10 +175,12 @@ export function createPostgresAccountSecurityStore(pool: PoolLike): AccountSecur
       return result.rows[0]?.saved === true;
     },
 
-    async enableMfa(currentTokenHash, recoveryCodeHashes) {
+    async enableMfa(currentTokenHash, recoveryCodeHashes, checkedFactor) {
       const result = await pool.query<{ enabled: boolean }>(
-        "SELECT app.enable_account_mfa($1, $2::text[]) AS enabled",
-        [currentTokenHash, [...recoveryCodeHashes]]
+        `WITH proof AS MATERIALIZED (
+            SELECT set_config('app.enrolling_factor',encode(sha256(convert_to($3,'UTF8')),'hex'),true)
+          ) SELECT app.enable_account_mfa($1,$2::text[]) AS enabled FROM proof`,
+        [currentTokenHash, [...recoveryCodeHashes], checkedFactor]
       );
       return result.rows[0]?.enabled === true;
     },
@@ -243,6 +246,51 @@ export function createPostgresAccountSecurity(
   secretCipher: SecretCipher
 ): AccountSecurityService {
   return createAccountSecurityService(createPostgresAccountSecurityStore(pool), secretCipher);
+}
+
+export function createActivatedHolderSecurity(
+  pool: PoolLike,
+  attestor: PoolLike,
+  cipher: SecretCipher
+) {
+  const accountSecurity = createAccountSecurityService(
+    {
+      ...createPostgresAccountSecurityStore(pool),
+      async enableBoundMfa(tokenHash, expectedCiphertext, recoveryHashes) {
+        const result = await pool.query<{ enabled: boolean }>(
+          "SELECT app.enable_pending_holder_mfa($1,$2,$3::text[]) AS enabled",
+          [tokenHash, expectedCiphertext, [...recoveryHashes]]
+        );
+        return result.rows[0]?.enabled === true;
+      },
+      async createVerifiedMfaSession(input, challengeHash, _now, recoveryHash) {
+        const result = await attestor.query<{ accepted: boolean }>(
+          "SELECT app.finish_account_mfa_session($1,$2,$3,$4,$5) AS accepted",
+          [challengeHash, input.userId, input.tokenHash, input.expiresAt, recoveryHash ?? null]
+        );
+        return result.rows[0]?.accepted === true;
+      }
+    },
+    cipher
+  );
+  async function authenticateHolder(token: string) {
+    const result = await pool.query<{
+      user_id: UserId;
+      email: string;
+      display_name: string;
+      condominium_ids: string[];
+    }>("SELECT * FROM app.resolve_activated_holder($1)", [hashAccountSecurityToken(token)]);
+    const row = result.rows[0];
+    if (!row || !Array.isArray(row.condominium_ids) || !row.condominium_ids.length)
+      return undefined;
+    return {
+      userId: row.user_id,
+      email: row.email,
+      displayName: row.display_name,
+      condominiumIds: row.condominium_ids
+    };
+  }
+  return { accountSecurity, authenticateHolder };
 }
 
 export type { AccountActionPurpose };

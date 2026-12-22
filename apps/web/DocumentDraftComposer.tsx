@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch } from "./account-aware-fetch.js";
 import { useEffect, useRef, useState } from "react";
 import type { AnswerPayload } from "../api/answers/answer-contract.js";
 import type { DocumentImprovement } from "../shared/document-improvement.js";

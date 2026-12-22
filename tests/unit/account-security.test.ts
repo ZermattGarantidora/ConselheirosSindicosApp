@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createApi } from "../../apps/api/app/create-api.js";
 import {
   createAccountActionDeliveryFromEnvironment,
-  createDevelopmentAccountActionDelivery,
-  type AccountActionDelivery
+  createDevelopmentAccountActionDelivery
 } from "../../apps/api/identity/account-action-delivery.js";
 import {
   createRecoveryCodes,
@@ -15,7 +14,6 @@ import {
   createTotpSecret,
   verifyTotpCode
 } from "../../apps/api/identity/account-security-crypto.js";
-import type { AccountAction } from "../../apps/api/identity/account-security.js";
 import { createInMemoryAccountSecurityBundle } from "../../apps/api/identity/in-memory-account-security.js";
 import { createDevelopmentIdentityRepository } from "../../apps/api/identity/development-identity-repository.js";
 
@@ -28,14 +26,6 @@ const accountInput = Object.freeze({
 function firstSetCookie(header: string | string[] | undefined): string {
   const value = Array.isArray(header) ? header[0] : header;
   return value?.split(";", 1)[0] ?? "";
-}
-
-function createSyntheticExternalEmailDelivery(baseUrl: string): AccountActionDelivery {
-  const preview = createDevelopmentAccountActionDelivery(baseUrl);
-  return Object.freeze({
-    channel: "external_email",
-    deliver: (action: AccountAction) => preview.deliver(action)
-  });
 }
 
 async function verifiedAccount() {
@@ -345,11 +335,18 @@ describe("segurança e recuperação da conta", () => {
 
   it("exercita recuperação, troca, MFA e revogação de sessões pelas rotas HTTP", async () => {
     const bundle = createInMemoryAccountSecurityBundle();
+    const captures = new Map<string, string>();
     const app = createApi({
       membershipRepository: createDevelopmentIdentityRepository(),
       accountAuth: bundle.accountAuth,
       accountSecurity: bundle.accountSecurity,
-      accountActionDelivery: createSyntheticExternalEmailDelivery("http://127.0.0.1:5173/")
+      accountActionDelivery: {
+        channel: "external_email",
+        async deliver(action) {
+          captures.set(action.purpose, action.token);
+          return {};
+        }
+      }
     });
     const registration = await app.inject({
       method: "POST",
@@ -359,12 +356,11 @@ describe("segurança e recuperação da conta", () => {
     expect((await app.inject({ method: "GET", url: "/v1/runtime" })).json()).toMatchObject({
       developmentAuthActions: false
     });
-    const verificationUrl = registration.json<{ developmentActionUrl: string }>()
-      .developmentActionUrl;
+    expect(registration.json()).not.toHaveProperty("developmentActionUrl");
     await app.inject({
       method: "POST",
       url: "/v1/auth/verify-email/confirm",
-      payload: { token: new URL(verificationUrl).searchParams.get("verify_email") }
+      payload: { token: captures.get("verify_email") }
     });
 
     const resetRequest = await app.inject({
@@ -373,14 +369,14 @@ describe("segurança e recuperação da conta", () => {
       payload: { email: accountInput.email }
     });
     expect(resetRequest.statusCode).toBe(202);
-    const resetUrl = resetRequest.json<{ developmentActionUrl: string }>().developmentActionUrl;
+    expect(resetRequest.json()).not.toHaveProperty("developmentActionUrl");
     expect(
       (
         await app.inject({
           method: "POST",
           url: "/v1/auth/password-reset/confirm",
           payload: {
-            token: new URL(resetUrl).searchParams.get("reset_password"),
+            token: captures.get("reset_password"),
             password: "senha sintética redefinida"
           }
         })

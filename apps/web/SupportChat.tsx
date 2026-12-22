@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch } from "./account-aware-fetch.js";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   supportMessageLimit,

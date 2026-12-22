@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch } from "./account-aware-fetch.js";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentDraft } from "../shared/document-draft.js";
 import type { DocumentAuthoringRequest, DocumentProposal } from "../shared/document-proposal.js";

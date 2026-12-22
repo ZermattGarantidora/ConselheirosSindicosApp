@@ -1,3 +1,4 @@
+import { accountAwareFetch as fetch, holderChat } from "./account-aware-fetch.js";
 import { SupportChat } from "./SupportChat.js";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { MessageFeedback } from "./MessageFeedback.js";
@@ -446,6 +447,7 @@ export function AnswerMessage({
 }
 
 export function App() {
+  const [holderReturnEnabled, setHolderReturnEnabled] = useState(false);
   const [appearance, setAppearance] = useState(getInitialAppearance);
   const [signOutPending, setSignOutPending] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -947,12 +949,14 @@ export function App() {
         const runtime = (await runtimeResponse.json()) as Readonly<{
           authMode?: unknown;
           accessCodeEnabled?: unknown;
+          holderReturnEnabled?: unknown;
           aiProvider?: unknown;
         }>;
         const mode: AuthMode = runtime.authMode === "real" ? "real" : "development";
         if (!active) return;
         setAuthMode(mode);
         setAccessCodeEnabled(runtime.accessCodeEnabled === true);
+        setHolderReturnEnabled(runtime.holderReturnEnabled === true);
         setAiProvider(
           runtime.aiProvider === "codex"
             ? "codex"
@@ -985,6 +989,23 @@ export function App() {
 
   useEffect(() => {
     if (runtimePending || authMode === undefined) return;
+    if (holderChat) {
+      const controller = new AbortController();
+      setRestorePending(true);
+      void fetch("/v1/auth/session", { signal: controller.signal, cache: "no-store" })
+        .then(async (response) => {
+          if (!response.ok) throw Error();
+          const { user } = await response.json();
+          if (!controller.signal.aborted) await enterConversation(user);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setConversationError("Sessão de titular indisponível.");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setRestorePending(false);
+        });
+      return () => controller.abort();
+    }
     if (!accessCodeEnabled) {
       setRestorePending(false);
       return;
@@ -1314,7 +1335,7 @@ export function App() {
     setSignOutPending(true);
     setSignOutError("");
     try {
-      await signOut(authMode, getBrowserStorage(), fetch, accessCodeEnabled);
+      await signOut(authMode, getBrowserStorage(), fetch, accessCodeEnabled && !holderChat);
       // Recriar a página descarta todo o estado e impede respostas antigas na próxima entrada.
       window.location.reload();
     } catch {
@@ -2719,6 +2740,7 @@ export function App() {
           {authMode === "development" ? (
             <p className="login-notice">Ambiente de demonstração com dados de teste.</p>
           ) : null}
+          {holderReturnEnabled && <a href="/titular">Já ativei minha conta</a>}
         </form>
       </main>
     );
@@ -2827,7 +2849,7 @@ export function App() {
                     <option value="dark">Escuro</option>
                   </select>
                 </div>
-                {accessCodeEnabled ? <AccessCodeConnection /> : null}
+                {accessCodeEnabled && !holderChat ? <AccessCodeConnection /> : null}
                 {signOutError === "" ? null : <p role="alert">{signOutError}</p>}
                 {authMode === "development" ? (
                   <p className="profile-demo-notice">Acesso provisório para testes.</p>

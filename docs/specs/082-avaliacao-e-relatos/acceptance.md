@@ -47,3 +47,5 @@ original continua removendo seu relato e todos os vínculos em cascata (AC-8212 
 - **AC-8213 / RQ-8205:** cada emissão operacional só entrega a credencial após gravação confirmada;
   falha de provisionamento não imprime um código como ativo. Nenhum
   dado real entra nos testes; configuração real é operacional e privada.
+
+- AC-8214: as seis contas veem a mesma contagem de correto, incompleto e incorreto. Reenvio não soma outra nota e reclassificação transfere uma unidade. Avaliações sem vínculo histórico de destinatário não são atribuídas retroativamente.
