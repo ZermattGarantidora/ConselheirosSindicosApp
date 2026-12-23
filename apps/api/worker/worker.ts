@@ -24,11 +24,20 @@ import { persistentDatabaseConfiguration } from "../security/persistent-database
 import { assertHostedDocumentWorkerDatabase } from "../security/postgres-hosted-document-authorization.js";
 import { createHostedPostgresDocumentProcessor } from "./hosted-document-worker.js";
 
+export type WorkerStage =
+  | "configuration"
+  | "document_policy"
+  | "database_configuration"
+  | "database_authorization"
+  | "processor_setup"
+  | "processing_loop";
+
 export async function startContinuousWorkerFromEnvironment(
   signal: AbortSignal,
   environment: NodeJS.ProcessEnv = process.env,
   onDiagnostic?: (diagnostic: WorkerDiagnostic) => void,
-  realPilot?: RealPilotConfiguration
+  realPilot?: RealPilotConfiguration,
+  setStage?: (stage: WorkerStage) => void
 ): Promise<number> {
   if (realPilot) {
     assertRealPilotConfiguration(realPilot);
@@ -39,12 +48,14 @@ export async function startContinuousWorkerFromEnvironment(
       throw new Error("Configuração real incompatível com o worker.");
   }
   const configuration = continuousWorkerConfiguration(environment);
+  setStage?.("document_policy");
   const documentConfiguration = hostedDocumentPolicyConfiguration(
     environment,
     environment.ALVITRA_HOSTED_DOCUMENT_POLICY === undefined
       ? undefined
       : persistentExecutionConfiguration(environment)
   );
+  setStage?.("database_configuration");
   const database =
     documentConfiguration === undefined && realPilot === undefined
       ? {
@@ -69,6 +80,7 @@ export async function startContinuousWorkerFromEnvironment(
   let ledgerPool: Pool | undefined;
   try {
     if (documentConfiguration !== undefined || realPilot !== undefined) {
+      setStage?.("database_authorization");
       ledgerPool = new Pool({
         ...database,
         max: 2,
@@ -104,6 +116,7 @@ export async function startContinuousWorkerFromEnvironment(
         }
       } else await assertHostedDocumentWorkerDatabase(ledgerPool, documentConfiguration!);
     }
+    setStage?.("processor_setup");
     const storage = createPostgresPrivateDocumentStorage(pool);
     // Sem manifesto documental, conservar os adaptadores negativos e as flags antigas inertes.
     const documents = createHostedDocumentProcessingAdapters();
@@ -130,6 +143,7 @@ export async function startContinuousWorkerFromEnvironment(
               documents.ocrAdapter,
               documents.imageAnalysisAdapter
             );
+    setStage?.("processing_loop");
     return await runContinuousDocumentWorker(
       createPostgresProcessingJobQueue(pool, { leaseSeconds: configuration.leaseSeconds }),
       processor,
